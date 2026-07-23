@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Мой аниме-сайт</title>
+
+ <style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Arial, sans-serif;
+        color: #ffffff;
+
+        background:
+            linear-gradient(
+                rgba(10, 10, 20, 0.80),
+                rgba(20, 15, 35, 0.88)
+            ),
+            linear-gradient(135deg, #24243e, #302b63, #0f0c29);
+
+        background-attachment: fixed;
+    }
+
+    header {
+        text-align: center;
+        padding: 45px 20px;
+
+        background: rgba(0, 0, 0, 0.25);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(12px);
+    }
+
+    header h1 {
+        margin: 0 0 10px;
+        color: #ffffff;
+        font-size: 38px;
+        text-shadow: 0 3px 15px rgba(255, 255, 255, 0.20);
+    }
+
+    header p {
+        color: rgba(255, 255, 255, 0.75);
+    }
+
+    main {
+        max-width: 1000px;
+        margin: 30px auto;
+        padding: 20px;
+    }
+
+    .menu {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px;
+    }
+
+    .card,
+    .page {
+        background: rgba(255, 255, 255, 0.10);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 18px;
+        padding: 30px;
+
+        backdrop-filter: blur(15px);
+        box-shadow: 0 10px 35px rgba(0, 0, 0, 0.30);
+
+        transition: transform 0.3s, background 0.3s;
+    }
+
+    .card {
+        text-align: center;
+    }
+
+    .card:hover {
+        transform: translateY(-6px);
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    .card h2,
+    .page h2 {
+        margin-top: 0;
+        color: #ffffff;
+    }
+
+    .card p,
+    .page p {
+        color: rgba(255, 255, 255, 0.78);
+        line-height: 1.6;
+    }
+
+    .page {
+        display: none;
+    }
+
+    button {
+        margin-top: 10px;
+        padding: 12px 24px;
+
+        background: rgba(255, 255, 255, 0.92);
+        color: #211d3a;
+
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+
+        transition: transform 0.2s, background 0.2s;
+    }
+
+    button:hover {
+        background: #ffffff;
+        transform: scale(1.05);
+    }
+
+    .back-button {
+        background: rgba(255, 255, 255, 0.18);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .back-button:hover {
+        background: rgba(255, 255, 255, 0.28);
+    }
+
+    footer {
+        margin-top: 40px;
+        padding: 22px;
+        text-align: center;
+
+        background: rgba(0, 0, 0, 0.28);
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        color: rgba(255, 255, 255, 0.70);
+
+        backdrop-filter: blur(10px);
+    }
+
+    @media (max-width: 650px) {
+        .menu {
+            grid-template-columns: 1fr;
+        }
+
+        header h1 {
+            font-size: 30px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Мой аниме-сайт</h1>
+    <p>Выберите интересующий раздел</p>
+</header>
+
+<main>
+
+    <div class="menu" id="mainMenu">
+
+        <div class="card">
+            <h2>Аниме</h2>
+            <p>Информация об известных аниме.</p>
+            <button onclick="openPage('anime')">Открыть</button>
+        </div>
+
+        <div class="card">
+            <h2>Аниме-шоу</h2>
+            <p>Новости, обзоры и обсуждения.</p>
+            <button onclick="openPage('show')">Открыть</button>
+        </div>
+
+        <div class="card">
+            <h2>Аниме Йоу</h2>
+            <p>Интересные персонажи и истории.</p>
+            <button onclick="openPage('you')">Открыть</button>
+        </div>
+
+        <div class="card">
+            <h2>Аниме Хоу</h2>
+            <p>Подборки и рекомендации.</p>
+            <button onclick="openPage('hou')">Открыть</button>
+        </div>
+
+    </div>
+
+    <section class="page" id="anime">
+        <h2>Раздел «Аниме»</h2>
+
+        <p>
+            Аниме — это японская анимация. Она включает разные жанры:
+            приключения, фантастику, комедию, драму и романтику.
+        </p>
+
+        <h3>Примеры аниме</h3>
+
+        <p>
+            Naruto, One Piece, Attack on Titan, Death Note и Demon Slayer.
+        </p>
+
+        <button class="back-button" onclick="goBack()">Вернуться назад</button>
+    </section>
+
+    <section class="page" id="show">
+        <h2>Раздел «Аниме-шоу»</h2>
+
+        <p>
+            Здесь можно размещать новости, обзоры новых серий,
+            информацию о студиях и даты выхода аниме.
+        </p>
+
+        <h3>Новые материалы</h3>
+
+        <p>
+            В будущем здесь появятся обзоры, рейтинги и обсуждения.
+        </p>
+
+        <button class="back-button" onclick="goBack()">Вернуться назад</button>
+    </section>
+
+    <section class="page" id="you">
+        <h2>Раздел «Аниме Йоу»</h2>
+
+        <p>
+            Здесь можно рассказывать об аниме-персонажах,
+            их способностях, характере и истории.
+        </p>
+
+        <h3>Персонаж недели</h3>
+
+        <p>
+            Здесь позже можно написать имя персонажа и добавить его описание.
+        </p>
+
+        <button class="back-button" onclick="goBack()">Вернуться назад</button>
+    </section>
+
+    <section class="page" id="hou">
+        <h2>Раздел «Аниме Хоу»</h2>
+
+        <p>
+            Здесь можно создавать подборки аниме для просмотра.
+        </p>
+
+        <h3>Рекомендации</h3>
+
+        <p>
+            Лучшие приключения, комедии, драмы и фантастические аниме.
+        </p>
+
+        <button class="back-button" onclick="goBack()">Вернуться назад</button>
+    </section>
+
+</main>
+
+<footer>
+    <p>© 2026 Мой аниме-сайт</p>
+</footer>
+
+<script>
+    function openPage(pageId) {
+        document.getElementById("mainMenu").style.display = "none";
+
+        const pages = document.querySelectorAll(".page");
+
+        pages.forEach(function(page) {
+            page.style.display = "none";
+        });
+
+        document.getElementById(pageId).style.display = "block";
+    }
+
+    function goBack() {
+        const pages = document.querySelectorAll(".page");
+
+        pages.forEach(function(page) {
+            page.style.display = "none";
+        });
+
+        document.getElementById("mainMenu").style.display = "grid";
+    }
+</script>
+
+</body>
+</html>
