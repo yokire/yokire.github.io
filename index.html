@@ -2,288 +2,1265 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Мой аниме-сайт</title>
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
- <style>
-    * {
-        box-sizing: border-box;
-    }
+    <title>Проф тест</title>
 
-    body {
-        margin: 0;
-        min-height: 100vh;
-        font-family: Arial, sans-serif;
-        color: #ffffff;
+    <style>
+        * {
+            box-sizing: border-box;
+        }
 
-        background:
-            linear-gradient(
-                rgba(10, 10, 20, 0.80),
-                rgba(20, 15, 35, 0.88)
-            ),
-            linear-gradient(135deg, #24243e, #302b63, #0f0c29);
+        :root {
+            --background-dark: #090b14;
+            --background-light: #1a2034;
+            --card: rgba(255, 255, 255, 0.09);
+            --card-light: rgba(255, 255, 255, 0.15);
+            --border: rgba(255, 255, 255, 0.18);
+            --text: #ffffff;
+            --muted: rgba(255, 255, 255, 0.68);
+            --button: #ffffff;
+            --button-text: #161927;
+            --green: #36c978;
+            --red: #ef5b68;
+        }
 
-        background-attachment: fixed;
-    }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: var(--text);
 
-    header {
-        text-align: center;
-        padding: 45px 20px;
+            background:
+                radial-gradient(
+                    circle at 15% 15%,
+                    rgba(119, 133, 255, 0.18),
+                    transparent 30%
+                ),
+                linear-gradient(
+                    135deg,
+                    var(--background-dark),
+                    var(--background-light)
+                );
 
-        background: rgba(0, 0, 0, 0.25);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-        backdrop-filter: blur(12px);
-    }
+            background-attachment: fixed;
+        }
 
-    header h1 {
-        margin: 0 0 10px;
-        color: #ffffff;
-        font-size: 38px;
-        text-shadow: 0 3px 15px rgba(255, 255, 255, 0.20);
-    }
-
-    header p {
-        color: rgba(255, 255, 255, 0.75);
-    }
-
-    main {
-        max-width: 1000px;
-        margin: 30px auto;
-        padding: 20px;
-    }
-
-    .menu {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 22px;
-    }
-
-    .card,
-    .page {
-        background: rgba(255, 255, 255, 0.10);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 18px;
-        padding: 30px;
-
-        backdrop-filter: blur(15px);
-        box-shadow: 0 10px 35px rgba(0, 0, 0, 0.30);
-
-        transition: transform 0.3s, background 0.3s;
-    }
-
-    .card {
-        text-align: center;
-    }
-
-    .card:hover {
-        transform: translateY(-6px);
-        background: rgba(255, 255, 255, 0.16);
-    }
-
-    .card h2,
-    .page h2 {
-        margin-top: 0;
-        color: #ffffff;
-    }
-
-    .card p,
-    .page p {
-        color: rgba(255, 255, 255, 0.78);
-        line-height: 1.6;
-    }
-
-    .page {
-        display: none;
-    }
-
-    button {
-        margin-top: 10px;
-        padding: 12px 24px;
-
-        background: rgba(255, 255, 255, 0.92);
-        color: #211d3a;
-
-        border: none;
-        border-radius: 10px;
-        font-size: 16px;
-        font-weight: bold;
-        cursor: pointer;
-
-        transition: transform 0.2s, background 0.2s;
-    }
-
-    button:hover {
-        background: #ffffff;
-        transform: scale(1.05);
-    }
-
-    .back-button {
-        background: rgba(255, 255, 255, 0.18);
-        color: white;
-        border: 1px solid rgba(255, 255, 255, 0.35);
-    }
-
-    .back-button:hover {
-        background: rgba(255, 255, 255, 0.28);
-    }
-
-    footer {
-        margin-top: 40px;
-        padding: 22px;
-        text-align: center;
-
-        background: rgba(0, 0, 0, 0.28);
-        border-top: 1px solid rgba(255, 255, 255, 0.15);
-        color: rgba(255, 255, 255, 0.70);
-
-        backdrop-filter: blur(10px);
-    }
-
-    @media (max-width: 650px) {
-        .menu {
-            grid-template-columns: 1fr;
+        header {
+            padding: 35px 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.20);
+            backdrop-filter: blur(15px);
         }
 
         header h1 {
-            font-size: 30px;
+            margin: 0;
+            font-size: 42px;
         }
-    }
-</style>
+
+        header p {
+            margin: 10px 0 0;
+            color: var(--muted);
+        }
+
+        main {
+            width: 92%;
+            max-width: 1000px;
+            margin: 35px auto;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .glass {
+            padding: 30px;
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            background: var(--card);
+            box-shadow: 0 18px 55px rgba(0, 0, 0, 0.32);
+            backdrop-filter: blur(18px);
+        }
+
+        .main-menu {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 22px;
+        }
+
+        .menu-card {
+            padding: 35px 25px;
+            text-align: center;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: var(--card);
+            transition: 0.25s;
+            backdrop-filter: blur(16px);
+        }
+
+        .menu-card:hover {
+            transform: translateY(-5px);
+            background: var(--card-light);
+        }
+
+        .menu-card h2 {
+            margin-top: 0;
+            font-size: 29px;
+        }
+
+        .menu-card p {
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        button {
+            padding: 13px 22px;
+            border: none;
+            border-radius: 11px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .primary-button {
+            background: var(--button);
+            color: var(--button-text);
+        }
+
+        .secondary-button {
+            color: white;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .danger-button {
+            color: white;
+            background: rgba(239, 91, 104, 0.70);
+        }
+
+        .small-button {
+            padding: 9px 15px;
+            font-size: 14px;
+        }
+
+        .top-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            margin-top: 0;
+            font-size: 32px;
+        }
+
+        .page-description {
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .tests-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-top: 25px;
+        }
+
+        .test-card {
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .test-card h3 {
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+
+        .test-card p {
+            color: var(--muted);
+        }
+
+        .test-card-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .empty-message {
+            padding: 30px;
+            margin-top: 25px;
+            text-align: center;
+            color: var(--muted);
+            border: 1px dashed var(--border);
+            border-radius: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 13px 14px;
+            color: white;
+            font-size: 16px;
+            outline: none;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.09);
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: rgba(255, 255, 255, 0.50);
+            background: rgba(255, 255, 255, 0.13);
+        }
+
+        textarea {
+            min-height: 95px;
+            resize: vertical;
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: rgba(255, 255, 255, 0.42);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .answer-editor {
+            display: grid;
+            grid-template-columns: 50px 1fr;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 11px;
+        }
+
+        .answer-editor input[type="radio"] {
+            width: 21px;
+            height: 21px;
+            margin: auto;
+            cursor: pointer;
+        }
+
+        .correct-title {
+            margin: 10px 0 12px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .builder-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .draft-list {
+            margin-top: 28px;
+        }
+
+        .draft-question {
+            padding: 18px;
+            margin-top: 13px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .draft-question h4 {
+            margin: 0 0 12px;
+            line-height: 1.45;
+        }
+
+        .draft-question ol {
+            margin-bottom: 15px;
+            color: var(--muted);
+        }
+
+        .correct-answer-text {
+            color: #70f2a7;
+        }
+
+        .quiz-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 12px;
+            color: var(--muted);
+        }
+
+        .progress {
+            height: 9px;
+            margin-bottom: 27px;
+            overflow: hidden;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.10);
+        }
+
+        .progress-line {
+            width: 0;
+            height: 100%;
+            background: white;
+            transition: width 0.25s;
+        }
+
+        .quiz-question {
+            margin: 0 0 23px;
+            font-size: 26px;
+            line-height: 1.45;
+        }
+
+        .quiz-answers {
+            display: grid;
+            gap: 12px;
+        }
+
+        .answer-button {
+            width: 100%;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px;
+            color: white;
+            text-align: left;
+            font-weight: normal;
+            line-height: 1.45;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .answer-button:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .answer-button:disabled {
+            cursor: default;
+        }
+
+        .answer-letter {
+            min-width: 29px;
+            height: 29px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .answer-button.correct {
+            border-color: #66f39f;
+            background: rgba(54, 201, 120, 0.28);
+        }
+
+        .answer-button.wrong {
+            border-color: #ff8993;
+            background: rgba(239, 91, 104, 0.28);
+        }
+
+        .feedback {
+            display: none;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 12px;
+            line-height: 1.5;
+        }
+
+        .feedback.correct {
+            display: block;
+            border: 1px solid rgba(102, 243, 159, 0.60);
+            background: rgba(54, 201, 120, 0.16);
+        }
+
+        .feedback.wrong {
+            display: block;
+            border: 1px solid rgba(255, 137, 147, 0.60);
+            background: rgba(239, 91, 104, 0.16);
+        }
+
+        #nextQuestionButton {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .result {
+            text-align: center;
+        }
+
+        .result-number {
+            margin: 20px 0;
+            font-size: 64px;
+            font-weight: bold;
+        }
+
+        footer {
+            padding: 25px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        @media (max-width: 700px) {
+            header h1 {
+                font-size: 33px;
+            }
+
+            .main-menu,
+            .tests-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .glass {
+                padding: 22px;
+            }
+
+            .quiz-top {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
 <header>
-    <h1>Мой аниме-сайт</h1>
-    <p>Выберите интересующий раздел</p>
+    <h1>Мой учебный сайт</h1>
+    <p>Создание и прохождение собственных тестов</p>
 </header>
 
 <main>
 
-    <div class="menu" id="mainMenu">
+    <!-- ГЛАВНОЕ МЕНЮ -->
 
-        <div class="card">
-            <h2>Аниме</h2>
-            <p>Информация об известных аниме.</p>
-            <button onclick="openPage('anime')">Открыть</button>
+    <section class="screen active" id="homeScreen">
+
+        <div class="main-menu">
+
+            <div class="menu-card">
+                <h2>Проф тест</h2>
+
+                <p>
+                    Создавайте собственные профессиональные тесты,
+                    добавляйте вопросы и проверяйте знания.
+                </p>
+
+                <button
+                    class="primary-button"
+                    onclick="openProfTest()"
+                >
+                    Открыть
+                </button>
+            </div>
+
+            <div class="menu-card">
+                <h2>Новый раздел</h2>
+
+                <p>
+                    Здесь позже можно создать ещё один раздел вашего сайта.
+                </p>
+
+                <button
+                    class="secondary-button"
+                    onclick="alert('Этот раздел пока пустой')"
+                >
+                    Открыть
+                </button>
+            </div>
+
         </div>
 
-        <div class="card">
-            <h2>Аниме-шоу</h2>
-            <p>Новости, обзоры и обсуждения.</p>
-            <button onclick="openPage('show')">Открыть</button>
-        </div>
-
-        <div class="card">
-            <h2>Аниме Йоу</h2>
-            <p>Интересные персонажи и истории.</p>
-            <button onclick="openPage('you')">Открыть</button>
-        </div>
-
-        <div class="card">
-            <h2>Аниме Хоу</h2>
-            <p>Подборки и рекомендации.</p>
-            <button onclick="openPage('hou')">Открыть</button>
-        </div>
-
-    </div>
-
-    <section class="page" id="anime">
-        <h2>Раздел «Аниме»</h2>
-
-        <p>
-            Аниме — это японская анимация. Она включает разные жанры:
-            приключения, фантастику, комедию, драму и романтику.
-        </p>
-
-        <h3>Примеры аниме</h3>
-
-        <p>
-            Naruto, One Piece, Attack on Titan, Death Note и Demon Slayer.
-        </p>
-
-        <button class="back-button" onclick="goBack()">Вернуться назад</button>
     </section>
 
-    <section class="page" id="show">
-        <h2>Раздел «Аниме-шоу»</h2>
 
-        <p>
-            Здесь можно размещать новости, обзоры новых серий,
-            информацию о студиях и даты выхода аниме.
-        </p>
+    <!-- РАЗДЕЛ ПРОФ ТЕСТ -->
 
-        <h3>Новые материалы</h3>
+    <section class="screen" id="profScreen">
 
-        <p>
-            В будущем здесь появятся обзоры, рейтинги и обсуждения.
-        </p>
+        <div class="glass">
 
-        <button class="back-button" onclick="goBack()">Вернуться назад</button>
+            <div class="top-buttons">
+                <button
+                    class="secondary-button"
+                    onclick="goHome()"
+                >
+                    На главную
+                </button>
+
+                <button
+                    class="primary-button"
+                    onclick="openBuilder()"
+                >
+                    Создать новый тест
+                </button>
+            </div>
+
+            <h2 class="page-title">Проф тест</h2>
+
+            <p class="page-description">
+                Здесь находятся созданные вами тесты.
+                Нажмите «Создать новый тест», чтобы добавить вопросы.
+            </p>
+
+            <div id="testsContainer"></div>
+
+        </div>
+
     </section>
 
-    <section class="page" id="you">
-        <h2>Раздел «Аниме Йоу»</h2>
 
-        <p>
-            Здесь можно рассказывать об аниме-персонажах,
-            их способностях, характере и истории.
-        </p>
+    <!-- СОЗДАНИЕ ТЕСТА -->
 
-        <h3>Персонаж недели</h3>
+    <section class="screen" id="builderScreen">
 
-        <p>
-            Здесь позже можно написать имя персонажа и добавить его описание.
-        </p>
+        <div class="glass">
 
-        <button class="back-button" onclick="goBack()">Вернуться назад</button>
+            <div class="top-buttons">
+                <button
+                    class="secondary-button"
+                    onclick="openProfTest()"
+                >
+                    Назад
+                </button>
+            </div>
+
+            <h2 class="page-title">Создание теста</h2>
+
+            <div class="form-group">
+                <label for="testTitle">Название теста</label>
+
+                <input
+                    id="testTitle"
+                    type="text"
+                    placeholder="Например: Промышленная безопасность"
+                >
+            </div>
+
+            <hr
+                style="
+                    border: none;
+                    border-top: 1px solid rgba(255,255,255,0.15);
+                    margin: 30px 0;
+                "
+            >
+
+            <h3>Добавить вопрос</h3>
+
+            <div class="form-group">
+                <label for="questionInput">Текст вопроса</label>
+
+                <textarea
+                    id="questionInput"
+                    placeholder="Напишите вопрос"
+                ></textarea>
+            </div>
+
+            <p class="correct-title">
+                Напишите варианты и отметьте правильный ответ:
+            </p>
+
+            <div class="answer-editor">
+                <input
+                    type="radio"
+                    name="correctAnswer"
+                    value="0"
+                    checked
+                >
+
+                <input
+                    id="answer0"
+                    type="text"
+                    placeholder="Вариант A"
+                >
+            </div>
+
+            <div class="answer-editor">
+                <input
+                    type="radio"
+                    name="correctAnswer"
+                    value="1"
+                >
+
+                <input
+                    id="answer1"
+                    type="text"
+                    placeholder="Вариант B"
+                >
+            </div>
+
+            <div class="answer-editor">
+                <input
+                    type="radio"
+                    name="correctAnswer"
+                    value="2"
+                >
+
+                <input
+                    id="answer2"
+                    type="text"
+                    placeholder="Вариант C"
+                >
+            </div>
+
+            <div class="answer-editor">
+                <input
+                    type="radio"
+                    name="correctAnswer"
+                    value="3"
+                >
+
+                <input
+                    id="answer3"
+                    type="text"
+                    placeholder="Вариант D"
+                >
+            </div>
+
+            <div class="builder-actions">
+                <button
+                    class="secondary-button"
+                    onclick="addQuestion()"
+                >
+                    Добавить вопрос
+                </button>
+
+                <button
+                    class="primary-button"
+                    onclick="saveTest()"
+                >
+                    Сохранить весь тест
+                </button>
+            </div>
+
+            <div class="draft-list" id="draftQuestions"></div>
+
+        </div>
+
     </section>
 
-    <section class="page" id="hou">
-        <h2>Раздел «Аниме Хоу»</h2>
 
-        <p>
-            Здесь можно создавать подборки аниме для просмотра.
-        </p>
+    <!-- ПРОХОЖДЕНИЕ ТЕСТА -->
 
-        <h3>Рекомендации</h3>
+    <section class="screen" id="quizScreen">
 
-        <p>
-            Лучшие приключения, комедии, драмы и фантастические аниме.
-        </p>
+        <div class="glass">
 
-        <button class="back-button" onclick="goBack()">Вернуться назад</button>
+            <div class="top-buttons">
+                <button
+                    class="secondary-button"
+                    onclick="leaveQuiz()"
+                >
+                    Выйти из теста
+                </button>
+            </div>
+
+            <div class="quiz-top">
+                <span id="quizCounter"></span>
+                <span id="quizScore"></span>
+            </div>
+
+            <div class="progress">
+                <div
+                    class="progress-line"
+                    id="progressLine"
+                ></div>
+            </div>
+
+            <h2
+                class="quiz-question"
+                id="quizQuestion"
+            ></h2>
+
+            <div
+                class="quiz-answers"
+                id="quizAnswers"
+            ></div>
+
+            <div
+                class="feedback"
+                id="feedback"
+            ></div>
+
+            <button
+                class="primary-button"
+                id="nextQuestionButton"
+                onclick="nextQuestion()"
+            >
+                Следующий вопрос
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- РЕЗУЛЬТАТ -->
+
+    <section class="screen" id="resultScreen">
+
+        <div class="glass result">
+
+            <h2>Тест завершён</h2>
+
+            <div
+                class="result-number"
+                id="resultNumber"
+            ></div>
+
+            <p
+                class="page-description"
+                id="resultText"
+            ></p>
+
+            <button
+                class="primary-button"
+                onclick="openProfTest()"
+            >
+                Вернуться к тестам
+            </button>
+
+        </div>
+
     </section>
 
 </main>
 
 <footer>
-    <p>© 2026 Мой аниме-сайт</p>
+    © 2026 Мой учебный сайт
 </footer>
 
 <script>
-    function openPage(pageId) {
-        document.getElementById("mainMenu").style.display = "none";
+    /*
+        Все созданные тесты сохраняются в браузере.
 
-        const pages = document.querySelectorAll(".page");
+        Они останутся после обновления страницы,
+        но будут доступны только на этом устройстве
+        и в этом браузере.
+    */
 
-        pages.forEach(function(page) {
-            page.style.display = "none";
+    let tests = JSON.parse(
+        localStorage.getItem("myProfessionalTests")
+    ) || [];
+
+    let draftQuestions = [];
+
+    let activeTest = null;
+    let currentQuestionIndex = 0;
+    let currentScore = 0;
+    let questionAnswered = false;
+
+    const letters = ["A", "B", "C", "D"];
+
+
+    function showScreen(screenId) {
+        const screens = document.querySelectorAll(".screen");
+
+        screens.forEach(function(screen) {
+            screen.classList.remove("active");
         });
 
-        document.getElementById(pageId).style.display = "block";
+        document
+            .getElementById(screenId)
+            .classList.add("active");
+
+        window.scrollTo(0, 0);
     }
 
-    function goBack() {
-        const pages = document.querySelectorAll(".page");
 
-        pages.forEach(function(page) {
-            page.style.display = "none";
+    function goHome() {
+        showScreen("homeScreen");
+    }
+
+
+    function openProfTest() {
+        renderTests();
+        showScreen("profScreen");
+    }
+
+
+    function openBuilder() {
+        draftQuestions = [];
+
+        document.getElementById("testTitle").value = "";
+        clearQuestionForm();
+        renderDraftQuestions();
+
+        showScreen("builderScreen");
+    }
+
+
+    function clearQuestionForm() {
+        document.getElementById("questionInput").value = "";
+
+        for (let i = 0; i < 4; i++) {
+            document.getElementById("answer" + i).value = "";
+        }
+
+        document.querySelector(
+            'input[name="correctAnswer"][value="0"]'
+        ).checked = true;
+    }
+
+
+    function addQuestion() {
+        const questionText =
+            document.getElementById("questionInput").value.trim();
+
+        const answers = [
+            document.getElementById("answer0").value.trim(),
+            document.getElementById("answer1").value.trim(),
+            document.getElementById("answer2").value.trim(),
+            document.getElementById("answer3").value.trim()
+        ];
+
+        const selectedCorrect = document.querySelector(
+            'input[name="correctAnswer"]:checked'
+        );
+
+        if (questionText === "") {
+            alert("Напишите текст вопроса.");
+            return;
+        }
+
+        if (answers.some(function(answer) {
+            return answer === "";
+        })) {
+            alert("Заполните все четыре варианта ответа.");
+            return;
+        }
+
+        const correctIndex = Number(selectedCorrect.value);
+
+        draftQuestions.push({
+            question: questionText,
+            answers: answers,
+            correct: correctIndex
         });
 
-        document.getElementById("mainMenu").style.display = "grid";
+        clearQuestionForm();
+        renderDraftQuestions();
+
+        alert("Вопрос добавлен.");
     }
+
+
+    function renderDraftQuestions() {
+        const container =
+            document.getElementById("draftQuestions");
+
+        if (draftQuestions.length === 0) {
+            container.innerHTML = `
+                <div class="empty-message">
+                    Пока не добавлено ни одного вопроса.
+                </div>
+            `;
+
+            return;
+        }
+
+        container.innerHTML = `
+            <h3>
+                Добавленные вопросы: ${draftQuestions.length}
+            </h3>
+        `;
+
+        draftQuestions.forEach(function(item, index) {
+            const block = document.createElement("div");
+
+            block.className = "draft-question";
+
+            block.innerHTML = `
+                <h4>
+                    ${index + 1}. ${escapeHtml(item.question)}
+                </h4>
+
+                <ol type="A">
+                    ${item.answers.map(function(answer, answerIndex) {
+                        return `
+                            <li class="${
+                                answerIndex === item.correct
+                                    ? "correct-answer-text"
+                                    : ""
+                            }">
+                                ${escapeHtml(answer)}
+                            </li>
+                        `;
+                    }).join("")}
+                </ol>
+
+                <button
+                    class="danger-button small-button"
+                    onclick="removeDraftQuestion(${index})"
+                >
+                    Удалить вопрос
+                </button>
+            `;
+
+            container.appendChild(block);
+        });
+    }
+
+
+    function removeDraftQuestion(index) {
+        draftQuestions.splice(index, 1);
+        renderDraftQuestions();
+    }
+
+
+    function saveTest() {
+        const title =
+            document.getElementById("testTitle").value.trim();
+
+        if (title === "") {
+            alert("Напишите название теста.");
+            return;
+        }
+
+        if (draftQuestions.length === 0) {
+            alert("Добавьте хотя бы один вопрос.");
+            return;
+        }
+
+        const newTest = {
+            id: Date.now(),
+            title: title,
+            questions: draftQuestions
+        };
+
+        tests.push(newTest);
+
+        localStorage.setItem(
+            "myProfessionalTests",
+            JSON.stringify(tests)
+        );
+
+        draftQuestions = [];
+
+        alert("Тест сохранён.");
+
+        openProfTest();
+    }
+
+
+    function renderTests() {
+        const container =
+            document.getElementById("testsContainer");
+
+        if (tests.length === 0) {
+            container.innerHTML = `
+                <div class="empty-message">
+                    У вас пока нет сохранённых тестов.
+                    Нажмите «Создать новый тест».
+                </div>
+            `;
+
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="tests-grid" id="testsGrid"></div>
+        `;
+
+        const grid = document.getElementById("testsGrid");
+
+        tests.forEach(function(test) {
+            const card = document.createElement("div");
+
+            card.className = "test-card";
+
+            card.innerHTML = `
+                <h3>${escapeHtml(test.title)}</h3>
+
+                <p>
+                    Количество вопросов:
+                    ${test.questions.length}
+                </p>
+
+                <div class="test-card-buttons">
+                    <button
+                        class="primary-button small-button"
+                        onclick="startTest(${test.id})"
+                    >
+                        Начать тест
+                    </button>
+
+                    <button
+                        class="danger-button small-button"
+                        onclick="deleteTest(${test.id})"
+                    >
+                        Удалить
+                    </button>
+                </div>
+            `;
+
+            grid.appendChild(card);
+        });
+    }
+
+
+    function deleteTest(testId) {
+        const confirmed = confirm(
+            "Удалить этот тест?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        tests = tests.filter(function(test) {
+            return test.id !== testId;
+        });
+
+        localStorage.setItem(
+            "myProfessionalTests",
+            JSON.stringify(tests)
+        );
+
+        renderTests();
+    }
+
+
+    function startTest(testId) {
+        activeTest = tests.find(function(test) {
+            return test.id === testId;
+        });
+
+        if (!activeTest) {
+            alert("Тест не найден.");
+            return;
+        }
+
+        currentQuestionIndex = 0;
+        currentScore = 0;
+        questionAnswered = false;
+
+        showScreen("quizScreen");
+        showQuestion();
+    }
+
+
+    function showQuestion() {
+        questionAnswered = false;
+
+        const item =
+            activeTest.questions[currentQuestionIndex];
+
+        document.getElementById("quizCounter").textContent =
+            "Вопрос " +
+            (currentQuestionIndex + 1) +
+            " из " +
+            activeTest.questions.length;
+
+        document.getElementById("quizScore").textContent =
+            "Правильных: " + currentScore;
+
+        const progress =
+            ((currentQuestionIndex + 1) /
+            activeTest.questions.length) * 100;
+
+        document.getElementById("progressLine").style.width =
+            progress + "%";
+
+        document.getElementById("quizQuestion").textContent =
+            item.question;
+
+        const answersContainer =
+            document.getElementById("quizAnswers");
+
+        answersContainer.innerHTML = "";
+
+        item.answers.forEach(function(answer, index) {
+            const button = document.createElement("button");
+
+            button.className = "answer-button";
+
+            button.innerHTML = `
+                <span class="answer-letter">
+                    ${letters[index]}
+                </span>
+
+                <span>
+                    ${escapeHtml(answer)}
+                </span>
+            `;
+
+            button.onclick = function() {
+                selectAnswer(index, button);
+            };
+
+            answersContainer.appendChild(button);
+        });
+
+        const feedback =
+            document.getElementById("feedback");
+
+        feedback.className = "feedback";
+        feedback.textContent = "";
+
+        const nextButton =
+            document.getElementById("nextQuestionButton");
+
+        nextButton.style.display = "none";
+    }
+
+
+    function selectAnswer(selectedIndex, selectedButton) {
+        if (questionAnswered) {
+            return;
+        }
+
+        questionAnswered = true;
+
+        const item =
+            activeTest.questions[currentQuestionIndex];
+
+        const buttons =
+            document.querySelectorAll(".answer-button");
+
+        buttons.forEach(function(button) {
+            button.disabled = true;
+        });
+
+        buttons[item.correct].classList.add("correct");
+
+        const feedback =
+            document.getElementById("feedback");
+
+        if (selectedIndex === item.correct) {
+            currentScore++;
+
+            selectedButton.classList.add("correct");
+
+            feedback.className = "feedback correct";
+
+            feedback.textContent =
+                "Правильно! Ответ: " +
+                letters[item.correct] +
+                ". " +
+                item.answers[item.correct];
+        } else {
+            selectedButton.classList.add("wrong");
+
+            feedback.className = "feedback wrong";
+
+            feedback.textContent =
+                "Неправильно. Правильный ответ: " +
+                letters[item.correct] +
+                ". " +
+                item.answers[item.correct];
+        }
+
+        document.getElementById("quizScore").textContent =
+            "Правильных: " + currentScore;
+
+        const nextButton =
+            document.getElementById("nextQuestionButton");
+
+        nextButton.style.display = "inline-block";
+
+        if (
+            currentQuestionIndex ===
+            activeTest.questions.length - 1
+        ) {
+            nextButton.textContent =
+                "Посмотреть результат";
+        } else {
+            nextButton.textContent =
+                "Следующий вопрос";
+        }
+    }
+
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+
+        if (
+            currentQuestionIndex <
+            activeTest.questions.length
+        ) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+
+    function showResult() {
+        showScreen("resultScreen");
+
+        document.getElementById("resultNumber").textContent =
+            currentScore +
+            " / " +
+            activeTest.questions.length;
+
+        const percent = Math.round(
+            (currentScore /
+            activeTest.questions.length) * 100
+        );
+
+        let message = "";
+
+        if (percent === 100) {
+            message =
+                "Отличный результат! Все ответы правильные.";
+        } else if (percent >= 70) {
+            message =
+                "Хороший результат. Есть несколько ошибок.";
+        } else if (percent >= 50) {
+            message =
+                "Неплохой результат, но материал нужно повторить.";
+        } else {
+            message =
+                "Нужно ещё потренироваться и пройти тест повторно.";
+        }
+
+        document.getElementById("resultText").textContent =
+            percent + "% правильных ответов. " + message;
+    }
+
+
+    function leaveQuiz() {
+        const confirmed = confirm(
+            "Выйти из теста? Текущий результат не сохранится."
+        );
+
+        if (confirmed) {
+            openProfTest();
+        }
+    }
+
+
+    function escapeHtml(text) {
+        const element = document.createElement("div");
+        element.textContent = text;
+        return element.innerHTML;
+    }
+
+
+    renderTests();
 </script>
 
 </body>
