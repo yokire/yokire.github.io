@@ -285,6 +285,17 @@
     background: rgba(255, 255, 255, 0.14);
 }
 
+/* ---------- Ошибка связи с базой ---------- */
+
+.storage-error {
+    padding: 15px 18px;
+    margin-bottom: 20px;
+    line-height: 1.5;
+    border: 1px solid rgba(255, 137, 147, 0.60);
+    border-radius: 13px;
+    background: rgba(239, 91, 104, 0.16);
+}
+
 @media (max-width: 700px) {
     .players-grid {
         grid-template-columns: 1fr;

@@ -15,7 +15,7 @@
 
 <header>
     <h1>Квиз</h1>
-    <p>Эрудиция, логика и аниме: по 20 вопросов в каждой категории</p>
+    <p>Эрудиция, логика и аниме трёх уровней сложности: по 20 вопросов</p>
 </header>
 
 <main>
@@ -33,11 +33,15 @@
 
             <h2 class="page-title">Игроки</h2>
 
+            <!-- Сообщение, если общая база не отвечает -->
+            <div class="storage-error" id="storageError" hidden></div>
+
             <!-- Показывается, пока в этом браузере нет своего профиля -->
             <div id="createBox">
                 <p class="page-description">
                     Придумайте имя игрока и нажмите «Создать».
-                    В одном браузере можно создать только один профиль.
+                    В одном браузере можно создать только один профиль,
+                    а его результаты увидят все игроки.
                 </p>
 
                 <div class="form-row">
@@ -186,12 +190,6 @@
             <h3>Попытки</h3>
             <div id="attemptsContainer"></div>
 
-            <!-- Удалить можно только свой профиль -->
-            <div class="top-buttons" id="deleteBox" style="margin-top: 30px;">
-                <button class="danger-button small-button" id="deletePlayerButton">
-                    Удалить мой профиль
-                </button>
-            </div>
 
         </div>
     </section>
@@ -201,6 +199,9 @@
 <footer>
     © 2026 Мой учебный сайт
 </footer>
+
+<!-- Библиотека для связи с общей базой Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <!-- Порядок важен: сначала вопросы, потом игра, которая их использует -->
 <script src="quiz-questions.js"></script>
