@@ -78,6 +78,11 @@
     // Подсветка страны в дипломатии: остальные темнеют
     const spot = { nation: -1, painted: -1, alpha: 0, target: 0 };
 
+    // Туман войны: что игрок видит сейчас и что помнит о дальних землях
+    let fogEnabled = false;
+    let visible = null;     // по областям: 1 видно, 0 в тумане; null, если тумана нет
+    let fogCanvas = null;
+
     // Путь под курсором (ПК)
     let hoverPid = -1;
     let hoverRoute = null;
@@ -311,6 +316,270 @@
     let mapImage = null;
     let colorCache = null;
 
+    /* ---------- Туман войны ---------- */
+
+    function fogActive() {
+        return fogEnabled && G && G.player >= 0 && G.nations[G.player] && G.nations[G.player].alive && !G.ended;
+    }
+
+    function isVisible(pid) {
+        return !visible || visible[pid] === 1;
+    }
+
+    // Чей это край на карте: свой и соседний видно как есть, дальний по старым сведениям
+    function shownOwner(pid) {
+        return isVisible(pid) ? G.provinces[pid].owner : G.known[pid];
+    }
+
+    function armyVisible(a) {
+        if (!visible || a.owner === G.player) {
+            return true;
+        }
+        const S = G.geo.subs;
+        const near = a.path.length && a.edge && a.prog / a.edge > 0.5 ? a.path[0] : a.at;
+        return isVisible(S[near].region);
+    }
+
+    // Видно свои земли, соседние державы рядом с границей, земли союзников и места, где стоят свои войска
+    function computeVisible() {
+        const P = G.provinces;
+        const S = G.geo.subs;
+        const meId = G.player;
+        const v = new Uint8Array(P.length);
+        const around = function (p) {
+            v[p.id] = 1;
+            p.nb.forEach(function (q) { v[q] = 1; });
+            p.links.forEach(function (l) { v[l.to] = 1; });
+        };
+        P.forEach(function (p) {
+            if (p.owner === meId) {
+                around(p);
+                p.nb.forEach(function (q) {
+                    P[q].nb.forEach(function (r) { v[r] = 1; });
+                });
+            } else if (p.owner >= 0 && C.allied(G, meId, p.owner)) {
+                v[p.id] = 1;
+            }
+        });
+        G.armies.forEach(function (a) {
+            if (a.owner !== meId) {
+                return;
+            }
+            around(P[S[a.at].region]);
+            if (a.path.length) {
+                around(P[S[a.path[0]].region]);
+            }
+        });
+        return v;
+    }
+
+    // Пересчитать туман. Возвращает области, которые надо перерисовать, или true, если всю карту
+    function updateFog() {
+        const P = G.provinces;
+        if (!fogActive()) {
+            if (visible) {
+                visible = null;
+                return true;
+            }
+            return [];
+        }
+        if (!G.known || G.known.length !== P.length) {
+            G.known = P.map(function (p) { return p.owner; });
+        }
+        const v = computeVisible();
+        const changed = [];
+        for (let i = 0; i < P.length; i++) {
+            if (!visible || v[i] !== visible[i]) {
+                changed.push(i);
+            }
+            if (v[i]) {
+                G.known[i] = P[i].owner;
+            }
+        }
+        const first = !visible;
+        visible = v;
+        if (first || changed.length) {
+            paintFog();
+        }
+        return first ? true : changed;
+    }
+
+    // После хода времени или действия: перерисовать области, где туман сдвинулся
+    function refreshFog() {
+        const ch = updateFog();
+        if (ch === true) {
+            G.mapDirty = true;
+        } else if (ch.length) {
+            const set = G.dirtyRegions = G.dirtyRegions || new Set();
+            ch.forEach(function (pid) { set.add(pid); });
+        }
+    }
+
+    function fogHash(x, y) {
+        let h = (x * 374761393 + y * 668265263 + (G.seed | 0) * 2246822519) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+
+    function fogNoise(x, y, cell) {
+        const gx = Math.floor(x / cell);
+        const gy = Math.floor(y / cell);
+        let fx = x / cell - gx;
+        let fy = y / cell - gy;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        const a = fogHash(gx, gy);
+        const b = fogHash(gx + 1, gy);
+        const c = fogHash(gx, gy + 1);
+        const d = fogHash(gx + 1, gy + 1);
+        return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+    }
+
+    // Облака тумана рисуем в малом размере: при растяжении края сами становятся мягкими
+    const FOG_K = 4;
+    function paintFog() {
+        const geo = G.geo;
+        const W = geo.W;
+        const H = geo.H;
+        const fw = Math.ceil(W / FOG_K);
+        const fh = Math.ceil(H / FOG_K);
+        if (!fogCanvas || fogCanvas.width !== fw || fogCanvas.height !== fh) {
+            fogCanvas = document.createElement("canvas");
+            fogCanvas.width = fw;
+            fogCanvas.height = fh;
+        }
+        const fctx = fogCanvas.getContext("2d");
+        if (!visible) {
+            fctx.clearRect(0, 0, fw, fh);
+            return;
+        }
+        const n = fw * fh;
+        // 0 видная суша, 1 суша в тумане, 2 море
+        const st = new Uint8Array(n);
+        for (let fy = 0; fy < fh; fy++) {
+            const y = Math.min(H - 1, fy * FOG_K + (FOG_K >> 1));
+            for (let fx = 0; fx < fw; fx++) {
+                const x = Math.min(W - 1, fx * FOG_K + (FOG_K >> 1));
+                const p = geo.provOf[y * W + x];
+                st[fy * fw + fx] = p < 0 ? 2 : (visible[p] ? 0 : 1);
+            }
+        }
+        // Море у видимых берегов тоже видно, дальше над морем туман
+        const dist = new Uint8Array(n).fill(255);
+        const queue = new Int32Array(n);
+        let head = 0;
+        let tail = 0;
+        for (let i = 0; i < n; i++) {
+            if (st[i] === 0) {
+                dist[i] = 0;
+                queue[tail++] = i;
+            }
+        }
+        const R = 7;
+        while (head < tail) {
+            const i = queue[head++];
+            const d = dist[i] + 1;
+            if (d > R + 3) {
+                continue;
+            }
+            const x = i % fw;
+            const nbs = [x > 0 ? i - 1 : -1, x < fw - 1 ? i + 1 : -1, i - fw, i + fw];
+            for (let k = 0; k < 4; k++) {
+                const q = nbs[k];
+                if (q < 0 || q >= n || st[q] !== 2 || dist[q] <= d) {
+                    continue;
+                }
+                dist[q] = d;
+                queue[tail++] = q;
+            }
+        }
+        // Над открытым морем туман редеет: облака держатся у чужих берегов
+        const far = new Uint8Array(n).fill(255);
+        head = 0;
+        tail = 0;
+        for (let i = 0; i < n; i++) {
+            if (st[i] === 1) {
+                far[i] = 0;
+                queue[tail++] = i;
+            }
+        }
+        const F = 14;
+        while (head < tail) {
+            const i = queue[head++];
+            const d = far[i] + 1;
+            if (d > F) {
+                continue;
+            }
+            const x = i % fw;
+            const nbs = [x > 0 ? i - 1 : -1, x < fw - 1 ? i + 1 : -1, i - fw, i + fw];
+            for (let k = 0; k < 4; k++) {
+                const q = nbs[k];
+                if (q < 0 || q >= n || st[q] !== 2 || far[q] <= d) {
+                    continue;
+                }
+                far[q] = d;
+                queue[tail++] = q;
+            }
+        }
+        const alpha = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            if (st[i] === 1) {
+                alpha[i] = 1;
+            } else if (st[i] === 2 && dist[i] > R) {
+                const x = i % fw;
+                const y = (i - x) / fw;
+                const edge = Math.min(1, Math.min(x, fw - 1 - x, y, fh - 1 - y) / 6);
+                alpha[i] = Math.min(1, (dist[i] - R) / 3, Math.max(0, (F - far[i]) / 6), edge);
+            }
+        }
+        // Два прохода размытия, чтобы край тумана был мягким
+        const tmp = new Float32Array(n);
+        for (let pass = 0; pass < 2; pass++) {
+            for (let y = 0; y < fh; y++) {
+                for (let x = 0; x < fw; x++) {
+                    let sum = 0;
+                    let cnt = 0;
+                    for (let dy = -1; dy <= 1; dy++) {
+                        const yy = y + dy;
+                        if (yy < 0 || yy >= fh) {
+                            continue;
+                        }
+                        for (let dx = -1; dx <= 1; dx++) {
+                            const xx = x + dx;
+                            if (xx < 0 || xx >= fw) {
+                                continue;
+                            }
+                            sum += alpha[yy * fw + xx];
+                            cnt++;
+                        }
+                    }
+                    tmp[y * fw + x] = sum / cnt;
+                }
+            }
+            alpha.set(tmp);
+        }
+        const img = fctx.createImageData(fw, fh);
+        const d = img.data;
+        for (let fy = 0; fy < fh; fy++) {
+            for (let fx = 0; fx < fw; fx++) {
+                const i = fy * fw + fx;
+                const a = alpha[i];
+                const j = i * 4;
+                if (a <= 0.01) {
+                    d[j + 3] = 0;
+                    continue;
+                }
+                const cloud = fogNoise(fx, fy, 14) * 0.65 + fogNoise(fx, fy, 5) * 0.35;
+                const c = 196 + cloud * 40;
+                d[j] = c - 6;
+                d[j + 1] = c - 2;
+                d[j + 2] = c + 6;
+                d[j + 3] = Math.round(255 * a * (0.62 + cloud * 0.3));
+            }
+        }
+        fctx.putImageData(img, 0, 0);
+    }
+
     // Цвета стран, границы, берега, мелкие провинции и штриховка занятых земель
     function paintRect(x0, y0, x1, y1) {
         const geo = G.geo;
@@ -330,6 +599,11 @@
         const colors = colorCache;
         const provOf = geo.provOf;
         const subOf = geo.subOf;
+        const vis = visible;
+        const known = G.known;
+        const ownerAt = function (pr) {
+            return !vis || vis[pr] ? P[pr].owner : known[pr];
+        };
         for (let y = y0; y <= y1; y++) {
             for (let x = x0; x <= x1; x++) {
                 const i = y * W + x;
@@ -338,7 +612,7 @@
                 let b = baseRGB[i * 3 + 2];
                 const p = provOf[i];
                 if (p >= 0) {
-                    const o = P[p].owner;
+                    const o = ownerAt(p);
                     if (o >= 0) {
                         const c = colors[o];
                         r = r * 0.42 + c[0] * 0.58;
@@ -346,7 +620,7 @@
                         b = b * 0.42 + c[2] * 0.58;
                     }
                     const sb = subOf[i];
-                    const occ = sb >= 0 ? S[sb].occ : -1;
+                    const occ = sb >= 0 && (!vis || vis[p]) ? S[sb].occ : -1;
                     if (occ >= 0 && ((x + y) >> 2) % 2 === 0) {
                         // Занято врагом: косая штриховка цветом захватчика
                         const c = colors[occ];
@@ -365,7 +639,7 @@
                         if (pq < 0) {
                             edge = Math.max(edge, 4);
                         } else if (pq !== p) {
-                            edge = Math.max(edge, P[pq].owner !== o ? 3 : 2);
+                            edge = Math.max(edge, ownerAt(pq) !== o ? 3 : 2);
                         } else if (subOf[q] !== sb) {
                             edge = Math.max(edge, 1);
                         }
@@ -408,6 +682,10 @@
 
     function paintMap() {
         colorCache = G.nations.map(function (n) { return hexRgb(n.color); });
+        updateFog();
+        if (!visible) {
+            paintFog();
+        }
         paintRect(0, 0, G.geo.W - 1, G.geo.H - 1);
         computeNationLabels();
         spot.painted = -1;
@@ -481,7 +759,7 @@
         const provOf = geo.provOf;
         const mine = function (i) {
             const p = provOf[i];
-            return p >= 0 && P[p].owner === id;
+            return p >= 0 && shownOwner(p) === id;
         };
         for (let i = 0; i < N; i++) {
             const j = i * 4;
@@ -528,10 +806,11 @@
     function computeNationLabels() {
         const sums = {};
         G.provinces.forEach(function (p) {
-            if (p.owner < 0) {
+            const o = shownOwner(p.id);
+            if (o < 0) {
                 return;
             }
-            const s = sums[p.owner] || (sums[p.owner] = { x: 0, y: 0, w: 0, list: [] });
+            const s = sums[o] || (sums[o] = { x: 0, y: 0, w: 0, list: [] });
             s.x += p.x * p.cells;
             s.y += p.y * p.cells;
             s.w += p.cells;
@@ -544,7 +823,7 @@
             const geo = G.geo;
             const ci = Math.round(y) * geo.W + Math.round(x);
             const pc = geo.provOf[ci];
-            if (pc < 0 || G.provinces[pc].owner !== Number(id)) {
+            if (pc < 0 || shownOwner(pc) !== Number(id)) {
                 const big = s.list.sort(function (a, b) { return b.cells - a.cells; })[0];
                 x = big.x;
                 y = big.y - 8;
@@ -808,9 +1087,9 @@
     }
 
     // Город, посёлок или деревня вблизи, как фигурки на столе
-    function drawSettlement(sb, sx, sy, z) {
+    function drawSettlement(sb, sx, sy, z, fogged) {
         const p = G.provinces[sb.region];
-        const owner = p.owner;
+        const owner = fogged ? G.known[p.id] : p.owner;
         const roof = owner >= 0 ? nation(owner).color : "#9a6b4a";
         const ripe = G.month >= 6 && G.month <= 8;
         if (sb.kind === "city") {
@@ -844,7 +1123,7 @@
             house3d(sx + 4 * z, sy + 1 * z, 4.5 * z, 3.6 * z, roof, z);
             house3d(sx, sy - 4 * z, 4 * z, 3.2 * z, roof, z, 1.4);
         } else {
-            if (p.farm > 0) {
+            if (p.farm > 0 && !fogged) {
                 for (let k = 0; k < p.farm; k++) {
                     field3d(sx - 8 * z + k * 7 * z, sy + 6 * z, 6 * z, z, ripe);
                 }
@@ -852,7 +1131,7 @@
             house3d(sx, sy, 4 * z, 3 * z, shade(roof, 0.9), z);
         }
         // Занятая деревня: флажок захватчика
-        if (sb.occ >= 0) {
+        if (sb.occ >= 0 && !fogged) {
             const oc = nation(sb.occ).color;
             ctx.strokeStyle = "rgba(30,24,16,0.9)";
             ctx.lineWidth = Math.max(0.8, 0.5 * z);
@@ -864,7 +1143,7 @@
             ctx.fillRect(sx + 7 * z, sy - 9 * z, 6 * z, 4 * z);
             ctx.strokeRect(sx + 7 * z, sy - 9 * z, 6 * z, 4 * z);
         }
-        if (p.build && sb.kind === "city") {
+        if (p.build && sb.kind === "city" && !fogged) {
             const bx = sx - 11 * z;
             const by = sy + 11 * z;
             const bw = 22 * z;
@@ -1108,6 +1387,9 @@
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(mapCanvas, 0, 0);
+        if (visible && fogCanvas) {
+            ctx.drawImage(fogCanvas, 0, 0, fogCanvas.width * FOG_K, fogCanvas.height * FOG_K);
+        }
         ctx.drawImage(hlCanvas, 0, 0);
         if (spot.alpha > 0.01 && spot.painted >= 0) {
             ctx.globalAlpha = spot.alpha;
@@ -1136,9 +1418,10 @@
             }).sort(function (a, b) { return a.y - b.y; });
             vis.forEach(function (sb) {
                 const s = toScreen(sb.x, sb.y);
+                const seen = isVisible(sb.region);
                 ctx.save();
-                ctx.globalAlpha = dim(G.provinces[sb.region].owner);
-                drawSettlement(sb, s[0], s[1], z);
+                ctx.globalAlpha = dim(shownOwner(sb.region)) * (seen ? 1 : 0.35);
+                drawSettlement(sb, s[0], s[1], z, !seen);
                 ctx.restore();
             });
         } else if (view.s >= 1.1) {
@@ -1158,7 +1441,7 @@
                 return;
             }
             ctx.save();
-            ctx.globalAlpha = dim(p.owner);
+            ctx.globalAlpha = dim(shownOwner(p.id)) * (isVisible(p.id) ? 1 : 0.45);
             drawResource(p, s[0] + (zoomed ? 20 * z : 10), s[1] - (zoomed ? 14 * z : 8), zoomed ? z : 0.85);
             ctx.restore();
         });
@@ -1216,7 +1499,7 @@
         // Войска в провинциях
         const showAll = view.s >= 0.95;
         G.provinces.forEach(function (p) {
-            if (p.army <= 0) {
+            if (p.army <= 0 || !isVisible(p.id)) {
                 return;
             }
             const mine = G.player >= 0 && p.owner === G.player;
@@ -1252,6 +1535,9 @@
 
         // Войска в пути
         G.armies.forEach(function (a) {
+            if (!armyVisible(a)) {
+                return;
+            }
             const pos = armyPos(a);
             const s = toScreen(pos[0], pos[1]);
             if (s[0] < -30 || s[1] < -40 || s[0] > cw + 30 || s[1] > ch + 30) {
@@ -1560,7 +1846,9 @@
         }
         const gold = C.pathSeaCost(units, r);
         let label = daysText(r.days + extra);
-        if (t.owner !== G.player) {
+        if (!isVisible(t.id)) {
+            label += " · в тумане";
+        } else if (t.owner !== G.player) {
             if (sb.kind === "city") {
                 const o = C.oddsLabel(units * C.armyBonus(G, G.player) * C.mixAtk(mix) * C.counter(mix, t.mix) * (r.sea.length ? 0.7 : 1) / Math.max(0.5, C.defenseOf(G, t)));
                 label += " · штурм: " + o.text.toLowerCase();
@@ -1888,6 +2176,10 @@
     }
 
     function showProvince(pid) {
+        if (!isVisible(pid)) {
+            showFoggedProvince(pid);
+            return;
+        }
         const p = G.provinces[pid];
         const T = C.TERRAIN[p.terrain];
         const owner = p.owner;
@@ -1969,6 +2261,24 @@
         keepVisible(pid);
     }
 
+    // Область в тумане: только то, что известно по старым сведениям
+    function showFoggedProvince(pid) {
+        const p = G.provinces[pid];
+        const T = C.TERRAIN[p.terrain];
+        const owner = G.known[pid];
+        let html = '<div class="g-owner">' + flag(owner) + '<span>' + esc(nameOf(owner)) + '</span><span class="g-chip">В тумане</span></div>';
+        html += '<p class="g-note">Эти земли далеко, и что там сейчас, не видно: войска, стройки и захваты скрыты. ' +
+            "На карте они показаны по последним сведениям. Чтобы увидеть их, подведите туда войско или расширьте границу.</p>";
+        html += row("Рельеф", esc(T.name));
+        html += row("Деревни и посёлки", String(p.subs.length - 1));
+        html += row("Ресурс", resText(p));
+        if (owner >= 0 && owner !== G.player && G.player >= 0 && nation(owner).alive) {
+            html += '<div class="g-actions"><button class="g-btn" data-act="nation" data-arg="' + owner + '">Дипломатия: ' + esc(nation(owner).name) + "</button></div>";
+        }
+        openSide("province", p.name, html, pid);
+        keepVisible(pid);
+    }
+
     // Маленький значок рода войск для кнопок
     function troopIcon(k) {
         const icons = {
@@ -1990,6 +2300,12 @@
             return;
         }
         const own = a.owner === G.player;
+        if (!own && !armyVisible(a)) {
+            if (sidePanel === "army") {
+                closeSide();
+            }
+            return;
+        }
         const S = G.geo.subs;
         const destSub = a.path.length ? S[a.path[a.path.length - 1]] : null;
         const destOwner = destSub ? G.provinces[destSub.region].owner : -1;
@@ -2430,6 +2746,10 @@
     }
 
     function afterAction() {
+        refreshFog();
+        if (G.mapDirty || (G.dirtySubs && G.dirtySubs.size) || (G.dirtyRegions && G.dirtyRegions.size)) {
+            paintDirty();
+        }
         updateHud();
         save();
         draw();
@@ -2545,6 +2865,10 @@
         ev.forEach(function (e) {
             if (e.type === "battle" || e.type === "field") {
                 const sb = S[e.sub];
+                const mineFight = e.attacker === meId || e.defender === meId;
+                if (!mineFight && !isVisible(sb.region)) {
+                    return;
+                }
                 fx.push({ x: sb.x, y: sb.y, t: performance.now(), mine: e.attacker === meId || e.defender === meId });
                 if (fx.length > 40) {
                     fx.shift();
@@ -2618,6 +2942,7 @@
             }
             if (n) {
                 needDraw = true;
+                refreshFog();
                 processEvents();
                 if (G.mapDirty || (G.dirtySubs && G.dirtySubs.size) || (G.dirtyRegions && G.dirtyRegions.size)) {
                     paintDirty();
@@ -2733,6 +3058,7 @@
             "<p><b>Время.</b> Оно идёт само. Кнопки наверху: пауза и скорость 1×, 2×, 3×, 5×. Пробел ставит паузу. Пока открыто окно, время стоит.</p>" +
             "<p><b>Карта.</b> Каждая область делится на мелкие провинции: город, посёлки и деревни. Приблизьте карту, чтобы увидеть их фигурками.</p>" +
             "<p><b>Войска.</b> Нажмите на своё войско, а потом туда, куда идти (на ПК можно правой кнопкой мыши). Перед кликом видны путь, дни и шансы. Войско идёт по деревням, чужие деревни занимает сразу (они в штриховку), а город нужно штурмовать: кто взял город, тот получает всю область. Войска, стоящие в поле, бьются с подошедшим врагом.</p>" +
+            "<p><b>Туман войны.</b> Видно свои земли, соседей у границы, союзников и места, где стоят ваши войска. Дальние земли закрыты туманом: там тоже воюют и строят, но этого не видно, а на карте они показаны по последним сведениям.</p>" +
             "<p><b>Рода войск.</b> Мечники надёжны везде, копейщики держат конницу, лучники сильны в обороне, арбалетчики пробивают латы (нужен железный рудник), конница быстрая и мощная, но боится копий.</p>" +
             "<p><b>Войны.</b> Вольные земли можно занимать сразу. Чтобы напасть на страну, сначала объявите ей войну в «Дипломатии». Горы, холмы, лес и стены помогают защитникам. Война бьёт по слабым соседям: у них начинается кризис, а если войн много, приходит мировой кризис.</p>" +
             "<p><b>Народ и еда.</b> Урожай собирают осенью, народ и войско едят каждый месяц. Если провизии нет, начинается голод. Фермы дают больше урожая.</p>" +
@@ -2813,6 +3139,8 @@
     }
 
     function newWorld(size, sandbox) {
+        fogEnabled = false;
+        visible = null;
         const seed = Math.floor(Math.random() * 2147483647);
         G = C.createGame(seed, size, 1000 + Math.floor(Math.random() * 6) * 100);
         G.sandbox = Boolean(sandbox);
@@ -2885,6 +3213,8 @@
 
     function beginPlay(g, fresh) {
         G = g;
+        fogEnabled = true;
+        visible = null;
         if (!fresh) {
             prepareBase();
         }
@@ -2955,6 +3285,9 @@
                 G.ended = null;
                 closeDialog();
                 mode = "pick";
+                fogEnabled = false;
+                refreshFog();
+                paintDirty();
                 els.hud.hidden = true;
                 pickNation = -1;
                 clearSel();
