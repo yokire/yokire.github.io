@@ -79,6 +79,13 @@
                     а его результаты увидят все игроки.
                 </p>
 
+                <p class="hint">
+                    Уже играли раньше, но сайт вас не узнал? Так бывает в другом
+                    браузере, на другом устройстве или по другому адресу сайта.
+                    Найдите себя в списке «Все игроки», откройте профиль
+                    и нажмите «Это мой профиль».
+                </p>
+
                 <div class="form-row">
                     <input type="text" id="newPlayerName" maxlength="30" placeholder="Имя игрока">
                     <button class="primary-button" id="createPlayerButton">
@@ -214,6 +221,11 @@
                 <!-- Кнопка «Играть» видна только в своём профиле -->
                 <button class="primary-button" id="profilePlayButton">
                     Играть
+                </button>
+
+                <!-- Видна, если в этом браузере ещё нет своего профиля -->
+                <button class="secondary-button" id="claimProfileButton" hidden>
+                    Это мой профиль
                 </button>
             </div>
 
