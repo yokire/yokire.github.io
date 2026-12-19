@@ -251,6 +251,23 @@ function createElement(tag, className, text) {
     return element;
 }
 
+// Создать большую нажимаемую карточку: вся рамка — это кнопка.
+// title — крупный заголовок, lines — строки текста под ним.
+function createChoiceCard(title, lines, onClick) {
+    const card = createElement("button", "choice-card");
+    card.type = "button";
+
+    card.appendChild(createElement("span", "choice-title", title));
+
+    lines.forEach(function(line) {
+        card.appendChild(createElement("span", "choice-line", line));
+    });
+
+    card.onclick = onClick;
+    return card;
+}
+
+
 // Перемешать массив (алгоритм Фишера — Йетса).
 // Возвращает новый массив, старый не трогает.
 function shuffle(array) {
@@ -554,8 +571,9 @@ function leaveGame() {
 // 3. ЭКРАНЫ
 // ======================================================
 
-// Категория, которая сейчас выбрана в таблице лидеров
-let leaderboardCategoryId = QUIZ_CATEGORIES[0].id;
+// Раздел (например, "anime"), который сейчас открыт на экране выбора.
+// null — открыт верхний уровень: Эрудиция, Логика, Аниме квиз.
+let openedGroup = null;
 
 
 async function openPlayers() {
@@ -577,7 +595,6 @@ async function renderPlayers() {
         showStorageError(error);
         document.getElementById("createBox").hidden = true;
         document.getElementById("myProfileBox").hidden = true;
-        document.getElementById("leaderboardTabs").innerHTML = "";
         document.getElementById("leaderboardContainer").innerHTML = "";
         document.getElementById("playersContainer").innerHTML = "";
         return;
@@ -612,28 +629,24 @@ async function renderPlayers() {
         return;
     }
 
-    const grid = createElement("div", "players-grid");
+    const grid = createElement("div", "choice-grid");
 
     players.forEach(function(player) {
-        const card = createElement("div", "player-card");
-        const title = createElement("h3", "", player.name);
+        const title = player.name + (me && player.id === me.id ? " · это вы" : "");
+
+        // Вся карточка игрока нажимается и открывает его профиль
+        const card = createChoiceCard(
+            title,
+            ["Игр сыграно: " + player.results.length, "Открыть профиль →"],
+            function() {
+                openProfile(player.id);
+            }
+        );
 
         if (me && player.id === me.id) {
-            title.appendChild(createElement("span", "me-badge", "это вы"));
+            card.classList.add("choice-card-mine");
         }
 
-        card.appendChild(title);
-        card.appendChild(createElement("p", "", "Игр сыграно: " + player.results.length));
-
-        const buttons = createElement("div", "deck-buttons");
-
-        const profileButton = createElement("button", "secondary-button small-button", "Профиль");
-        profileButton.onclick = function() {
-            openProfile(player.id);
-        };
-        buttons.appendChild(profileButton);
-
-        card.appendChild(buttons);
         grid.appendChild(card);
     });
 
@@ -641,60 +654,54 @@ async function renderPlayers() {
 }
 
 
+// Очки игрока: сумма лучших результатов во всех категориях
+function totalPoints(player) {
+    return QUIZ_CATEGORIES.reduce(function(sum, category) {
+        return sum + (bestScore(player, category.id) || 0);
+    }, 0);
+}
+
+
 /*
-    Таблица лидеров по выбранной категории.
-    Сортируем по лучшему результату. Если он одинаковый,
-    выше тот, кто сыграл меньше игр в этой категории.
+    Общая таблица лидеров.
+    Очки = сумма лучших результатов игрока во всех категориях.
+    Если очков поровну, выше тот, кто сыграл меньше игр.
 */
 function renderLeaderboard(players) {
-    // Кнопки-вкладки с категориями
-    const tabs = document.getElementById("leaderboardTabs");
-    tabs.innerHTML = "";
-
-    QUIZ_CATEGORIES.forEach(function(category) {
-        const isActive = category.id === leaderboardCategoryId;
-        const tab = createElement(
-            "button",
-            "secondary-button small-button" + (isActive ? " active-tab" : ""),
-            category.title
-        );
-
-        tab.onclick = function() {
-            leaderboardCategoryId = category.id;
-            renderLeaderboard(players);
-        };
-
-        tabs.appendChild(tab);
-    });
-
     const container = document.getElementById("leaderboardContainer");
     container.innerHTML = "";
 
-    const categoryId = leaderboardCategoryId;
-    const total = getCategory(categoryId).questions.length;
+    const maxPoints = QUIZ_CATEGORIES.reduce(function(sum, category) {
+        return sum + category.questions.length;
+    }, 0);
 
     const played = players
         .filter(function(player) {
-            return bestScore(player, categoryId) !== null;
+            return player.results.length > 0;
         })
         .sort(function(a, b) {
-            return bestScore(b, categoryId) - bestScore(a, categoryId) ||
-                resultsIn(a, categoryId).length - resultsIn(b, categoryId).length;
+            return totalPoints(b) - totalPoints(a) || a.results.length - b.results.length;
         });
 
     if (played.length === 0) {
         container.appendChild(createElement(
             "div",
             "empty-message",
-            "В этой категории пока никто не играл."
+            "Здесь появятся игроки, когда кто-нибудь сыграет."
         ));
         return;
     }
 
+    container.appendChild(createElement(
+        "p",
+        "hint",
+        "Очки — сумма лучших результатов во всех категориях (максимум " + maxPoints + ")."
+    ));
+
     const table = createElement("table", "leaderboard");
     const head = createElement("tr");
 
-    ["#", "Игрок", "Лучший", "Игр"].forEach(function(title) {
+    ["#", "Игрок", "Очки", "Игр"].forEach(function(title) {
         head.appendChild(createElement("th", "", title));
     });
 
@@ -705,8 +712,8 @@ function renderLeaderboard(players) {
 
         row.appendChild(createElement("td", "place", String(index + 1)));
         row.appendChild(createElement("td", "", player.name));
-        row.appendChild(createElement("td", "", bestScore(player, categoryId) + " / " + total));
-        row.appendChild(createElement("td", "", String(resultsIn(player, categoryId).length)));
+        row.appendChild(createElement("td", "", String(totalPoints(player))));
+        row.appendChild(createElement("td", "", String(player.results.length)));
 
         table.appendChild(row);
     });
@@ -751,8 +758,17 @@ async function createPlayer() {
 }
 
 
-// Экран выбора категории
-async function openCategories() {
+/*
+    Экран выбора после «Играть». Работает в два шага:
+    1. openCategories()        — Эрудиция, Логика, Аниме квиз
+    2. openCategories("anime") — уровни внутри раздела: Лёгкий, Средний, Сложный
+*/
+async function openCategories(group) {
+    // Если функцию вызвали кнопкой, ей передаётся событие, а не название раздела
+    if (typeof group !== "string") {
+        group = null;
+    }
+
     let me;
 
     try {
@@ -768,86 +784,78 @@ async function openCategories() {
         return;
     }
 
-    document.getElementById("categoryPlayer").textContent = "Игрок: " + me.name;
+    openedGroup = group;
 
     const container = document.getElementById("categoriesContainer");
     container.innerHTML = "";
 
-    // Текст «лучший результат» для одной категории
-    function bestText(category) {
+    // Строка «Ваш лучший: 15 / 20» или «Вы ещё не играли»
+    function bestLine(category) {
         const best = bestScore(me, category.id);
 
         return best === null
-            ? "ещё не играли"
-            : "лучший " + best + " / " + category.questions.length;
+            ? "Вы ещё не играли"
+            : "Ваш лучший: " + best + " / " + category.questions.length;
     }
 
-    const shownGroups = [];
+    if (group === null) {
+        // Шаг 1: обычные категории и разделы (каждый раздел — одна карточка)
+        document.getElementById("categoryTitle").textContent = "Выберите категорию";
+        document.getElementById("categoryPlayer").textContent = "Игрок: " + me.name;
+        document.getElementById("categoryBackButton").textContent = "К игрокам";
 
-    QUIZ_CATEGORIES.forEach(function(category) {
+        const shownGroups = [];
 
-        // Обычная категория: одна карточка с одной кнопкой «Играть»
-        if (!category.group) {
-            const card = createElement("div", "player-card");
+        QUIZ_CATEGORIES.forEach(function(category) {
+            if (!category.group) {
+                container.appendChild(createChoiceCard(
+                    category.title,
+                    [category.description, bestLine(category)],
+                    function() {
+                        startGame(category);
+                    }
+                ));
+                return;
+            }
 
-            card.appendChild(createElement("h3", "", category.title));
-            card.appendChild(createElement("p", "", category.description));
-            card.appendChild(createElement("p", "", "Вопросов: " + category.questions.length));
-            card.appendChild(createElement("p", "", "Ваш результат: " + bestText(category)));
+            if (shownGroups.includes(category.group)) {
+                return;
+            }
 
-            const buttons = createElement("div", "deck-buttons");
-            const playButton = createElement("button", "primary-button small-button", "Играть");
+            shownGroups.push(category.group);
 
-            playButton.onclick = function() {
-                startGame(category);
-            };
+            const levelsCount = QUIZ_CATEGORIES.filter(function(item) {
+                return item.group === category.group;
+            }).length;
 
-            buttons.appendChild(playButton);
-            card.appendChild(buttons);
-            container.appendChild(card);
-            return;
-        }
-
-        // Категория из группы (аниме): одна карточка на всю группу,
-        // в ней кнопка на каждый уровень сложности
-        if (shownGroups.includes(category.group)) {
-            return;
-        }
-
-        shownGroups.push(category.group);
-
-        const levels = QUIZ_CATEGORIES.filter(function(item) {
-            return item.group === category.group;
-        });
-
-        const card = createElement("div", "player-card");
-
-        card.appendChild(createElement("h3", "", category.groupTitle));
-        card.appendChild(createElement("p", "", category.groupDescription));
-
-        levels.forEach(function(level) {
-            card.appendChild(createElement(
-                "p",
-                "",
-                level.level + ": " + level.description.toLowerCase() + " (" + bestText(level) + ")"
+            container.appendChild(createChoiceCard(
+                category.groupTitle + " квиз",
+                [category.groupDescription, "Уровней: " + levelsCount + " →"],
+                function() {
+                    openCategories(category.group);
+                }
             ));
         });
-
-        const buttons = createElement("div", "deck-buttons");
-
-        levels.forEach(function(level) {
-            const button = createElement("button", "primary-button small-button", level.level);
-
-            button.onclick = function() {
-                startGame(level);
-            };
-
-            buttons.appendChild(button);
+    } else {
+        // Шаг 2: уровни внутри раздела
+        const levels = QUIZ_CATEGORIES.filter(function(item) {
+            return item.group === group;
         });
 
-        card.appendChild(buttons);
-        container.appendChild(card);
-    });
+        document.getElementById("categoryTitle").textContent = levels[0].groupTitle + " квиз";
+        document.getElementById("categoryPlayer").textContent = "Выберите уровень сложности";
+        document.getElementById("categoryBackButton").textContent = "Назад к категориям";
+
+        levels.forEach(function(level) {
+            container.appendChild(createChoiceCard(
+                level.level,
+                [level.description, bestLine(level)],
+                function() {
+                    startGame(level);
+                }
+            ));
+        });
+    }
 
     showScreen("categoryScreen");
 }
@@ -977,7 +985,14 @@ document.getElementById("myProfileButton").onclick = function() {
     openProfile(quizStorage.getMyPlayerId());
 };
 
-document.getElementById("categoryBackButton").onclick = openPlayers;
+// «Назад»: из уровней раздела — к категориям, из категорий — к игрокам
+document.getElementById("categoryBackButton").onclick = function() {
+    if (openedGroup) {
+        openCategories(null);
+    } else {
+        openPlayers();
+    }
+};
 
 document.getElementById("nextButton").onclick = nextQuestion;
 document.getElementById("leaveGameButton").onclick = leaveGame;
