@@ -1,0 +1,241 @@
+/*
+    Стили страницы «Квиз».
+    Общие вещи (цвета, кнопки, панели, поля ввода)
+    берутся из cards.css, здесь только то, что нужно квизу.
+*/
+
+/* ---------- Таблица лидеров ---------- */
+
+.leaderboard {
+    width: 100%;
+    margin-top: 14px;
+    border-collapse: collapse;
+}
+
+.leaderboard th,
+.leaderboard td {
+    padding: 11px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.leaderboard th {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: normal;
+}
+
+.leaderboard td.place {
+    width: 40px;
+    font-weight: bold;
+}
+
+.section-title {
+    margin: 34px 0 6px;
+}
+
+/* ---------- Список игроков ---------- */
+
+.players-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.player-card {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.player-card h3 {
+    margin: 0 0 8px;
+    word-break: break-word;
+}
+
+.player-card p {
+    margin: 5px 0;
+    color: var(--muted);
+}
+
+/* ---------- Игра ---------- */
+
+.quiz-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 12px;
+    color: var(--muted);
+}
+
+.progress {
+    height: 9px;
+    margin-bottom: 27px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.10);
+}
+
+.progress-line {
+    width: 0;
+    height: 100%;
+    background: white;
+    transition: width 0.25s;
+}
+
+.quiz-question {
+    margin: 0 0 23px;
+    font-size: 26px;
+    line-height: 1.45;
+}
+
+.quiz-answers {
+    display: grid;
+    gap: 12px;
+}
+
+.answer-button {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px;
+    color: white;
+    text-align: left;
+    font-weight: normal;
+    line-height: 1.45;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.answer-button:disabled {
+    opacity: 1;
+}
+
+.answer-letter {
+    min-width: 29px;
+    height: 29px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-weight: bold;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.answer-button.correct {
+    border-color: #66f39f;
+    background: rgba(54, 201, 120, 0.28);
+}
+
+.answer-button.wrong {
+    border-color: #ff8993;
+    background: rgba(239, 91, 104, 0.28);
+}
+
+#nextButton {
+    margin-top: 22px;
+}
+
+/* ---------- Результат и профиль ---------- */
+
+.result-number {
+    margin: 18px 0;
+    font-size: 60px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.stat {
+    padding: 16px;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.stat .value {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.stat .label {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.attempt {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* <details> — встроенный в браузер блок, который раскрывается по нажатию */
+.attempt summary {
+    padding: 15px 16px;
+    cursor: pointer;
+}
+
+.attempt .good {
+    color: #70f2a7;
+}
+
+.attempt .bad {
+    color: #ff9aa3;
+}
+
+.mistakes {
+    padding: 0 16px 14px;
+}
+
+.mistake {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    line-height: 1.5;
+}
+
+.mistake .chosen {
+    color: #ff9aa3;
+}
+
+.mistake .right {
+    color: #70f2a7;
+}
+
+.center {
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .players-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .quiz-question {
+        font-size: 21px;
+    }
+
+    .quiz-top {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .result-number {
+        font-size: 48px;
+    }
+
+    .stat .value {
+        font-size: 22px;
+    }
+}

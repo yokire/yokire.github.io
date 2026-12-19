@@ -93,7 +93,8 @@
 
         .main-menu {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            /* Карточки разделов сами встают в ряд, сколько поместится */
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
             gap: 22px;
         }
 
@@ -488,6 +489,23 @@
                 <button
                     class="primary-button"
                     onclick="location.href = 'cards.html'"
+                >
+                    Открыть
+                </button>
+            </div>
+
+            <div class="menu-card">
+                <h2>Квиз</h2>
+
+                <p>
+                    20 вопросов на эрудицию и задачи.
+                    Создайте игрока, играйте и смотрите результаты всех игроков.
+                </p>
+
+                <!-- Ссылка на отдельную страницу quiz.html -->
+                <button
+                    class="primary-button"
+                    onclick="location.href = 'quiz.html'"
                 >
                     Открыть
                 </button>
