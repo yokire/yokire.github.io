@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Карточки</title>
+
+    <!-- Стили лежат в отдельном файле -->
+    <link rel="stylesheet" href="cards.css">
+</head>
+
+<body>
+
+<header>
+    <h1>Карточки</h1>
+    <p>Учите слова и термины: лицевая сторона, ответ, оценка</p>
+</header>
+
+<main>
+
+    <!-- 1. СПИСОК КОЛОД -->
+
+    <section class="screen active" id="decksScreen">
+        <div class="glass">
+
+            <div class="top-buttons">
+                <a class="link-button secondary-button" href="index.html">
+                    На главную
+                </a>
+
+                <button class="secondary-button" id="importButton">
+                    Загрузить колоду из файла
+                </button>
+
+                <!-- Скрытое поле выбора файла. Открывается кнопкой выше -->
+                <input type="file" id="importInput" accept=".json,application/json" hidden>
+            </div>
+
+            <h2 class="page-title">Мои колоды</h2>
+
+            <p class="page-description">
+                Колода — это набор карточек на одну тему.
+                Карточки хранятся в этом браузере. Чтобы не потерять их
+                или перенести на другое устройство, сохраните колоду в файл.
+            </p>
+
+            <div class="form-row">
+                <input type="text" id="newDeckName" placeholder="Название новой колоды, например: English words">
+                <button class="primary-button" id="createDeckButton">
+                    Создать колоду
+                </button>
+            </div>
+
+            <div id="decksContainer"></div>
+
+        </div>
+    </section>
+
+
+    <!-- 2. КАРТОЧКИ ВНУТРИ КОЛОДЫ -->
+
+    <section class="screen" id="deckScreen">
+        <div class="glass">
+
+            <div class="top-buttons">
+                <button class="secondary-button" id="backToDecksButton">
+                    Назад к колодам
+                </button>
+
+                <button class="primary-button" id="studyFromDeckButton">
+                    Повторять
+                </button>
+            </div>
+
+            <h2 class="page-title" id="deckTitle"></h2>
+
+            <h3 id="editorTitle">Новая карточка</h3>
+
+            <div class="form-group">
+                <label for="frontInput">Лицевая сторона (вопрос)</label>
+                <textarea id="frontInput" placeholder="Например: fire extinguisher"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="backInput">Обратная сторона (ответ)</label>
+                <textarea id="backInput" placeholder="Например: огнетушитель"></textarea>
+            </div>
+
+            <div class="top-buttons">
+                <button class="primary-button" id="saveCardButton">
+                    Добавить карточку
+                </button>
+
+                <button class="secondary-button" id="cancelEditButton" hidden>
+                    Отменить изменение
+                </button>
+            </div>
+
+            <p class="hint">
+                Подсказка: Ctrl + Enter в поле ответа тоже сохраняет карточку.
+            </p>
+
+            <div class="card-list" id="cardList"></div>
+
+        </div>
+    </section>
+
+
+    <!-- 3. ПОВТОРЕНИЕ -->
+
+    <section class="screen" id="studyScreen">
+        <div class="glass">
+
+            <div class="top-buttons">
+                <button class="secondary-button" id="stopStudyButton">
+                    Закончить
+                </button>
+            </div>
+
+            <div class="study-top">
+                <span id="studyDeckName"></span>
+                <span id="studyLeft"></span>
+            </div>
+
+            <div class="flashcard" id="flashcard">
+                <div class="front" id="cardFront"></div>
+                <hr class="divider">
+                <div class="back" id="cardBack"></div>
+            </div>
+
+            <div class="study-actions">
+                <button class="primary-button" id="showAnswerButton">
+                    Показать ответ
+                </button>
+
+                <!-- Три оценки. Под каждой подпись, когда карточка вернётся -->
+                <div class="rate-buttons" id="rateButtons">
+                    <button class="rate-again" data-rating="again">
+                        Не знаю
+                        <small id="againTime"></small>
+                    </button>
+
+                    <button class="rate-normal" data-rating="normal">
+                        Нормально
+                        <small id="normalTime"></small>
+                    </button>
+
+                    <button class="rate-know" data-rating="know">
+                        Знаю
+                        <small id="knowTime"></small>
+                    </button>
+                </div>
+            </div>
+
+            <p class="keys-hint">
+                Клавиши: пробел — показать ответ, 1 — не знаю, 2 — нормально, 3 — знаю
+            </p>
+
+        </div>
+    </section>
+
+
+    <!-- 4. ВСЁ ПОВТОРЕНО -->
+
+    <section class="screen" id="doneScreen">
+        <div class="glass done-box">
+
+            <h2>На сегодня всё</h2>
+
+            <div class="big" id="doneCount"></div>
+
+            <p class="page-description" id="doneText"></p>
+
+            <button class="primary-button" id="doneBackButton">
+                Вернуться к колодам
+            </button>
+
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    © 2026 Мой учебный сайт
+</footer>
+
+<!-- Скрипт подключаем в конце, когда вся страница уже загружена -->
+<script src="cards.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,445 @@
+/*
+    Стили страницы «Карточки».
+    Цвета и общий вид такие же, как на главной странице,
+    чтобы сайт выглядел единым.
+*/
+
+* {
+    box-sizing: border-box;
+}
+
+/* Переменные с цветами: поменяешь здесь, и цвет сменится везде */
+:root {
+    --background-dark: #090b14;
+    --background-light: #1a2034;
+    --card: rgba(255, 255, 255, 0.09);
+    --card-light: rgba(255, 255, 255, 0.15);
+    --border: rgba(255, 255, 255, 0.18);
+    --text: #ffffff;
+    --muted: rgba(255, 255, 255, 0.68);
+    --button: #ffffff;
+    --button-text: #161927;
+    --green: #36c978;
+    --yellow: #e8b33c;
+    --red: #ef5b68;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    color: var(--text);
+
+    background:
+        radial-gradient(
+            circle at 15% 15%,
+            rgba(119, 133, 255, 0.18),
+            transparent 30%
+        ),
+        linear-gradient(
+            135deg,
+            var(--background-dark),
+            var(--background-light)
+        );
+
+    background-attachment: fixed;
+}
+
+header {
+    padding: 35px 20px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.20);
+    backdrop-filter: blur(15px);
+}
+
+header h1 {
+    margin: 0;
+    font-size: 42px;
+}
+
+header p {
+    margin: 10px 0 0;
+    color: var(--muted);
+}
+
+main {
+    width: 92%;
+    max-width: 1000px;
+    margin: 35px auto;
+}
+
+/* Экраны: виден только тот, у которого есть класс active */
+.screen {
+    display: none;
+}
+
+.screen.active {
+    display: block;
+}
+
+/* Полупрозрачная «стеклянная» панель */
+.glass {
+    padding: 30px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(18px);
+}
+
+/* ---------- Кнопки ---------- */
+
+button,
+.link-button {
+    display: inline-block;
+    padding: 13px 22px;
+    border: none;
+    border-radius: 11px;
+    font-size: 16px;
+    font-weight: bold;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover:not(:disabled),
+.link-button:hover {
+    transform: translateY(-2px);
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.primary-button {
+    background: var(--button);
+    color: var(--button-text);
+}
+
+.secondary-button {
+    color: white;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.danger-button {
+    color: white;
+    background: rgba(239, 91, 104, 0.70);
+}
+
+.small-button {
+    padding: 9px 15px;
+    font-size: 14px;
+}
+
+.top-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.page-title {
+    margin-top: 0;
+    font-size: 32px;
+}
+
+.page-description {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+/* ---------- Список колод ---------- */
+
+.decks-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-top: 25px;
+}
+
+.deck-card {
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.deck-card h3 {
+    margin: 0 0 8px;
+    word-break: break-word;
+}
+
+.deck-card p {
+    margin: 6px 0;
+    color: var(--muted);
+}
+
+.deck-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.empty-message {
+    padding: 30px;
+    margin-top: 25px;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: 15px;
+}
+
+/* ---------- Формы ---------- */
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+input[type="text"],
+textarea {
+    width: 100%;
+    padding: 13px 14px;
+    color: white;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.09);
+}
+
+input[type="text"]:focus,
+textarea:focus {
+    border-color: rgba(255, 255, 255, 0.50);
+    background: rgba(255, 255, 255, 0.13);
+}
+
+textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: rgba(255, 255, 255, 0.42);
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-row {
+    display: flex;
+    gap: 12px;
+}
+
+.form-row input {
+    flex: 1;
+}
+
+.hint {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* ---------- Список карточек в колоде ---------- */
+
+.card-list {
+    margin-top: 28px;
+}
+
+.card-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 16px;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.card-row .side {
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.card-row .side.back {
+    color: var(--muted);
+}
+
+.card-row .row-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.card-row .due-info {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* ---------- Повторение ---------- */
+
+.study-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+    color: var(--muted);
+}
+
+/* Сама карточка, которую «переворачиваем» */
+.flashcard {
+    min-height: 240px;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.flashcard .front {
+    font-size: 30px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.flashcard .divider {
+    display: none;
+    margin: 22px auto;
+    width: 60%;
+    border: none;
+    border-top: 1px solid var(--border);
+}
+
+.flashcard .back {
+    display: none;
+    font-size: 24px;
+    line-height: 1.45;
+    color: #cfd6ff;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Когда у карточки есть класс flipped, показываем обратную сторону */
+.flashcard.flipped .divider,
+.flashcard.flipped .back {
+    display: block;
+}
+
+.study-actions {
+    margin-top: 22px;
+    text-align: center;
+}
+
+.rate-buttons {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.rate-buttons.visible {
+    display: grid;
+}
+
+.rate-buttons button {
+    color: white;
+    line-height: 1.35;
+}
+
+.rate-buttons small {
+    display: block;
+    font-weight: normal;
+    opacity: 0.8;
+}
+
+.rate-again {
+    background: rgba(239, 91, 104, 0.70);
+}
+
+.rate-normal {
+    background: rgba(232, 179, 60, 0.70);
+}
+
+.rate-know {
+    background: rgba(54, 201, 120, 0.70);
+}
+
+.keys-hint {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.done-box {
+    text-align: center;
+}
+
+.done-box .big {
+    margin: 20px 0;
+    font-size: 54px;
+    font-weight: bold;
+}
+
+footer {
+    padding: 25px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* ---------- Телефон ---------- */
+
+@media (max-width: 700px) {
+    header h1 {
+        font-size: 33px;
+    }
+
+    .decks-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .glass {
+        padding: 22px;
+    }
+
+    .form-row {
+        flex-direction: column;
+    }
+
+    .card-row {
+        grid-template-columns: 1fr;
+    }
+
+    .flashcard .front {
+        font-size: 24px;
+    }
+
+    .flashcard .back {
+        font-size: 20px;
+    }
+
+    .rate-buttons button {
+        padding: 12px 6px;
+        font-size: 15px;
+    }
+
+    /* На телефоне нет клавиатуры, подсказку прячем */
+    .keys-hint {
+        display: none;
+    }
+}
