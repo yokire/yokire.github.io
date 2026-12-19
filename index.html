@@ -418,24 +418,14 @@
             font-weight: bold;
         }
 
-        /* Маленькая отметка «Сделано с помощью Claude» под заголовком */
-        .made-with {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin: 14px 0 0;
-            padding: 5px 12px;
-            font-size: 13px;
-            color: #f3b38a;
-            border: 1px solid rgba(217, 119, 87, 0.45);
-            border-radius: 20px;
-            background: rgba(217, 119, 87, 0.12);
-        }
-
-        .made-with-star {
-            width: 14px;
-            height: 14px;
+        /* Маленькая звёздочка Claude внизу страницы, нарисована в SVG */
+        .claude-star {
+            display: block;
+            width: 16px;
+            height: 16px;
+            margin: 10px auto 0;
             fill: #d97757;
+            opacity: 0.6;
         }
 
         footer {
@@ -473,15 +463,7 @@
 <body>
 
 <header>
-    <h1>Мой экспериментальный сайт</h1>
-    <p>Создание и прохождение собственных тестов</p>
-    <!-- Маленькая отметка «Сделано с помощью Claude». Звёздочка нарисована здесь же, в SVG -->
-    <p class="made-with">
-        <svg class="made-with-star" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
-        </svg>
-        Сделано с помощью Claude
-    </p>
+    <h1>Экспериментальный сайт</h1>
 </header>
 
 <main>
@@ -800,7 +782,12 @@
 </main>
 
 <footer>
-    © 2026 Мой экспериментальный сайт
+    © 2026 Экспериментальный сайт
+    <!-- Звёздочка Claude. Подпись видна при наведении мышкой -->
+    <svg class="claude-star" viewBox="0 0 24 24" role="img" aria-label="Claude">
+        <title>Claude</title>
+        <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
+    </svg>
 </footer>
 
 <script>
