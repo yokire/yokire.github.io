@@ -15,7 +15,7 @@
 
 <header>
     <h1>Квиз</h1>
-    <p>20 вопросов на эрудицию и задачи. Создайте игрока и проверьте себя</p>
+    <p>Эрудиция, логика и аниме: по 20 вопросов в каждой категории</p>
 </header>
 
 <main>
@@ -33,20 +33,41 @@
 
             <h2 class="page-title">Игроки</h2>
 
-            <p class="page-description">
-                Придумайте имя игрока и нажмите «Создать».
-                Потом выберите игрока и нажмите «Играть».
-                Профиль любого игрока можно открыть и посмотреть его результаты.
-            </p>
+            <!-- Показывается, пока в этом браузере нет своего профиля -->
+            <div id="createBox">
+                <p class="page-description">
+                    Придумайте имя игрока и нажмите «Создать».
+                    В одном браузере можно создать только один профиль.
+                </p>
 
-            <div class="form-row">
-                <input type="text" id="newPlayerName" maxlength="30" placeholder="Имя игрока">
-                <button class="primary-button" id="createPlayerButton">
-                    Создать
-                </button>
+                <div class="form-row">
+                    <input type="text" id="newPlayerName" maxlength="30" placeholder="Имя игрока">
+                    <button class="primary-button" id="createPlayerButton">
+                        Создать
+                    </button>
+                </div>
+            </div>
+
+            <!-- Показывается, когда свой профиль уже есть -->
+            <div id="myProfileBox" class="my-profile" hidden>
+                <div>
+                    <div class="my-profile-label">Ваш профиль</div>
+                    <div class="my-profile-name" id="myProfileName"></div>
+                </div>
+
+                <div class="deck-buttons">
+                    <button class="primary-button" id="myPlayButton">
+                        Играть
+                    </button>
+
+                    <button class="secondary-button" id="myProfileButton">
+                        Мой профиль
+                    </button>
+                </div>
             </div>
 
             <h3 class="section-title">Таблица лидеров</h3>
+            <div class="category-tabs" id="leaderboardTabs"></div>
             <div id="leaderboardContainer"></div>
 
             <h3 class="section-title">Все игроки</h3>
@@ -56,7 +77,27 @@
     </section>
 
 
-    <!-- 2. ИГРА -->
+    <!-- 2. ВЫБОР КАТЕГОРИИ -->
+
+    <section class="screen" id="categoryScreen">
+        <div class="glass">
+
+            <div class="top-buttons">
+                <button class="secondary-button" id="categoryBackButton">
+                    К игрокам
+                </button>
+            </div>
+
+            <h2 class="page-title">Выберите категорию</h2>
+            <p class="page-description" id="categoryPlayer"></p>
+
+            <div class="players-grid" id="categoriesContainer"></div>
+
+        </div>
+    </section>
+
+
+    <!-- 3. ИГРА -->
 
     <section class="screen" id="gameScreen">
         <div class="glass">
@@ -89,7 +130,7 @@
     </section>
 
 
-    <!-- 3. РЕЗУЛЬТАТ ИГРЫ -->
+    <!-- 4. РЕЗУЛЬТАТ ИГРЫ -->
 
     <section class="screen" id="resultScreen">
         <div class="glass">
@@ -105,6 +146,10 @@
                     Сыграть ещё раз
                 </button>
 
+                <button class="secondary-button" id="otherCategoryButton">
+                    Другая категория
+                </button>
+
                 <button class="secondary-button" id="resultProfileButton">
                     Открыть профиль
                 </button>
@@ -118,7 +163,7 @@
     </section>
 
 
-    <!-- 4. ПРОФИЛЬ ИГРОКА -->
+    <!-- 5. ПРОФИЛЬ ИГРОКА -->
 
     <section class="screen" id="profileScreen">
         <div class="glass">
@@ -128,6 +173,7 @@
                     К игрокам
                 </button>
 
+                <!-- Кнопка «Играть» видна только в своём профиле -->
                 <button class="primary-button" id="profilePlayButton">
                     Играть
                 </button>
@@ -140,9 +186,10 @@
             <h3>Попытки</h3>
             <div id="attemptsContainer"></div>
 
-            <div class="top-buttons" style="margin-top: 30px;">
+            <!-- Удалить можно только свой профиль -->
+            <div class="top-buttons" id="deleteBox" style="margin-top: 30px;">
                 <button class="danger-button small-button" id="deletePlayerButton">
-                    Удалить игрока
+                    Удалить мой профиль
                 </button>
             </div>
 
