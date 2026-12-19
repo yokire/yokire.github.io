@@ -1297,7 +1297,8 @@
             pending: G.pending,
             ended: G.ended,
             century: G.century,
-            known: G.known || null
+            known: G.known || null,
+            spies: G.spies || {}
         });
     }
 
@@ -1335,6 +1336,7 @@
             ended: s.ended || null,
             century: Boolean(s.century),
             known: Array.isArray(s.known) && s.known.length === geo.provinces.length ? s.known : null,
+            spies: s.spies && typeof s.spies === "object" ? s.spies : {},
             events: []
         };
         if (s.provinces.length !== G.provinces.length) {
@@ -2205,6 +2207,57 @@
         const before = getRel(G, a, b);
         addRel(G, a, b, before > 50 ? 6 : 12);
         return { ok: true, rel: getRel(G, a, b) };
+    }
+
+    // Шпионаж: на год открывает земли страны и её войско, но шпионов могут поймать
+    const SPY_COST = 15;
+    const SPY_MONTHS = 12;
+
+    function monthIndex(G) {
+        return G.year * 12 + G.month;
+    }
+
+    function spyChance(G, a, b) {
+        const B = G.nations[b];
+        let c = 0.7;
+        if (atWar(G, a, b)) {
+            c -= 0.15;
+        }
+        if (B.stability > 70) {
+            c -= 0.1;
+        }
+        if (B.gov === "tribes") {
+            c += 0.1;
+        }
+        return Math.max(0.35, Math.min(0.85, c));
+    }
+
+    function spyLeft(G, b) {
+        const until = G.spies && G.spies[b];
+        return until ? Math.max(0, until - monthIndex(G)) : 0;
+    }
+
+    function spy(G, a, b) {
+        const A = G.nations[a];
+        const B = G.nations[b];
+        if (!B || !B.alive || a === b) {
+            return { ok: false, why: "Этой страны больше нет." };
+        }
+        if (spyLeft(G, b) > 0) {
+            return { ok: false, why: "Наши шпионы уже там." };
+        }
+        if (A.gold < SPY_COST) {
+            return { ok: false, why: "Шпионы стоят " + money(SPY_COST) + "." };
+        }
+        A.gold -= SPY_COST;
+        G.spies = G.spies || {};
+        if (Math.random() < spyChance(G, a, b)) {
+            G.spies[b] = monthIndex(G) + SPY_MONTHS;
+            return { ok: true, caught: false, months: SPY_MONTHS };
+        }
+        addRel(G, a, b, -20);
+        addLog(G, "Шпионов из страны " + A.name + " поймали в стране " + B.name + ".", "dip", [a, b]);
+        return { ok: true, caught: true, rel: getRel(G, a, b) };
     }
 
     // Кто для страны самая большая угроза (сильный недружелюбный сосед)
@@ -3528,6 +3581,11 @@
 
     window.Centuries = {
         SIZES: SIZES,
+        SPY_COST: SPY_COST,
+        SPY_MONTHS: SPY_MONTHS,
+        spy: spy,
+        spyLeft: spyLeft,
+        spyChance: spyChance,
         COIN: COIN,
         SOLDIERS: SOLDIERS,
         TROOPS: TROOPS,
