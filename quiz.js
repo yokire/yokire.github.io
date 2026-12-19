@@ -322,13 +322,38 @@ async function getMyPlayer(loadedPlayers) {
     });
 
     // Такого игрока в базе нет (например, отметка осталась от старой версии
-    // сайта, где игроки хранились только в браузере): убираем её
+    // сайта, где игроки хранились только в браузере): убираем её,
+    // чтобы можно было создать профиль в общей базе
     if (!me) {
+        rememberOldLocalName(myId);
         quizStorage.clearMyPlayerId();
         return null;
     }
 
     return me;
+}
+
+
+/*
+    В старой версии сайта игроки хранились только в браузере
+    (localStorage, ключ myQuizPlayers). Если там есть имя старого
+    профиля, подставим его в поле «Имя игрока», чтобы не вводить заново.
+*/
+let oldLocalName = "";
+
+function rememberOldLocalName(oldId) {
+    try {
+        const oldPlayers = JSON.parse(localStorage.getItem("myQuizPlayers")) || [];
+        const old = oldPlayers.find(function(player) {
+            return player.id === oldId;
+        });
+
+        if (old && typeof old.name === "string") {
+            oldLocalName = old.name;
+        }
+    } catch (error) {
+        // старые данные испорчены — просто ничего не подставляем
+    }
 }
 
 
@@ -559,6 +584,13 @@ async function renderPlayers() {
 
     if (me) {
         document.getElementById("myProfileName").textContent = me.name;
+    }
+
+    // Подставляем имя из старой версии, если поле ещё пустое
+    const nameInput = document.getElementById("newPlayerName");
+
+    if (!me && oldLocalName && nameInput.value === "") {
+        nameInput.value = oldLocalName;
     }
 
     renderLeaderboard(players);
