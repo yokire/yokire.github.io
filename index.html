@@ -767,6 +767,56 @@
         localStorage.getItem("myProfessionalTests")
     ) || [];
 
+
+    /*
+        ГОТОВЫЕ ТЕСТЫ
+
+        Эти тесты записаны прямо в код, поэтому их видит
+        каждый, кто откроет сайт, на любом устройстве.
+        Удалить их кнопкой на сайте нельзя, только здесь в коде.
+
+        Как добавить вопрос: скопируйте блок от { до },
+        вставьте после последнего вопроса и поменяйте текст.
+          question — текст вопроса
+          answers  — четыре варианта: A, B, C, D
+          correct  — номер правильного варианта,
+                     счёт идёт с нуля: 0 = A, 1 = B, 2 = C, 3 = D
+
+        id готового теста — маленькое число (1, 2, 3...),
+        у ваших тестов id длинный, поэтому они не совпадут.
+    */
+
+    const sampleTests = [
+        {
+            id: 1,
+            title: "Вторая мировая война",
+            builtIn: true,
+            questions: [
+                {
+                    question: "В каком году началась Вторая мировая война?",
+                    answers: ["1914", "1939", "1941", "1945"],
+                    correct: 1
+                },
+                {
+                    question: "Нападение Германии на какую страну 1 сентября 1939 года считается началом войны?",
+                    answers: ["СССР", "Франция", "Польша", "Великобритания"],
+                    correct: 2
+                },
+                {
+                    question: "В каком году закончилась Вторая мировая война?",
+                    answers: ["1943", "1944", "1946", "1945"],
+                    correct: 3
+                }
+            ]
+        }
+    ];
+
+
+    // Все тесты вместе: сначала готовые, потом ваши
+    function allTests() {
+        return sampleTests.concat(tests);
+    }
+
     let draftQuestions = [];
 
     let activeTest = null;
@@ -971,24 +1021,24 @@
         const container =
             document.getElementById("testsContainer");
 
-        if (tests.length === 0) {
-            container.innerHTML = `
-                <div class="empty-message">
-                    У вас пока нет сохранённых тестов.
-                    Нажмите «Создать новый тест».
-                </div>
-            `;
-
-            return;
-        }
-
         container.innerHTML = `
             <div class="tests-grid" id="testsGrid"></div>
         `;
 
         const grid = document.getElementById("testsGrid");
 
-        tests.forEach(function(test) {
+        allTests().forEach(function(test) {
+            // У готовых тестов нет кнопки «Удалить»
+            const deleteButton = test.builtIn
+                ? ""
+                : `
+                    <button
+                        class="danger-button small-button"
+                        onclick="deleteTest(${test.id})"
+                    >
+                        Удалить
+                    </button>
+                `;
             const card = document.createElement("div");
 
             card.className = "test-card";
@@ -997,7 +1047,7 @@
                 <h3>${escapeHtml(test.title)}</h3>
 
                 <p>
-                    Количество вопросов:
+                    ${test.builtIn ? "Готовый тест. " : ""}Количество вопросов:
                     ${test.questions.length}
                 </p>
 
@@ -1009,12 +1059,7 @@
                         Начать тест
                     </button>
 
-                    <button
-                        class="danger-button small-button"
-                        onclick="deleteTest(${test.id})"
-                    >
-                        Удалить
-                    </button>
+                    ${deleteButton}
                 </div>
             `;
 
@@ -1046,7 +1091,7 @@
 
 
     function startTest(testId) {
-        activeTest = tests.find(function(test) {
+        activeTest = allTests().find(function(test) {
             return test.id === testId;
         });
 
