@@ -318,6 +318,20 @@
 
     /* ---------- Туман войны ---------- */
 
+    const UNKNOWN = -2;
+
+    function explored(pid) {
+        return isVisible(pid) || G.known[pid] !== UNKNOWN;
+    }
+
+    // Знаем ли мы, что творится в стране: видим её земли, союзники или там наши шпионы
+    function nationKnown(id) {
+        if (!visible || id === G.player || C.allied(G, G.player, id) || C.spyLeft(G, id) > 0) {
+            return true;
+        }
+        return G.provinces.some(function (p) { return p.owner === id && visible[p.id]; });
+    }
+
     function fogActive() {
         return fogEnabled && G && G.player >= 0 && G.nations[G.player] && G.nations[G.player].alive && !G.ended;
     }
@@ -340,7 +354,7 @@
         return isVisible(S[near].region);
     }
 
-    // Видно свои земли, соседние державы рядом с границей, земли союзников и места, где стоят свои войска
+    // Видно свои земли и соседние с ними провинции, земли союзников, страны со шпионами и места, где стоят свои войска
     function computeVisible() {
         const P = G.provinces;
         const S = G.geo.subs;
@@ -354,10 +368,7 @@
         P.forEach(function (p) {
             if (p.owner === meId) {
                 around(p);
-                p.nb.forEach(function (q) {
-                    P[q].nb.forEach(function (r) { v[r] = 1; });
-                });
-            } else if (p.owner >= 0 && C.allied(G, meId, p.owner)) {
+            } else if (p.owner >= 0 && (C.allied(G, meId, p.owner) || C.spyLeft(G, p.owner) > 0)) {
                 v[p.id] = 1;
             }
         });
@@ -384,7 +395,8 @@
             return [];
         }
         if (!G.known || G.known.length !== P.length) {
-            G.known = P.map(function (p) { return p.owner; });
+            // -2: земли, которых ещё никто не видел
+            G.known = P.map(function () { return UNKNOWN; });
         }
         const v = computeVisible();
         const changed = [];
@@ -454,14 +466,14 @@
             return;
         }
         const n = fw * fh;
-        // 0 видная суша, 1 суша в тумане, 2 море
+        // 0 видная суша, 1 суша в тумане, 2 море, 3 неизведанная суша
         const st = new Uint8Array(n);
         for (let fy = 0; fy < fh; fy++) {
             const y = Math.min(H - 1, fy * FOG_K + (FOG_K >> 1));
             for (let fx = 0; fx < fw; fx++) {
                 const x = Math.min(W - 1, fx * FOG_K + (FOG_K >> 1));
                 const p = geo.provOf[y * W + x];
-                st[fy * fw + fx] = p < 0 ? 2 : (visible[p] ? 0 : 1);
+                st[fy * fw + fx] = p < 0 ? 2 : (visible[p] ? 0 : (G.known[p] === UNKNOWN ? 3 : 1));
             }
         }
         // Море у видимых берегов тоже видно, дальше над морем туман
@@ -493,43 +505,15 @@
                 queue[tail++] = q;
             }
         }
-        // Над открытым морем туман редеет: облака держатся у чужих берегов
-        const far = new Uint8Array(n).fill(255);
-        head = 0;
-        tail = 0;
-        for (let i = 0; i < n; i++) {
-            if (st[i] === 1) {
-                far[i] = 0;
-                queue[tail++] = i;
-            }
-        }
-        const F = 14;
-        while (head < tail) {
-            const i = queue[head++];
-            const d = far[i] + 1;
-            if (d > F) {
-                continue;
-            }
-            const x = i % fw;
-            const nbs = [x > 0 ? i - 1 : -1, x < fw - 1 ? i + 1 : -1, i - fw, i + fw];
-            for (let k = 0; k < 4; k++) {
-                const q = nbs[k];
-                if (q < 0 || q >= n || st[q] !== 2 || far[q] <= d) {
-                    continue;
-                }
-                far[q] = d;
-                queue[tail++] = q;
-            }
-        }
+        // Море у видимых берегов открыто, остальное море под туманом
         const alpha = new Float32Array(n);
         for (let i = 0; i < n; i++) {
             if (st[i] === 1) {
-                alpha[i] = 1;
+                alpha[i] = 0.72;
+            } else if (st[i] === 3) {
+                alpha[i] = 1.2;
             } else if (st[i] === 2 && dist[i] > R) {
-                const x = i % fw;
-                const y = (i - x) / fw;
-                const edge = Math.min(1, Math.min(x, fw - 1 - x, y, fh - 1 - y) / 6);
-                alpha[i] = Math.min(1, (dist[i] - R) / 3, Math.max(0, (F - far[i]) / 6), edge);
+                alpha[i] = Math.min(1, (dist[i] - R) / 3);
             }
         }
         // Два прохода размытия, чтобы край тумана был мягким
@@ -574,7 +558,7 @@
                 d[j] = c - 6;
                 d[j + 1] = c - 2;
                 d[j + 2] = c + 6;
-                d[j + 3] = Math.round(255 * a * (0.62 + cloud * 0.3));
+                d[j + 3] = Math.round(255 * Math.min(1, a * (0.78 + cloud * 0.22)));
             }
         }
         fctx.putImageData(img, 0, 0);
@@ -1377,7 +1361,7 @@
         const cw = els.canvas.width / dpr;
         const ch = els.canvas.height / dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = "#5086ac";
+        ctx.fillStyle = visible ? "#b9c6d3" : "#5086ac";
         ctx.fillRect(0, 0, cw, ch);
         tokens = [];
 
@@ -1417,6 +1401,9 @@
                 return s[0] > -40 && s[1] > -40 && s[0] < cw + 40 && s[1] < ch + 40;
             }).sort(function (a, b) { return a.y - b.y; });
             vis.forEach(function (sb) {
+                if (!explored(sb.region)) {
+                    return;
+                }
                 const s = toScreen(sb.x, sb.y);
                 const seen = isVisible(sb.region);
                 ctx.save();
@@ -1428,7 +1415,7 @@
             // Издали: точки городов
             G.provinces.forEach(function (p) {
                 const s = toScreen(p.x, p.y);
-                if (s[0] < -10 || s[1] < -10 || s[0] > cw + 10 || s[1] > ch + 10) {
+                if (!explored(p.id) || s[0] < -10 || s[1] < -10 || s[0] > cw + 10 || s[1] > ch + 10) {
                     return;
                 }
                 ctx.fillStyle = "rgba(40,30,20,0.75)";
@@ -1437,7 +1424,7 @@
         }
         G.provinces.forEach(function (p) {
             const s = toScreen(p.x, p.y);
-            if (!p.res || view.s < 1.25 || s[0] < -40 || s[1] < -40 || s[0] > cw + 40 || s[1] > ch + 40) {
+            if (!p.res || !explored(p.id) || view.s < 1.25 || s[0] < -40 || s[1] < -40 || s[0] > cw + 40 || s[1] > ch + 40) {
                 return;
             }
             ctx.save();
@@ -2266,9 +2253,17 @@
         const p = G.provinces[pid];
         const T = C.TERRAIN[p.terrain];
         const owner = G.known[pid];
+        if (owner === UNKNOWN) {
+            let html0 = '<div class="g-owner"><span>Неизведанные земли</span><span class="g-chip">В тумане</span></div>';
+            html0 += '<p class="g-note">Сюда ещё не доходили ни ваши люди, ни ваши шпионы. Кто здесь правит и что тут происходит, неизвестно. ' +
+                "Подведите войско, расширьте границу или зашлите шпионов в соседнюю страну через «Дипломатию».</p>";
+            openSide("province", "Неизведанные земли", html0, pid);
+            keepVisible(pid);
+            return;
+        }
         let html = '<div class="g-owner">' + flag(owner) + '<span>' + esc(nameOf(owner)) + '</span><span class="g-chip">В тумане</span></div>';
         html += '<p class="g-note">Эти земли далеко, и что там сейчас, не видно: войска, стройки и захваты скрыты. ' +
-            "На карте они показаны по последним сведениям. Чтобы увидеть их, подведите туда войско или расширьте границу.</p>";
+            "На карте они показаны по последним сведениям. Чтобы увидеть их, подведите туда войско, расширьте границу или зашлите шпионов.</p>";
         html += row("Рельеф", esc(T.name));
         html += row("Деревни и посёлки", String(p.subs.length - 1));
         html += row("Ресурс", resText(p));
@@ -2348,7 +2343,8 @@
             }
             const n = it.n;
             html += '<button class="g-nation-row" data-act="nation" data-arg="' + n.id + '">' + flag(n.id) +
-                '<span class="g-nr-name">' + esc(n.name) + '<small>' + C.ownedBy(G, n.id).length + " пров. · войско " + fmt(C.strength(G, n.id)) + "</small></span>" +
+                '<span class="g-nr-name">' + esc(n.name) + '<small>' + (nationKnown(n.id) ? C.ownedBy(G, n.id).length + " пров. · войско " + fmt(C.strength(G, n.id)) : "в тумане") +
+                (C.spyLeft(G, n.id) > 0 ? " · шпионы" : "") + "</small></span>" +
                 relText(it.rel) + "</button>";
         });
         return html;
@@ -2395,13 +2391,24 @@
         const meId = G.player;
         const war = C.atWar(G, meId, id);
         const ally = C.allied(G, meId, id);
+        const knownNow = nationKnown(id);
+        const spyMonths = C.spyLeft(G, id);
         let html = '<div class="g-owner">' + flag(id) + "<span>" + esc(n.name) + "</span></div>";
         html += rulerBlock(id);
         html += row("Строй", esc(C.GOVS[n.gov].name));
-        html += row("Провинции", C.ownedBy(G, id).length);
-        html += row("Войско", fmt(C.strength(G, id)) + " (у вас " + fmt(C.strength(G, meId)) + ")");
-        html += row("Казна", money(n.gold));
-        html += economyBlock(id);
+        if (knownNow) {
+            html += row("Провинции", C.ownedBy(G, id).length);
+            html += row("Войско", fmt(C.strength(G, id)) + " (у вас " + fmt(C.strength(G, meId)) + ")");
+            html += row("Казна", money(n.gold));
+            html += economyBlock(id);
+        } else {
+            html += row("Войско", "неизвестно");
+            html += row("Казна", "неизвестно");
+            html += '<p class="g-note">Эта страна в тумане. Её войско, казну и земли видно, если она рядом, если она ваш союзник или если там ваши шпионы.</p>';
+        }
+        if (spyMonths > 0) {
+            html += '<div class="g-chips"><span class="g-chip good">Наши шпионы там: ещё ' + daysText(spyMonths * 30) + "</span></div>";
+        }
         if (n.crisis > 0) {
             html += '<div class="g-chips"><span class="g-chip bad">Кризис: ещё ' + daysText(n.crisis * 30) + "</span></div>";
         }
@@ -2421,6 +2428,10 @@
 
         html += '<div class="g-actions">';
         html += '<button class="g-btn" data-act="gift" data-arg="' + id + '"' + (me().gold >= 25 ? "" : " disabled") + ">Подарок · " + money(25) + "</button>";
+        if (spyMonths <= 0) {
+            html += '<button class="g-btn" data-act="spy" data-arg="' + id + '"' + (me().gold >= C.SPY_COST ? "" : " disabled") + ">Заслать шпионов · " + money(C.SPY_COST) +
+                " · успех " + Math.round(C.spyChance(G, meId, id) * 100) + "%</button>";
+        }
         if (war) {
             html += '<button class="g-btn g-primary" data-act="peace" data-arg="' + id + '">Предложить мир</button>';
         } else if (!ally) {
@@ -2687,6 +2698,22 @@
             }
             case "diplomacy":
                 openSide("diplomacy", "Дипломатия", renderDiplomacy());
+                return;
+            case "spy":
+                res = C.spy(G, G.player, id);
+                refreshFog();
+                if (G.mapDirty || (G.dirtyRegions && G.dirtyRegions.size)) {
+                    paintDirty();
+                }
+                openSide("nation", nation(id).name, renderNation(id), id);
+                if (!res.ok) {
+                    showAnswer(res.why, false);
+                } else if (res.caught) {
+                    showAnswer("Шпионов поймали. Отношения упали до " + res.rel + ".", false);
+                } else {
+                    showAnswer("Шпионы на месте. Целый год вы видите земли и войска этой страны.", true);
+                }
+                afterAction();
                 return;
             case "gift":
                 res = C.gift(G, G.player, id);
@@ -3058,7 +3085,8 @@
             "<p><b>Время.</b> Оно идёт само. Кнопки наверху: пауза и скорость 1×, 2×, 3×, 5×. Пробел ставит паузу. Пока открыто окно, время стоит.</p>" +
             "<p><b>Карта.</b> Каждая область делится на мелкие провинции: город, посёлки и деревни. Приблизьте карту, чтобы увидеть их фигурками.</p>" +
             "<p><b>Войска.</b> Нажмите на своё войско, а потом туда, куда идти (на ПК можно правой кнопкой мыши). Перед кликом видны путь, дни и шансы. Войско идёт по деревням, чужие деревни занимает сразу (они в штриховку), а город нужно штурмовать: кто взял город, тот получает всю область. Войска, стоящие в поле, бьются с подошедшим врагом.</p>" +
-            "<p><b>Туман войны.</b> Видно свои земли, соседей у границы, союзников и места, где стоят ваши войска. Дальние земли закрыты туманом: там тоже воюют и строят, но этого не видно, а на карте они показаны по последним сведениям.</p>" +
+            "<p><b>Туман войны.</b> Видно только свои земли и соседние с ними провинции, земли союзников и места, где стоят ваши войска. Весь остальной мир закрыт туманом: там тоже воюют и строят, но этого не видно. Земли, где вы уже были, показаны по последним сведениям, а неизведанные пусты.</p>" +
+            "<p><b>Шпионаж.</b> В «Дипломатии» можно заслать шпионов в любую страну. Если они не попадутся, целый год вы видите её земли, войска и казну. Если попадутся, отношения с этой страной испортятся.</p>" +
             "<p><b>Рода войск.</b> Мечники надёжны везде, копейщики держат конницу, лучники сильны в обороне, арбалетчики пробивают латы (нужен железный рудник), конница быстрая и мощная, но боится копий.</p>" +
             "<p><b>Войны.</b> Вольные земли можно занимать сразу. Чтобы напасть на страну, сначала объявите ей войну в «Дипломатии». Горы, холмы, лес и стены помогают защитникам. Война бьёт по слабым соседям: у них начинается кризис, а если войн много, приходит мировой кризис.</p>" +
             "<p><b>Народ и еда.</b> Урожай собирают осенью, народ и войско едят каждый месяц. Если провизии нет, начинается голод. Фермы дают больше урожая.</p>" +
