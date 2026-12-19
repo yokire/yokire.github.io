@@ -5,9 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Карточки</title>
+    <meta name="theme-color" content="#0a0b10">
 
     <!-- Стили лежат в отдельном файле -->
     <link rel="stylesheet" href="cards.css">
+
+    <!-- Шрифт Inter от Google Fonts. Если он не загрузится, будет системный шрифт -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
+    <link rel="stylesheet" href="theme.css">
 
     <!-- Новогоднее оформление. Чтобы убрать, удалите эти две строки -->
     <link rel="stylesheet" href="holiday.css">
@@ -187,6 +196,11 @@
 
 <footer>
     © 2026 Экспериментальный сайт
+    <!-- Звёздочка Claude. Подпись видна при наведении мышкой -->
+    <svg class="claude-star" viewBox="0 0 24 24" role="img" aria-label="Claude">
+        <title>Claude</title>
+        <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
+    </svg>
 </footer>
 
 <!-- Скрипт подключаем в конце, когда вся страница уже загружена -->

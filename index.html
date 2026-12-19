@@ -9,6 +9,7 @@
     >
 
     <title>Проф тест</title>
+    <meta name="theme-color" content="#0a0b10">
 
     <style>
         * {
@@ -455,6 +456,14 @@
         }
     </style>
 
+    <!-- Шрифт Inter от Google Fonts. Если он не загрузится, будет системный шрифт -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
+    <link rel="stylesheet" href="theme.css">
+
     <!-- Новогоднее оформление. Чтобы убрать, удалите эти две строки -->
     <link rel="stylesheet" href="holiday.css">
     <script src="holiday.js" defer></script>
@@ -475,6 +484,10 @@
         <div class="main-menu">
 
             <div class="menu-card">
+                <div class="menu-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3"></rect><path d="M9 4V3h6v1"></path><path d="M9 12.5l2 2 4-4.5"></path></svg>
+                </div>
+
                 <h2>Проф тест</h2>
 
                 <p>
@@ -491,6 +504,10 @@
             </div>
 
             <div class="menu-card">
+                <div class="menu-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="14" rx="2.5"></rect><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h8A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H16"></path></svg>
+                </div>
+
                 <h2>Карточки</h2>
 
                 <p>
@@ -508,6 +525,10 @@
             </div>
 
             <div class="menu-card">
+                <div class="menu-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"></path></svg>
+                </div>
+
                 <h2>Квиз</h2>
 
                 <p>
