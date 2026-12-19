@@ -81,7 +81,7 @@
             поэтому никаких файлов и чужих картинок не нужно.
             Анимации (снег, огоньки, салют) описаны в theme.css, раздел «Новогодняя сцена».
         -->
-        <figure class="hero-media ny-scene" aria-label="Новогодняя картинка: ёлка с огоньками, снег и салют">
+        <figure class="hero-media ny-scene" id="heroMedia" aria-label="Новогодняя картинка: ёлка с огоньками, снег и салют">
             <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                 <defs>
                     <linearGradient id="nySky" x1="0" y1="0" x2="0" y2="1">
@@ -254,6 +254,19 @@
             </svg>
 
             <figcaption class="ny-title">С Новым 2027 годом!</figcaption>
+
+            <!--
+                Трейлер «Один дома» поверх картинки. Его выложил на YouTube
+                Park Circus, официальный прокатчик фильма в кинотеатрах.
+                Загружается только на широком экране (см. home.js).
+                Если трейлер не запустится, остаётся новогодняя картинка.
+            -->
+            <div class="hero-video" id="heroVideo">
+                <div id="heroVideoPlayer"></div>
+                <a class="hero-video-caption" href="https://www.youtube.com/watch?v=dzdpqRGA1qc" target="_blank" rel="noopener">
+                    «Один дома», трейлер · YouTube, Park Circus
+                </a>
+            </div>
         </figure>
 
     </section>
@@ -270,5 +283,6 @@
 </footer>
 
 <script src="nav.js"></script>
+<script src="home.js"></script>
 </body>
 </html>
