@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Обучение</title>
+    <meta name="theme-color" content="#0a0b10">
+
+    <!-- Базовые стили (общие с карточками) -->
+    <link rel="stylesheet" href="cards.css">
+
+    <!-- Шрифт Inter от Google Fonts. Если он не загрузится, будет системный шрифт -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+    <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
+    <link rel="stylesheet" href="theme.css">
+
+    <!-- Новогоднее оформление. Чтобы убрать, удалите эти две строки -->
+    <link rel="stylesheet" href="holiday.css">
+    <script src="holiday.js" defer></script>
+</head>
+
+<body>
+
+<!-- Меню в правом верхнем углу. Одинаковое на всех страницах -->
+<header class="topbar">
+    <nav class="site-menu" id="siteMenu" aria-label="Меню сайта">
+        <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="menuList">
+            <span class="menu-toggle-text">Меню</span>
+            <svg class="menu-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+
+        <ul class="menu-list" id="menuList">
+            <li><a href="index.html">Главная</a></li>
+            <li>
+                <a href="learn.html">Обучение</a>
+                <ul class="menu-sub">
+                    <li><a href="quiz.html">Квиз</a></li>
+                    <li><a href="cards.html">Карточки</a></li>
+                </ul>
+            </li>
+            <li><a href="lab.html">Экспериментальный</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section class="page-hero">
+    <h1>Обучение</h1>
+    <p>Квиз и карточки: выберите, с чего начать</p>
+</section>
+
+<main>
+
+    <div class="main-menu">
+        <a class="menu-card" href="quiz.html">
+            <div class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"></path></svg>
+            </div>
+            <h2>Квиз</h2>
+            <p>Эрудиция, логика и аниме: по 20 вопросов. Создайте свой профиль, играйте и смотрите результаты всех игроков.</p>
+            <span class="card-link">Открыть →</span>
+        </a>
+
+        <a class="menu-card" href="cards.html">
+            <div class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="14" rx="2.5"></rect><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h8A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H16"></path></svg>
+            </div>
+            <h2>Карточки</h2>
+            <p>Учите слова и термины как в Anki: вопрос, ответ и оценка «знаю / нормально / не знаю».</p>
+            <span class="card-link">Открыть →</span>
+        </a>
+
+    </div>
+
+</main>
+
+<footer>
+    © 2026 Экспериментальный сайт
+    <!-- Звёздочка Claude. Подпись видна при наведении мышкой -->
+    <svg class="claude-star" viewBox="0 0 24 24" role="img" aria-label="Claude">
+        <title>Claude</title>
+        <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
+    </svg>
+</footer>
+
+<script src="nav.js"></script>
+
+</body>
+</html>
