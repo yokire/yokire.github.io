@@ -2,8 +2,8 @@
     КВИЗ С ИГРОКАМИ И КАТЕГОРИЯМИ
 
     Файл разделён на три части:
-    1. quizStorage — где хранятся игроки, их результаты
-       и какой профиль принадлежит этому браузеру.
+    1. quizStorage — общая база игроков и результатов (Supabase)
+       и отметка, какой профиль принадлежит этому браузеру.
     2. Игра — показ вопросов, проверка ответов, подсчёт очков.
     3. Экраны — игроки, выбор категории, таблица лидеров, профиль.
 
@@ -17,91 +17,162 @@
 
 
 // ======================================================
-// 1. ХРАНИЛИЩЕ
+// 1. ХРАНИЛИЩЕ (общая база Supabase)
 // ======================================================
 
 /*
-    Сейчас игроки хранятся в памяти этого браузера (localStorage).
-    Это значит: на другом телефоне или компьютере их не видно.
+    Игроки и результаты теперь хранятся в общей базе данных Supabase,
+    поэтому их видят все, кто открывает сайт, с любого устройства.
 
-    Чтобы потом все видели всех игроков, нужна общая база данных
-    в интернете. Тогда нужно будет переписать функции getPlayers,
-    addPlayer, saveResult и deletePlayer: остальной код вызывает
-    только их и не знает, где на самом деле лежат данные.
+    Адрес и «публикуемый» ключ ниже не секретные: они специально
+    сделаны для кода сайта. Что можно делать с базой, решают правила
+    в самой базе (файл supabase-setup.sql): только читать и добавлять,
+    менять и удалять нельзя.
 
-    Функции «мой профиль» (getMyPlayerId и другие) останутся
-    в браузере и с общей базой: они просто помнят, какой игрок
-    создан именно здесь.
+    Остальной код вызывает только функции этого объекта
+    и не знает, где на самом деле лежат данные.
 
-    Слово async и await: функции «асинхронные», то есть ответ
-    может прийти не сразу (как от базы в интернете). С localStorage
-    ответ приходит мгновенно, но код уже готов к будущей базе.
+    async и await: ответ от базы приходит не сразу, поэтому функции
+    «асинхронные», а вызывающий код ждёт ответ словом await.
 */
+
+const SUPABASE_URL = "https://ynfbaomylyabvsxlskjm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_dckvAtttmtNnGTgh7bWv2Q_ZD8mHGDj";
+
+// Понятные сообщения об ошибках для игрока
+const STORAGE_MESSAGES = {
+    offline: "Нет связи с базой игроков. Проверьте интернет и обновите страницу.",
+    noTables: "База игроков ещё не настроена: таблицы не созданы.",
+    nameTaken: "Игрок с таким именем уже есть. Придумайте другое имя.",
+    unknown: "База игроков сейчас не отвечает. Попробуйте позже."
+};
+
+// Ошибка хранилища: в ней лежит понятный текст для игрока
+class StorageError extends Error {
+    constructor(kind) {
+        super(STORAGE_MESSAGES[kind] || STORAGE_MESSAGES.unknown);
+        this.kind = kind;
+    }
+}
 
 const quizStorage = {
 
-    KEY: "myQuizPlayers",
     MY_ID_KEY: "myQuizProfileId",
 
-    // Прочитать всех игроков
-    async getPlayers() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(this.KEY));
-            return Array.isArray(saved) ? saved : [];
-        } catch (error) {
-            return [];
+    // Клиент Supabase создаём один раз, при первом обращении
+    _client: null,
+
+    _db() {
+        // Библиотека подключается в quiz.html. Если она не загрузилась
+        // (например, нет интернета), window.supabase не будет.
+        if (!window.supabase) {
+            throw new StorageError("offline");
         }
+
+        if (!this._client) {
+            this._client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        }
+
+        return this._client;
     },
 
-    // Записать весь список (внутренняя функция, снаружи не вызываем)
-    async _write(players) {
-        localStorage.setItem(this.KEY, JSON.stringify(players));
+    // Превращаем ответ базы с ошибкой в понятную ошибку
+    _fail(error) {
+        const code = error && error.code;
+
+        if (code === "23505") {
+            throw new StorageError("nameTaken");     // такое имя уже занято
+        }
+
+        if (code === "PGRST205" || code === "42P01") {
+            throw new StorageError("noTables");      // таблиц нет
+        }
+
+        if (!code || /fetch|network/i.test(error.message || "")) {
+            throw new StorageError("offline");       // нет связи
+        }
+
+        throw new StorageError("unknown");
+    },
+
+    // Прочитать всех игроков вместе с их результатами
+    async getPlayers() {
+        const response = await this._db()
+            .from("quiz_players")
+            .select("id, name, created_at, quiz_results(category, correct, wrong, total, mistakes, created_at)")
+            .order("created_at", { ascending: true });
+
+        if (response.error) {
+            this._fail(response.error);
+        }
+
+        // Переводим ответ базы в тот вид, с которым работает остальной код
+        return response.data.map(function(row) {
+            const results = (row.quiz_results || [])
+                .map(function(result) {
+                    return {
+                        date: new Date(result.created_at).getTime(),
+                        category: result.category,
+                        correct: result.correct,
+                        wrong: result.wrong,
+                        total: result.total,
+                        mistakes: Array.isArray(result.mistakes) ? result.mistakes : []
+                    };
+                })
+                .sort(function(a, b) {
+                    return a.date - b.date;
+                });
+
+            return {
+                id: row.id,
+                name: row.name,
+                createdAt: new Date(row.created_at).getTime(),
+                results: results
+            };
+        });
     },
 
     // Создать нового игрока. Возвращает созданного игрока.
     async addPlayer(name) {
-        const players = await this.getPlayers();
+        const response = await this._db()
+            .from("quiz_players")
+            .insert({ name: name })
+            .select("id, name, created_at")
+            .single();
 
-        const player = {
-            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-            name: name,
-            createdAt: Date.now(),
+        if (response.error) {
+            this._fail(response.error);
+        }
+
+        return {
+            id: response.data.id,
+            name: response.data.name,
+            createdAt: new Date(response.data.created_at).getTime(),
             results: []
         };
-
-        players.push(player);
-        await this._write(players);
-
-        return player;
     },
 
     // Добавить игроку результат одной игры
     async saveResult(playerId, result) {
-        const players = await this.getPlayers();
+        const response = await this._db()
+            .from("quiz_results")
+            .insert({
+                player_id: playerId,
+                category: result.category,
+                correct: result.correct,
+                wrong: result.wrong,
+                total: result.total,
+                mistakes: result.mistakes
+            });
 
-        const player = players.find(function(item) {
-            return item.id === playerId;
-        });
-
-        if (player) {
-            player.results.push(result);
-            await this._write(players);
+        if (response.error) {
+            this._fail(response.error);
         }
     },
 
-    // Удалить игрока вместе с его результатами
-    async deletePlayer(playerId) {
-        const players = await this.getPlayers();
-
-        await this._write(players.filter(function(item) {
-            return item.id !== playerId;
-        }));
-    },
-
     /*
-        «Мой профиль». Здесь просто запоминается id игрока,
-        созданного в этом браузере. Никакие данные об устройстве
-        не собираются.
+        «Мой профиль». В браузере запоминается только id игрока,
+        созданного здесь. Никакие данные об устройстве не собираются.
         Если очистить данные браузера или открыть сайт в другом
         браузере, эта отметка пропадёт и можно будет создать новый профиль.
     */
@@ -117,6 +188,22 @@ const quizStorage = {
         localStorage.removeItem(this.MY_ID_KEY);
     }
 };
+
+
+// Показать или спрятать сообщение об ошибке базы на экране игроков
+function showStorageError(error) {
+    const box = document.getElementById("storageError");
+
+    if (!error) {
+        box.hidden = true;
+        return;
+    }
+
+    box.textContent = error instanceof StorageError
+        ? error.message
+        : STORAGE_MESSAGES.unknown;
+    box.hidden = false;
+}
 
 
 // ======================================================
@@ -219,21 +306,23 @@ let mistakes = [];            // ошибки этой игры
 let answered = false;         // ответили ли уже на текущий вопрос
 
 
-// Найти свой профиль (игрока, созданного в этом браузере)
-async function getMyPlayer() {
+// Найти свой профиль (игрока, созданного в этом браузере).
+// Если список игроков уже загружен, его можно передать, чтобы не спрашивать базу ещё раз.
+async function getMyPlayer(loadedPlayers) {
     const myId = quizStorage.getMyPlayerId();
 
     if (!myId) {
         return null;
     }
 
-    const players = await quizStorage.getPlayers();
+    const players = loadedPlayers || await quizStorage.getPlayers();
 
     const me = players.find(function(player) {
         return player.id === myId;
     });
 
-    // Игрока удалили, а отметка осталась: убираем её
+    // Такого игрока в базе нет (например, отметка осталась от старой версии
+    // сайта, где игроки хранились только в браузере): убираем её
     if (!me) {
         quizStorage.clearMyPlayerId();
         return null;
@@ -244,7 +333,14 @@ async function getMyPlayer() {
 
 
 async function startGame(category) {
-    const me = await getMyPlayer();
+    let me;
+
+    try {
+        me = await getMyPlayer();
+    } catch (error) {
+        alert(error.message);
+        return;
+    }
 
     // Играть можно только своим профилем
     if (!me) {
@@ -385,8 +481,14 @@ async function finishGame() {
         mistakes: mistakes
     };
 
-    // await — ждём, пока результат сохранится
-    await quizStorage.saveResult(currentPlayer.id, result);
+    // await — ждём, пока результат сохранится в базе
+    let saveProblem = "";
+
+    try {
+        await quizStorage.saveResult(currentPlayer.id, result);
+    } catch (error) {
+        saveProblem = " Результат не сохранился: " + error.message;
+    }
 
     document.getElementById("progressLine").style.width = "100%";
     document.getElementById("resultNumber").textContent = correctCount + " / " + total;
@@ -405,7 +507,7 @@ async function finishGame() {
     }
 
     document.getElementById("resultText").textContent =
-        currentCategory.title + ". " + percent + "% правильных ответов. " + message;
+        currentCategory.title + ". " + percent + "% правильных ответов. " + message + saveProblem;
 
     showScreen("resultScreen");
 }
@@ -433,8 +535,23 @@ async function openPlayers() {
 
 
 async function renderPlayers() {
-    const players = await quizStorage.getPlayers();
-    const me = await getMyPlayer();
+    let players;
+    let me;
+
+    try {
+        players = await quizStorage.getPlayers();
+        me = await getMyPlayer(players);
+        showStorageError(null);
+    } catch (error) {
+        // База не ответила: показываем сообщение и пустые списки
+        showStorageError(error);
+        document.getElementById("createBox").hidden = true;
+        document.getElementById("myProfileBox").hidden = true;
+        document.getElementById("leaderboardTabs").innerHTML = "";
+        document.getElementById("leaderboardContainer").innerHTML = "";
+        document.getElementById("playersContainer").innerHTML = "";
+        return;
+    }
 
     // Свой профиль есть: прячем создание, показываем «Ваш профиль»
     document.getElementById("createBox").hidden = me !== null;
@@ -478,19 +595,6 @@ async function renderPlayers() {
             openProfile(player.id);
         };
         buttons.appendChild(profileButton);
-
-        /*
-            Если в этом браузере ещё нет своего профиля, но игроки уже есть
-            (например, созданы до этого обновления), можно отметить,
-            какой из них ваш.
-        */
-        if (!me) {
-            const claimButton = createElement("button", "primary-button small-button", "Это мой профиль");
-            claimButton.onclick = function() {
-                claimPlayer(player);
-            };
-            buttons.appendChild(claimButton);
-        }
 
         card.appendChild(buttons);
         grid.appendChild(card);
@@ -576,7 +680,7 @@ function renderLeaderboard(players) {
 
 async function createPlayer() {
     // Второй профиль в этом браузере создать нельзя
-    if (await getMyPlayer()) {
+    if (quizStorage.getMyPlayerId()) {
         alert("В этом браузере уже есть ваш профиль.");
         return;
     }
@@ -589,41 +693,37 @@ async function createPlayer() {
         return;
     }
 
-    const players = await quizStorage.getPlayers();
+    const button = document.getElementById("createPlayerButton");
 
-    // Не даём создать двух игроков с одинаковым именем (Вася и вася — одно имя)
-    const taken = players.some(function(player) {
-        return player.name.toLowerCase() === name.toLowerCase();
-    });
+    // Пока ждём ответ базы, кнопку выключаем, чтобы не создать игрока дважды
+    button.disabled = true;
 
-    if (taken) {
-        alert("Игрок с таким именем уже есть. Придумайте другое имя.");
-        return;
+    try {
+        // Одинаковые имена (Вася и вася) база сама не пропустит
+        const player = await quizStorage.addPlayer(name);
+
+        // Запоминаем: этот игрок — профиль этого браузера
+        quizStorage.setMyPlayerId(player.id);
+        input.value = "";
+    } catch (error) {
+        alert(error.message);
     }
 
-    const player = await quizStorage.addPlayer(name);
-
-    // Запоминаем: этот игрок — профиль этого браузера
-    quizStorage.setMyPlayerId(player.id);
-
-    input.value = "";
-    await renderPlayers();
-}
-
-
-async function claimPlayer(player) {
-    if (!confirm("Сделать «" + player.name + "» своим профилем в этом браузере? Поменять потом будет нельзя.")) {
-        return;
-    }
-
-    quizStorage.setMyPlayerId(player.id);
+    button.disabled = false;
     await renderPlayers();
 }
 
 
 // Экран выбора категории
 async function openCategories() {
-    const me = await getMyPlayer();
+    let me;
+
+    try {
+        me = await getMyPlayer();
+    } catch (error) {
+        alert(error.message);
+        return;
+    }
 
     if (!me) {
         alert("Сначала создайте свой профиль.");
@@ -668,7 +768,14 @@ async function openCategories() {
 
 
 async function openProfile(playerId) {
-    const players = await quizStorage.getPlayers();
+    let players;
+
+    try {
+        players = await quizStorage.getPlayers();
+    } catch (error) {
+        alert(error.message);
+        return;
+    }
 
     const player = players.find(function(item) {
         return item.id === playerId;
@@ -686,9 +793,8 @@ async function openProfile(playerId) {
     document.getElementById("profileName").textContent =
         player.name + (isMine ? " (это вы)" : "");
 
-    // Играть и удалять можно только свой профиль
+    // Играть можно только своим профилем
     document.getElementById("profilePlayButton").hidden = !isMine;
-    document.getElementById("deleteBox").hidden = !isMine;
 
     // Цифры сверху: игр, лучший результат в каждой категории, ошибок всего
     const totalWrong = player.results.reduce(function(sum, result) {
@@ -767,22 +873,6 @@ function renderAttempts(player) {
 }
 
 
-async function deleteMyPlayer() {
-    // На всякий случай ещё раз проверяем, что профиль свой
-    if (quizStorage.getMyPlayerId() !== currentPlayer.id) {
-        return;
-    }
-
-    if (!confirm("Удалить ваш профиль «" + currentPlayer.name + "» и все его результаты?")) {
-        return;
-    }
-
-    await quizStorage.deletePlayer(currentPlayer.id);
-    quizStorage.clearMyPlayerId();
-    openPlayers();
-}
-
-
 // ======================================================
 // КНОПКИ
 // ======================================================
@@ -819,7 +909,6 @@ document.getElementById("resultProfileButton").onclick = function() {
 document.getElementById("resultPlayersButton").onclick = openPlayers;
 document.getElementById("profileBackButton").onclick = openPlayers;
 document.getElementById("profilePlayButton").onclick = openCategories;
-document.getElementById("deletePlayerButton").onclick = deleteMyPlayer;
 
 
 // Первый показ страницы
