@@ -1,0 +1,910 @@
+/*
+    «СТОЛЕТИЯ» — СТИЛИ ИГРЫ
+
+    Страница игры занимает весь экран без прокрутки:
+    сверху меню сайта, ниже панель державы и карта.
+    Панель справа (на телефоне снизу) показывает провинцию,
+    дипломатию, державу и летопись.
+    Цвета панелей берутся из темы сайта, карта своих цветов.
+*/
+
+/* ---------- Страница ---------- */
+
+body.game-page {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+body.game-page .topbar {
+    flex: 0 0 auto;
+    max-width: none;
+    padding: 8px 12px 6px;
+}
+
+body.game-page main.game {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+/* ---------- Кнопки игры ---------- */
+
+.game .g-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 8px 14px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface-2);
+    box-shadow: none;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.game .g-btn:hover:not(:disabled) {
+    transform: none;
+    background: var(--surface-3);
+    border-color: var(--accent);
+}
+
+.game .g-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.game .g-btn.g-primary {
+    color: #ffffff;
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
+.game .g-btn.g-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
+.game .g-btn.g-danger {
+    color: var(--red);
+    border-color: color-mix(in srgb, var(--red) 45%, transparent);
+}
+
+.game .g-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.game .g-btn.g-link {
+    border: none;
+    background: none;
+    color: var(--muted);
+    text-decoration: underline;
+}
+
+.game .g-btn.g-wide {
+    width: 100%;
+    margin-top: 10px;
+}
+
+/* ---------- Верхняя панель державы ---------- */
+
+.g-hud {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-2);
+}
+
+.g-hud[hidden] {
+    display: none;
+}
+
+.g-hud.at-war {
+    box-shadow: inset 0 -2px 0 var(--red);
+}
+
+.g-nation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-weight: 700;
+}
+
+.g-flag {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.g-nation-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 240px;
+}
+
+.g-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.g-stat b {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.g-stat small {
+    font-weight: 600;
+}
+
+.pos {
+    color: var(--green);
+}
+
+.neg {
+    color: var(--red) !important;
+}
+
+.g-hud-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.game .g-btn.g-next {
+    color: #ffffff;
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
+.game .g-btn.g-next:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    filter: brightness(1.08);
+}
+
+.game .g-btn.g-menu-btn {
+    min-width: 40px;
+    padding: 8px 10px;
+    font-size: 18px;
+}
+
+/* ---------- Карта ---------- */
+
+.g-map {
+    position: relative;
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #5f8ea8;
+}
+
+.g-map canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+.g-map canvas:active {
+    cursor: grabbing;
+}
+
+.g-zoom {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.game .g-zoom .g-btn {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    font-size: 20px;
+    color: #1d1a14;
+    border-color: rgba(0, 0, 0, 0.2);
+    background: rgba(255, 252, 240, 0.9);
+}
+
+.game .g-zoom .g-btn:hover:not(:disabled) {
+    background: #ffffff;
+}
+
+.g-hint {
+    position: absolute;
+    left: 50%;
+    top: 10px;
+    transform: translateX(-50%);
+    max-width: calc(100% - 24px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+    padding: 8px 14px;
+    color: #1d1a14;
+    font-size: 13px;
+    text-align: center;
+    border-radius: 12px;
+    background: rgba(255, 252, 240, 0.94);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+
+.g-hint[hidden] {
+    display: none;
+}
+
+.game .g-hint .g-btn {
+    min-height: 32px;
+    padding: 4px 12px;
+    color: #1d1a14;
+    background: rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.18);
+}
+
+.g-c-move {
+    color: #1b8a45;
+}
+
+.g-c-attack {
+    color: #c0392b;
+}
+
+/* ---------- Боковая панель ---------- */
+
+.g-side {
+    grid-column: 2;
+    grid-row: 2;
+    width: 360px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--line);
+    background: var(--bg-2);
+}
+
+.g-side[hidden] {
+    display: none;
+}
+
+body.game-page main.game.side-open {
+    grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+.g-side-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.g-side-head h2 {
+    flex: 1;
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.25;
+}
+
+.game .g-btn.g-close {
+    width: 40px;
+    padding: 0;
+    font-size: 22px;
+}
+
+.g-side-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 14px 18px;
+    overscroll-behavior: contain;
+}
+
+.g-owner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.g-dot {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+    vertical-align: -2px;
+}
+
+.g-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+}
+
+.g-row:empty {
+    display: none;
+}
+
+.g-row b {
+    color: var(--text);
+    font-weight: 600;
+    text-align: right;
+}
+
+.g-note {
+    margin: 10px 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.g-warn {
+    color: var(--red);
+}
+
+.g-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 14px 0 6px;
+}
+
+.g-actions .g-btn {
+    width: 100%;
+}
+
+.g-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.g-chip {
+    display: inline-block;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+}
+
+.g-chip.bad {
+    color: var(--red);
+    border-color: var(--red);
+}
+
+.g-chip.good {
+    color: var(--green);
+    border-color: var(--green);
+}
+
+.g-rel,
+.g-odds {
+    font-weight: 700;
+}
+
+.g-rel.good,
+.g-odds.good {
+    color: var(--green);
+}
+
+.g-rel.ok,
+.g-odds.ok {
+    color: var(--accent-2);
+}
+
+.g-rel.warn,
+.g-odds.warn {
+    color: var(--yellow);
+}
+
+.g-rel.bad,
+.g-odds.bad {
+    color: var(--red);
+}
+
+.g-group {
+    margin: 16px 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.game .g-nation-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 4px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.game .g-nation-row:hover {
+    transform: none;
+    border-color: var(--accent);
+    background: var(--surface-2);
+}
+
+.g-nr-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.g-nr-name small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.g-answer {
+    margin: 8px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.g-answer[hidden] {
+    display: none;
+}
+
+.g-answer.good {
+    color: var(--green);
+    background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+
+.g-answer.bad {
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 10%, transparent);
+}
+
+.game .g-btn.g-back {
+    margin-top: 10px;
+    width: 100%;
+}
+
+.g-bar {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--surface-3);
+}
+
+.g-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+.g-focus {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.game .g-focus-btn {
+    display: block;
+    padding: 8px 10px;
+    color: var(--text);
+    font-size: 14px;
+    text-align: left;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.game .g-focus-btn:hover {
+    transform: none;
+    border-color: var(--accent);
+}
+
+.game .g-focus-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.g-focus-btn small {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.g-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.g-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+}
+
+.g-log {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+
+.g-log b {
+    color: var(--muted);
+    margin-right: 4px;
+}
+
+.g-log.war {
+    border-left: 3px solid var(--red);
+    padding-left: 8px;
+}
+
+.g-log.peace,
+.g-log.dip {
+    border-left: 3px solid var(--accent-2);
+    padding-left: 8px;
+}
+
+.g-log.expand {
+    border-left: 3px solid var(--green);
+    padding-left: 8px;
+}
+
+.g-log.bad {
+    border-left: 3px solid var(--yellow);
+    padding-left: 8px;
+}
+
+/* ---------- Окна ---------- */
+
+.g-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(5, 8, 15, 0.55);
+    backdrop-filter: blur(3px);
+}
+
+.g-overlay[hidden] {
+    display: none;
+}
+
+.g-dialog {
+    width: 100%;
+    max-width: 440px;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 22px;
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    background: var(--bg-2);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.g-dialog.wide {
+    max-width: 560px;
+}
+
+.g-dialog h3 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    line-height: 1.3;
+}
+
+.g-dialog p {
+    margin: 0 0 10px;
+}
+
+.g-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.g-title.small {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.g-sub {
+    color: var(--muted);
+}
+
+.g-sizes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.game .g-size-btn {
+    display: block;
+    padding: 10px;
+    color: var(--text);
+    font-size: 15px;
+    text-align: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.game .g-size-btn:hover {
+    transform: none;
+    border-color: var(--accent);
+}
+
+.game .g-size-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.g-size-btn small {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.g-dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.g-range-label {
+    display: block;
+    margin: 12px 0 6px;
+}
+
+.g-range {
+    width: 100%;
+    height: 28px;
+    accent-color: var(--accent);
+}
+
+.g-request {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.g-request .g-dot {
+    float: left;
+    margin: 3px 10px 0 0;
+}
+
+.g-request .g-dialog-buttons {
+    margin-top: 8px;
+}
+
+.g-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.g-table {
+    width: 100%;
+    margin: 12px 0 0;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.g-table th,
+.g-table td {
+    padding: 7px 6px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+}
+
+.g-table th {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.g-table tr.me td {
+    font-weight: 700;
+    background: var(--accent-soft);
+}
+
+/* ---------- Всплывающее сообщение ---------- */
+
+.g-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    z-index: 30;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(520px, calc(100% - 24px));
+    padding: 10px 16px;
+    color: #ffffff;
+    font-size: 14px;
+    border-radius: 12px;
+    background: rgba(16, 18, 26, 0.92);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+}
+
+.g-toast[hidden] {
+    display: none;
+}
+
+/* ---------- Телефон ---------- */
+
+@media (max-width: 760px) {
+    body.game-page .topbar {
+        padding: 6px 8px 4px;
+    }
+
+    .g-hud {
+        gap: 6px 10px;
+        padding: 6px 8px;
+    }
+
+    .g-nation-name {
+        max-width: calc(100vw - 60px);
+    }
+
+    .g-stats {
+        gap: 2px 10px;
+        font-size: 12px;
+    }
+
+    .g-hud-buttons {
+        width: 100%;
+        margin-left: 0;
+        flex-wrap: nowrap;
+    }
+
+    .game .g-hud-buttons .g-btn {
+        flex: 1 1 auto;
+        min-height: 38px;
+        padding: 6px 8px;
+        font-size: 13px;
+    }
+
+    .game .g-hud-buttons .g-btn.g-menu-btn {
+        flex: 0 0 38px;
+        min-width: 38px;
+    }
+
+    /* Панель снизу поверх карты */
+    body.game-page main.game.side-open {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .g-side {
+        grid-column: 1;
+        grid-row: 2;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 10;
+        width: auto;
+        max-height: 56%;
+        border-left: none;
+        border-top: 1px solid var(--line-strong);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .g-side-head {
+        padding: 10px 12px 8px;
+    }
+
+    .g-side-head h2 {
+        font-size: 16px;
+    }
+
+    .g-side-body {
+        padding: 10px 12px 16px;
+    }
+
+    .game.side-open .g-zoom {
+        display: none;
+    }
+
+    .g-dialog {
+        padding: 18px 16px;
+    }
+
+    .g-title {
+        font-size: 34px;
+    }
+
+    .g-size-btn small {
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 440px) {
+    .g-hud-buttons {
+        flex-wrap: wrap;
+    }
+
+    .game .g-hud-buttons .g-btn {
+        font-size: 12px;
+        padding: 6px 5px;
+    }
+
+    .game .g-hud-buttons .g-btn.g-next {
+        flex: 1 1 100%;
+        font-size: 14px;
+    }
+}

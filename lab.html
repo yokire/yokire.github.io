@@ -33,9 +33,6 @@
     <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
     <link rel="stylesheet" href="theme.css">
 
-    <!-- Полка и читалка книг -->
-    <link rel="stylesheet" href="books.css">
-
     <!-- Новогоднее оформление. Чтобы убрать, удалите эти две строки -->
     <link rel="stylesheet" href="holiday.css">
     <script src="holiday.js" defer></script>
@@ -64,7 +61,13 @@
                     <li><a href="cards.html">Карточки</a></li>
                 </ul>
             </li>
-            <li><a href="lab.html">Экспериментальный</a></li>
+            <li>
+                <a href="lab.html">Экспериментальный</a>
+                <ul class="menu-sub">
+                    <li><a href="books.html">Читать книгу</a></li>
+                    <li><a href="games.html">Игры</a></li>
+                </ul>
+            </li>
         </ul>
     </nav>
 </header>
@@ -76,37 +79,25 @@
 
 <main>
 
-    <!-- ЧИТАТЬ КНИГУ: полка с книгами и загрузка файлов ePub и PDF -->
-    <section class="glass books-section" id="booksSection" aria-labelledby="booksTitle">
-
-        <div class="books-head">
-            <div>
-                <h2 class="page-title" id="booksTitle">Читать книгу</h2>
-                <p class="page-description">
-                    Загрузите книгу в формате ePub или PDF, и она встанет на полку.
-                    Нажмите на обложку, чтобы читать и листать страницы.
-                </p>
+    <div class="main-menu">
+        <a class="menu-card" href="books.html">
+            <div class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
             </div>
+            <h2>Читать книгу</h2>
+            <p>Загрузите книги ePub и PDF и читайте их с листанием страниц, закладками и настройками текста.</p>
+            <span class="card-link">Открыть →</span>
+        </a>
+        <a class="menu-card" href="games.html">
+            <div class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="4"></rect><path d="M7 11v4M5 13h4M15.5 12h.01M18 14h.01"></path></svg>
+            </div>
+            <h2>Игры</h2>
+            <p>Игры прямо в браузере, без установки.</p>
+            <span class="card-link">Открыть →</span>
+        </a>
 
-            <button class="primary-button" id="addBookButton" type="button">
-                Загрузить книгу
-            </button>
-
-            <!-- Скрытое поле выбора файла. Открывается кнопкой выше -->
-            <input type="file" id="bookInput" accept=".epub,.pdf,application/epub+zip,application/pdf" multiple hidden>
-        </div>
-
-        <p class="books-note">
-            Книги хранятся только в этом браузере на этом устройстве и никуда не отправляются.
-            Если очистить данные сайта в браузере, полка станет пустой.
-            Один файл до 150 МБ.
-        </p>
-
-        <div class="books-message" id="booksMessage" role="status" hidden></div>
-
-        <div class="book-shelf" id="bookShelf"></div>
-
-    </section>
+    </div>
 
 </main>
 
@@ -119,124 +110,7 @@
     </svg>
 </footer>
 
-<!-- Читалка: окно на весь экран, открывается при нажатии на книгу -->
-<div class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="readerTitle" hidden>
-
-    <!-- Верхняя панель -->
-    <div class="reader-bar reader-top">
-        <button class="r-btn" id="readerClose" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
-            <span>Полка</span>
-        </button>
-        <div class="reader-title" id="readerTitle"></div>
-        <button class="r-icon" id="tocButton" type="button" aria-label="Оглавление и закладки" title="Оглавление и закладки">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg>
-        </button>
-        <button class="r-icon" id="bookmarkButton" type="button" aria-pressed="false" aria-label="Поставить закладку" title="Закладка на этой странице">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>
-        </button>
-        <button class="r-icon r-text-icon" id="settingsButton" type="button" aria-label="Настройки текста" title="Шрифт и цвет страницы">Аа</button>
-        <button class="r-icon" id="fullscreenButton" type="button" aria-label="Во весь экран" title="Во весь экран">
-            <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
-            <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path></svg>
-        </button>
-    </div>
-
-    <!-- Здесь лежит книга -->
-    <div class="reader-stage" id="readerStage">
-        <div class="reader-status" id="readerStatus"></div>
-    </div>
-
-    <!-- Нижняя панель: листать и перейти к странице -->
-    <div class="reader-bar reader-bottom">
-        <button class="r-icon" id="readerPrev" type="button" aria-label="Предыдущая страница">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
-        </button>
-        <div class="reader-progress">
-            <div class="reader-progress-text">
-                <span class="reader-chapter" id="readerChapter"></span>
-                <span class="reader-count" id="readerCount"></span>
-            </div>
-            <input class="reader-slider" id="readerSlider" type="range" min="0" max="0" value="0" step="1" aria-label="Перейти к странице">
-        </div>
-        <button class="r-icon" id="readerNext" type="button" aria-label="Следующая страница">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
-        </button>
-    </div>
-
-    <!-- Настройки текста -->
-    <div class="reader-panel" id="settingsPanel" role="dialog" aria-label="Настройки текста" hidden>
-        <div class="r-group">
-            <div class="r-label">Цвет страницы</div>
-            <div class="r-papers">
-                <button class="r-paper" type="button" data-set="paper" data-value="white"><span></span>Белый</button>
-                <button class="r-paper" type="button" data-set="paper" data-value="sepia"><span></span>Тёплый</button>
-                <button class="r-paper" type="button" data-set="paper" data-value="dark"><span></span>Тёмный</button>
-            </div>
-        </div>
-
-        <div class="r-text-settings">
-            <div class="r-group">
-                <div class="r-label">Размер текста</div>
-                <div class="r-size">
-                    <button class="r-seg-btn" id="fontSmaller" type="button" aria-label="Мельче">А−</button>
-                    <span id="fontSizeValue">18</span>
-                    <button class="r-seg-btn" id="fontBigger" type="button" aria-label="Крупнее">А+</button>
-                </div>
-            </div>
-
-            <div class="r-group">
-                <div class="r-label">Шрифт</div>
-                <div class="r-seg r-fonts">
-                    <button type="button" data-set="font" data-value="pt" style="font-family: 'PT Serif', Georgia, serif">PT Serif</button>
-                    <button type="button" data-set="font" data-value="literata" style="font-family: Literata, Georgia, serif">Literata</button>
-                    <button type="button" data-set="font" data-value="georgia" style="font-family: Georgia, 'Times New Roman', serif">Georgia</button>
-                    <button type="button" data-set="font" data-value="sans" style="font-family: Inter, Arial, sans-serif">Без засечек</button>
-                </div>
-            </div>
-
-            <div class="r-group">
-                <div class="r-label">Между строк</div>
-                <div class="r-seg">
-                    <button type="button" data-set="line" data-value="tight">Плотно</button>
-                    <button type="button" data-set="line" data-value="normal">Обычно</button>
-                    <button type="button" data-set="line" data-value="loose">Свободно</button>
-                </div>
-            </div>
-
-            <div class="r-group">
-                <div class="r-label">Поля</div>
-                <div class="r-seg">
-                    <button type="button" data-set="margin" data-value="narrow">Узкие</button>
-                    <button type="button" data-set="margin" data-value="medium">Средние</button>
-                    <button type="button" data-set="margin" data-value="wide">Широкие</button>
-                </div>
-            </div>
-        </div>
-
-        <p class="r-note" id="pdfNote" hidden>
-            В PDF страницы показываются как в самом файле, поэтому меняется только цвет страницы.
-        </p>
-
-        <button class="r-reset" id="settingsReset" type="button">Как было по умолчанию</button>
-    </div>
-
-    <!-- Оглавление и закладки -->
-    <div class="reader-panel reader-panel-wide" id="tocPanel" role="dialog" aria-label="Оглавление и закладки" hidden>
-        <div class="r-tabs" role="tablist">
-            <button type="button" role="tab" id="tabToc" data-tab="toc" aria-selected="true">Оглавление</button>
-            <button type="button" role="tab" id="tabMarks" data-tab="marks" aria-selected="false">Закладки</button>
-        </div>
-        <div class="r-list" id="tocList"></div>
-        <div class="r-list" id="marksList" hidden></div>
-    </div>
-
-    <!-- Короткое сообщение, например «Закладка добавлена» -->
-    <div class="reader-toast" id="readerToast" role="status" aria-live="polite" hidden></div>
-</div>
-
 <script src="nav.js"></script>
-<script src="books.js"></script>
 
 </body>
 </html>
