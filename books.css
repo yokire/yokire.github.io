@@ -1067,3 +1067,160 @@ body.reader-open {
         bottom: 84px;
     }
 }
+
+/* ---------- Выделение текста и листание с краёв ---------- */
+
+/* Текст можно выделять и копировать */
+.page-body,
+.page-body * {
+    -webkit-user-select: text;
+    user-select: text;
+    cursor: text;
+}
+
+.page-number,
+.cover-page,
+.back-page,
+.pdf-image img {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.page-body ::selection {
+    background: rgba(108, 92, 245, 0.3);
+}
+
+.reader[data-paper="dark"] .page-body ::selection {
+    background: rgba(179, 168, 255, 0.35);
+}
+
+/* Подсказки у краёв книги: здесь листают */
+.flip-hint {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 5;
+    width: var(--zone-w, 60px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+
+.flip-hint.left {
+    left: 0;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.12), transparent);
+}
+
+.flip-hint.right {
+    right: 0;
+    background: linear-gradient(270deg, rgba(0, 0, 0, 0.12), transparent);
+}
+
+.flip-hint svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: var(--ink-soft);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.book-holder.hover-left .flip-hint.left,
+.book-holder.hover-right .flip-hint.right,
+.book-holder.show-hints .flip-hint {
+    opacity: 1;
+}
+
+.book-holder.hover-left,
+.book-holder.hover-right {
+    cursor: pointer;
+}
+
+/* Слой текста PDF (правила из pdf.js, лицензия Apache-2.0) */
+.pdf-image .textLayer {
+    position: absolute;
+    text-align: initial;
+    overflow: clip;
+    opacity: 1;
+    line-height: 1;
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    z-index: 2;
+}
+
+.pdf-image .textLayer :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.pdf-image .textLayer span.markedContent {
+    top: 0;
+    height: 0;
+}
+
+.pdf-image .textLayer ::selection {
+    background: rgba(0, 90, 255, 0.28);
+}
+
+.pdf-image .textLayer br::selection {
+    background: transparent;
+}
+
+.pdf-image .textLayer .endOfContent {
+    display: block;
+    position: absolute;
+    inset: 100% 0 0;
+    z-index: 0;
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.pdf-image .textLayer.selecting .endOfContent {
+    top: 0;
+}
+
+/* Окошко «Копировать / Перевести» */
+.sel-pop {
+    position: fixed;
+    z-index: 40;
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid var(--r-line);
+    border-radius: 12px;
+    background: var(--r-bar);
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px);
+}
+
+.sel-pop[hidden] {
+    display: none;
+}
+
+.sel-pop button {
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--r-text);
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.sel-pop button:hover {
+    background: var(--r-hover);
+}

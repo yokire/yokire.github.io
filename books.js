@@ -103,11 +103,13 @@
     }
 
     let pdfjsPromise = null;
+    let pdfLib = null;
 
     function loadPdfJs() {
         if (!pdfjsPromise) {
             pdfjsPromise = import(LIBS.pdf).then(function (lib) {
                 lib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
+                pdfLib = lib;
                 return lib;
             }).catch(function () {
                 pdfjsPromise = null;
@@ -985,6 +987,7 @@
         state.book = null;
         state.kind = "";
         closePanels();
+        hideSelPop();
         els.reader.hidden = true;
         document.body.classList.remove("reader-open");
         if (state.history) {
@@ -1165,16 +1168,14 @@
             flippingTime: 700,
             mobileScrollSupport: true,
             showPageCorners: layout.spread,
-            // На развороте листать можно, потянув за угол страницы.
-            // На одной странице (телефон) листаем своими жестами ниже:
-            // так свайп всегда идёт в нужную сторону
+            // На развороте страницу можно потянуть за край (только за край,
+            // см. setupFlipZones). На одной странице (телефон) листаем
+            // своими жестами: так свайп всегда идёт в нужную сторону
             useMouseEvents: layout.spread,
             startPage: start
         });
 
-        if (!layout.spread) {
-            addSwipe(holder);
-        }
+        setupFlipZones(holder, layout);
 
         flip.loadFromHTML(pages);
         state.flip = flip;
@@ -1192,30 +1193,129 @@
         onPageChange(true);
     }
 
-    // Свайп влево: следующая страница, вправо: предыдущая.
-    // Касание правой части страницы листает вперёд, левой назад,
-    // середины: показывает или прячет панели
-    function addSwipe(holder) {
+    /*
+        ГДЕ ЛИСТАТЬ, А ГДЕ ВЫДЕЛЯТЬ ТЕКСТ
+
+        Листают только узкие полосы у левого и правого края книги:
+        нажать или потянуть там. Середина страницы свободна:
+        там текст можно выделить мышкой или долгим нажатием
+        и скопировать. Ещё листают стрелки внизу и на клавиатуре,
+        а на телефоне быстрый свайп, если текст не выделен.
+    */
+
+    function selectedText() {
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (!sel || sel.isCollapsed || !sel.rangeCount) {
+            return "";
+        }
+        const range = sel.getRangeAt(0);
+        if (!els.stage.contains(range.commonAncestorContainer)) {
+            return "";
+        }
+        return sel.toString().trim();
+    }
+
+    function setupFlipZones(holder, layout) {
+        // Ширина полосы для листания у каждого края
+        const zoneW = layout.spread
+            ? Math.max(36, Math.min(70, layout.width * 0.12))
+            : Math.max(44, Math.min(80, layout.width * 0.17));
+        holder.style.setProperty("--zone-w", Math.round(zoneW) + "px");
+
+        // Подсказки у краёв: появляются при наведении и ненадолго при открытии
+        ["left", "right"].forEach(function (side) {
+            const hint = document.createElement("div");
+            hint.className = "flip-hint " + side;
+            hint.setAttribute("aria-hidden", "true");
+            hint.innerHTML = '<svg viewBox="0 0 24 24"><path d="' +
+                (side === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '"></path></svg>';
+            holder.appendChild(hint);
+        });
+        holder.classList.add("show-hints");
+        setTimeout(function () {
+            holder.classList.remove("show-hints");
+        }, 1600);
+
+        function zoneAt(x) {
+            const rect = holder.getBoundingClientRect();
+            if (x < rect.left + zoneW) {
+                return "left";
+            }
+            if (x > rect.right - zoneW) {
+                return "right";
+            }
+            return "";
+        }
+
+        // Курсор и подсветка края под мышкой
+        holder.addEventListener("pointermove", function (e) {
+            if (e.pointerType !== "mouse") {
+                return;
+            }
+            const zone = zoneAt(e.clientX);
+            holder.classList.toggle("hover-left", zone === "left");
+            holder.classList.toggle("hover-right", zone === "right");
+        });
+        holder.addEventListener("mouseleave", function () {
+            holder.classList.remove("hover-left", "hover-right");
+        });
+
+        // На развороте листает сама библиотека, но нажатие в середине
+        // до неё не доходит: там выделяют текст
+        if (layout.spread) {
+            ["mousedown", "touchstart"].forEach(function (type) {
+                holder.addEventListener(type, function (e) {
+                    const point = e.touches ? e.touches[0] : e;
+                    if (!point || !zoneAt(point.clientX)) {
+                        e.stopPropagation();
+                    }
+                }, { capture: true, passive: true });
+            });
+        }
+
         let start = null;
 
         holder.addEventListener("pointerdown", function (e) {
-            start = { x: e.clientX, y: e.clientY };
+            start = { x: e.clientX, y: e.clientY, t: Date.now(), zone: zoneAt(e.clientX), type: e.pointerType };
+        });
+
+        holder.addEventListener("pointercancel", function () {
+            start = null;
         });
 
         holder.addEventListener("pointerup", function (e) {
             if (!start || !state.flip) {
                 return;
             }
-            const dx = e.clientX - start.x;
-            const dy = e.clientY - start.y;
+            const s = start;
             start = null;
+            const dx = e.clientX - s.x;
+            const dy = e.clientY - s.y;
+            const isTap = Math.abs(dx) < 12 && Math.abs(dy) < 12;
 
             if (panelOpen()) {
-                closePanels();
+                if (isTap) {
+                    closePanels();
+                }
                 return;
             }
 
-            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+            // Выделили текст: ничего не листаем и панели не трогаем
+            if (selectedText()) {
+                return;
+            }
+
+            if (layout.spread) {
+                // Края разворота обрабатывает библиотека; касание середины
+                // на сенсорном экране показывает или прячет панели
+                if (isTap && !s.zone && s.type !== "mouse") {
+                    toggleUi();
+                }
+                return;
+            }
+
+            const quick = Date.now() - s.t < 500;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5 && (s.zone || quick)) {
                 if (dx < 0) {
                     state.flip.flipNext("bottom");
                 } else {
@@ -1224,23 +1324,120 @@
                 return;
             }
 
-            if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
-                const rect = holder.getBoundingClientRect();
-                const x = (e.clientX - rect.left) / rect.width;
-                if (x > 0.7) {
+            if (isTap) {
+                if (s.zone === "right") {
                     state.flip.flipNext("bottom");
-                } else if (x < 0.3) {
+                } else if (s.zone === "left") {
                     state.flip.flipPrev("bottom");
-                } else {
+                } else if (s.type !== "mouse") {
                     toggleUi();
                 }
             }
         });
-
-        holder.addEventListener("pointercancel", function () {
-            start = null;
-        });
     }
+
+    /* ---------- Окошко «Копировать / Перевести» над выделенным текстом ---------- */
+
+    const selPop = document.createElement("div");
+    selPop.className = "sel-pop";
+    selPop.hidden = true;
+    selPop.innerHTML =
+        '<button type="button" data-act="copy">Копировать</button>' +
+        '<button type="button" data-act="translate">Перевести</button>';
+    els.reader.appendChild(selPop);
+
+    // Нажатие на кнопку не должно снимать выделение
+    selPop.addEventListener("mousedown", function (e) {
+        e.preventDefault();
+    });
+
+    selPop.addEventListener("click", function (e) {
+        const btn = e.target.closest("button");
+        const text = selectedText();
+        if (!btn || !text) {
+            hideSelPop();
+            return;
+        }
+        if (btn.getAttribute("data-act") === "copy") {
+            copyText(text);
+        } else {
+            // Текст уходит в Google Переводчик только по этой кнопке,
+            // в новой вкладке. Сам сайт никуда его не отправляет.
+            const url = "https://translate.google.com/?sl=auto&tl=ru&op=translate&text=" +
+                encodeURIComponent(text.slice(0, 4500));
+            window.open(url, "_blank", "noopener,noreferrer");
+        }
+    });
+
+    function copyText(text) {
+        function fallback() {
+            let ok = false;
+            try {
+                ok = document.execCommand("copy");
+            } catch (e) {}
+            toast(ok ? "Скопировано" : "Не получилось скопировать: нажмите Ctrl+C");
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+                toast("Скопировано");
+            }, fallback);
+        } else {
+            fallback();
+        }
+    }
+
+    function hideSelPop() {
+        selPop.hidden = true;
+    }
+
+    function updateSelPop() {
+        if (els.reader.hidden || panelOpen()) {
+            hideSelPop();
+            return;
+        }
+        const text = selectedText();
+        if (!text) {
+            hideSelPop();
+            return;
+        }
+        const range = window.getSelection().getRangeAt(0);
+        let rect = range.getBoundingClientRect();
+        if (!rect.width && !rect.height) {
+            const rects = range.getClientRects();
+            if (!rects.length) {
+                hideSelPop();
+                return;
+            }
+            rect = rects[0];
+        }
+
+        selPop.hidden = false;
+        const popW = selPop.offsetWidth;
+        const popH = selPop.offsetHeight;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        let left = rect.left + rect.width / 2 - popW / 2;
+        left = Math.max(8, Math.min(vw - popW - 8, left));
+
+        // На телефоне своё меню браузера стоит над выделением, поэтому наше ниже
+        let top = isTouch() ? rect.bottom + 12 : rect.top - popH - 10;
+        if (top < 60) {
+            top = rect.bottom + 12;
+        }
+        if (top + popH > vh - 70) {
+            top = Math.max(60, rect.top - popH - 10);
+        }
+        selPop.style.left = Math.round(left) + "px";
+        selPop.style.top = Math.round(top) + "px";
+        showUi();
+    }
+
+    let selTimer = 0;
+    document.addEventListener("selectionchange", function () {
+        clearTimeout(selTimer);
+        selTimer = setTimeout(updateSelPop, 200);
+    });
 
     function visiblePages() {
         if (!state.flip) {
@@ -1314,6 +1511,8 @@
         if (state.kind === "pdf") {
             schedulePdfRender(idx);
         }
+
+        hideSelPop();
 
         if (byFlip && isTouch() && !panelOpen()) {
             hideUi();
@@ -1450,6 +1649,7 @@
         }
         panel.hidden = false;
         button.classList.add("active");
+        hideSelPop();
         showUi();
     }
 
@@ -1646,7 +1846,7 @@
     }
 
     function hideUi() {
-        if (panelOpen() || barHover || els.reader.hidden) {
+        if (panelOpen() || barHover || els.reader.hidden || selectedText()) {
             return;
         }
         // Кнопка в фокусе с клавиатуры: панель не прячем
@@ -1752,7 +1952,7 @@
                     num.textContent = String(i);
                     div.appendChild(num);
                     pages.push(div);
-                    state.pdfPages.push({ img: img, url: "", done: false, busy: null });
+                    state.pdfPages.push({ box: box, img: img, text: null, url: "", done: false, busy: null });
                 }
 
                 if (!state.toc.length) {
@@ -1830,7 +2030,9 @@
         const boxH = size.height - PDF_FOOT;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+        let pdfPage = null;
         slot.busy = pdf.getPage(i + 1).then(function (page) {
+            pdfPage = page;
             const vp1 = page.getViewport({ scale: 1 });
             const scale = Math.min(boxW / vp1.width, boxH / vp1.height) * dpr;
             const vp = page.getViewport({ scale: scale });
@@ -1848,11 +2050,45 @@
                 slot.url = URL.createObjectURL(blob);
                 slot.img.src = slot.url;
                 slot.done = true;
+                renderPdfText(slot, pdfPage, boxW, boxH, token);
             }
         }).catch(function () {}).then(function () {
             slot.busy = null;
         });
         return slot.busy;
+    }
+
+    // Невидимый слой текста поверх картинки PDF: его можно выделить и скопировать.
+    // Если в PDF нет текста (например, скан), выделять будет нечего
+    function renderPdfText(slot, page, boxW, boxH, token) {
+        if (!pdfLib || !pdfLib.TextLayer || !page) {
+            return;
+        }
+        const vp1 = page.getViewport({ scale: 1 });
+        const scale = Math.min(boxW / vp1.width, boxH / vp1.height);
+        const viewport = page.getViewport({ scale: scale });
+        const layer = document.createElement("div");
+        layer.className = "textLayer";
+        layer.style.setProperty("--scale-factor", String(scale));
+        layer.style.left = "calc(50% - " + (viewport.width / 2) + "px)";
+        layer.style.top = "calc(50% - " + (viewport.height / 2) + "px)";
+
+        page.getTextContent().then(function (content) {
+            if (token !== state.token || !slot.done) {
+                return;
+            }
+            const tl = new pdfLib.TextLayer({ textContentSource: content, container: layer, viewport: viewport });
+            return tl.render().then(function () {
+                if (token !== state.token || !slot.done) {
+                    return;
+                }
+                if (slot.text) {
+                    slot.text.remove();
+                }
+                slot.box.appendChild(layer);
+                slot.text = layer;
+            });
+        }).catch(function () {});
     }
 
     // Далёкие страницы чистим, чтобы толстая книга не съела память телефона
@@ -1863,6 +2099,10 @@
                 URL.revokeObjectURL(slot.url);
                 slot.url = "";
                 slot.done = false;
+                if (slot.text) {
+                    slot.text.remove();
+                    slot.text = null;
+                }
             }
         });
     }
@@ -2523,6 +2763,9 @@
         if (e.key === "Escape") {
             if (panelOpen()) {
                 closePanels();
+            } else if (selectedText()) {
+                window.getSelection().removeAllRanges();
+                hideSelPop();
             } else {
                 closeReader(false);
             }
