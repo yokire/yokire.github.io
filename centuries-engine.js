@@ -152,6 +152,55 @@
         growth: { name: "Рост", note: "Развитие провинций дешевле на 30%" }
     };
 
+    // Ресурсы в провинциях: приносят доход, когда построен рудник
+    const RESOURCES = {
+        iron: { name: "Железная руда", mine: "Железный рудник", income: 3, cost: 40, note: "доход и сила войска +6% за каждый рудник (до +30%)" },
+        gold: { name: "Золото", mine: "Золотой прииск", income: 7, cost: 70, note: "хороший доход" },
+        diamond: { name: "Алмазы", mine: "Алмазные копи", income: 13, cost: 110, note: "большой доход" }
+    };
+
+    // Стройки идут во времени (в днях)
+    const BUILDS = {
+        develop: { name: "Город растёт", days: 120 },
+        fort: { name: "Строятся стены", days: 180 },
+        mine: { name: "Строится рудник", days: 150 }
+    };
+
+    const RULER_TITLE = {
+        monarchy: "Монарх",
+        republic: "Консул",
+        tribes: "Вождь",
+        theocracy: "Первосвященник"
+    };
+
+    const TRAITS = {
+        commander: { name: "Полководец", note: "войска в бою сильнее на 10%" },
+        builder: { name: "Строитель", note: "стройки быстрее на 25%" },
+        treasurer: { name: "Казначей", note: "доход больше на 10%" },
+        peacemaker: { name: "Миротворец", note: "порядок растёт быстрее" }
+    };
+
+    const PERSON_A = ["Ар", "Бо", "Ве", "Да", "Ел", "За", "Ил", "Ка", "Ле", "Ми", "Но", "Ор", "Ра", "Се", "Та",
+        "Ул", "Фе", "Эр", "Яр", "Ви", "Го", "Лу", "Ти", "Мо"];
+    const PERSON_B = ["вин", "дар", "мир", "слав", "рон", "лен", "тан", "гор", "мар", "вет", "рис", "дем",
+        "сан", "нор", "вид", "лан", "рет", "мон"];
+
+    function makeRuler(G, n, rng, ageMin, ageMax) {
+        const r = rng || Math.random;
+        const base = PERSON_A[Math.floor(r() * PERSON_A.length)] + PERSON_B[Math.floor(r() * PERSON_B.length)];
+        n.names = n.names || {};
+        n.names[base] = (n.names[base] || 0) + 1;
+        const num = n.names[base];
+        const romans = ["", "", " II", " III", " IV", " V", " VI", " VII", " VIII", " IX", " X"];
+        const keys = Object.keys(TRAITS);
+        return {
+            name: base + (num < romans.length ? romans[num] : " " + num),
+            born: G.year - Math.floor((ageMin || 20) + r() * ((ageMax || 50) - (ageMin || 20))),
+            since: G.year,
+            trait: keys[Math.floor(r() * keys.length)]
+        };
+    }
+
     const SIZES = {
         small: { name: "Малый", w: 760, h: 480, provinces: 95, nations: 9, continents: 3 },
         medium: { name: "Средний", w: 900, h: 560, provinces: 150, nations: 14, continents: 4 },
@@ -557,7 +606,7 @@
         }
 
         // Морские пути между берегами: через одно море или два соседних.
-        // Море не дорога: высадка с кораблей слабее и стоит золота
+        // Море не дорога: высадка с кораблей слабее и стоит денег
         const seaLinks = [];
         for (let i = 0; i < count; i++) {
             seaLinks.push(new Map());
@@ -750,7 +799,8 @@
             focusTurn: -10,
             aggr: 0.2 + rng() * 0.7,
             caution: 0.2 + rng() * 0.7,
-            isPlayer: false
+            isPlayer: false,
+            ruler: null
         };
     }
 
@@ -779,7 +829,13 @@
             log: [],
             pending: [],
             ended: null,
-            century: false
+            century: false,
+            month: 0,
+            day: 0,
+            armies: [],
+            nextArmy: 1,
+            sandbox: false,
+            events: []
         };
         const P = G.provinces;
 
@@ -840,6 +896,7 @@
         caps.forEach(function (c, i) {
             const gov = govKeys[Math.floor(rng() * govKeys.length)];
             const n = makeNation(G, i, geo.nameGen(), gov, rng);
+            n.ruler = makeRuler(G, n, rng);
             n.capital = c;
             G.nations.push(n);
             P[c].owner = i;
@@ -883,6 +940,7 @@
             }
             p.ready = p.army;
         });
+        assignResources(G);
 
         // Отношения: соседи настороженнее, одна вера — дружнее
         G.nations.forEach(function (a) {
@@ -923,13 +981,37 @@
        СОХРАНЕНИЕ
        ===================================================== */
 
+    // Ресурсы раскладываются по зерну мира, поэтому их не нужно хранить
+    function assignResources(G) {
+        const r = makeRng((G.seed ^ 0x5bd1e995) >>> 0);
+        G.provinces.forEach(function (p) {
+            const x = r();
+            const hilly = p.terrain === "hills" || p.terrain === "mountains";
+            p.res = null;
+            if (x < (hilly ? 0.07 : 0.025)) {
+                p.res = "diamond";
+            } else if (x < (hilly ? 0.2 : 0.09)) {
+                p.res = "gold";
+            } else if (x < (hilly ? 0.45 : 0.24)) {
+                p.res = "iron";
+            }
+            if (p.mine === undefined) {
+                p.mine = 0;
+            }
+            if (p.build === undefined) {
+                p.build = null;
+            }
+        });
+    }
+
     function serialize(G) {
         return JSON.stringify({
-            version: G.version,
+            version: 2,
             seed: G.seed,
             size: G.size,
             provinces: G.provinces.map(function (p) {
-                return [p.owner, p.army, p.ready, p.dev, p.fort];
+                const b = p.build;
+                return [p.owner, p.army, p.dev, p.fort, p.mine, b ? b.t : 0, b ? b.left : 0, b ? b.total : 0];
             }),
             nations: G.nations,
             rel: G.rel,
@@ -940,6 +1022,11 @@
             turn: G.turn,
             startYear: G.startYear,
             year: G.year,
+            month: G.month,
+            day: G.day,
+            armies: G.armies,
+            nextArmy: G.nextArmy,
+            sandbox: G.sandbox,
             player: G.player,
             log: G.log.slice(-80),
             pending: G.pending,
@@ -950,12 +1037,12 @@
 
     function deserialize(text) {
         const s = JSON.parse(text);
-        if (!s || s.version !== 1) {
+        if (!s || (s.version !== 1 && s.version !== 2)) {
             throw new Error("save");
         }
         const geo = generateGeography(s.seed, s.size);
         const G = {
-            version: 1,
+            version: 2,
             seed: s.seed,
             size: s.size,
             geo: geo,
@@ -970,11 +1057,17 @@
             turn: s.turn,
             startYear: s.startYear,
             year: s.year,
+            month: s.month || 0,
+            day: s.day || 0,
+            armies: s.armies || [],
+            nextArmy: s.nextArmy || 1,
+            sandbox: Boolean(s.sandbox),
             player: s.player,
             log: s.log || [],
             pending: s.pending || [],
             ended: s.ended || null,
-            century: Boolean(s.century)
+            century: Boolean(s.century),
+            events: []
         };
         if (s.provinces.length !== G.provinces.length) {
             throw new Error("save");
@@ -983,9 +1076,24 @@
             const p = G.provinces[i];
             p.owner = d[0];
             p.army = d[1];
-            p.ready = d[2];
-            p.dev = d[3];
-            p.fort = d[4];
+            if (s.version === 1) {
+                p.dev = d[3];
+                p.fort = d[4];
+                p.mine = 0;
+                p.build = null;
+            } else {
+                p.dev = d[2];
+                p.fort = d[3];
+                p.mine = d[4];
+                p.build = d[5] ? { t: d[5], left: d[6], total: d[7] } : null;
+            }
+            p.ready = p.army;
+        });
+        assignResources(G);
+        G.nations.forEach(function (n) {
+            if (!n.ruler) {
+                n.ruler = makeRuler(G, n, Math.random);
+            }
         });
         return G;
     }
@@ -1049,7 +1157,36 @@
                 s += p.army;
             }
         });
+        (G.armies || []).forEach(function (a) {
+            if (a.owner === id) {
+                s += a.units;
+            }
+        });
         return s;
+    }
+
+    function minesOf(G, id) {
+        const m = { iron: 0, gold: 0, diamond: 0, income: 0 };
+        G.provinces.forEach(function (p) {
+            if (p.owner === id && p.mine && p.res) {
+                m[p.res]++;
+                m.income += RESOURCES[p.res].income;
+            }
+        });
+        return m;
+    }
+
+    // Железо и полководец делают войско сильнее
+    function armyBonus(G, id) {
+        if (id < 0) {
+            return 1;
+        }
+        const n = G.nations[id];
+        let b = 1 + 0.06 * Math.min(5, minesOf(G, id).iron);
+        if (n && n.ruler && n.ruler.trait === "commander") {
+            b *= 1.1;
+        }
+        return b;
     }
 
     function areNeighbors(G, a, b) {
@@ -1098,8 +1235,12 @@
         if (n.focus === "trade") {
             mult *= 1.2;
         }
+        if (n.ruler && n.ruler.trait === "treasurer") {
+            mult *= 1.1;
+        }
         mult *= 0.7 + n.stability * 0.006;
-        const income = dev * 1.6 * mult;
+        const mines = minesOf(G, id);
+        const income = (dev * 1.6 + mines.income) * mult;
         const upkeep = army * 0.22;
         let mpGain = dev * 0.6;
         if (n.gov === "tribes") {
@@ -1110,6 +1251,8 @@
         }
         return {
             dev: dev,
+            mines: mines,
+            mineIncome: Math.round(mines.income * mult * 10) / 10,
             income: Math.round(income * 10) / 10,
             upkeep: Math.round(upkeep * 10) / 10,
             net: Math.round((income - upkeep) * 10) / 10,
@@ -1144,7 +1287,7 @@
         const cost = recruitCost(G, id);
         let k = Math.min(count, Math.floor(n.gold / cost), Math.floor(n.manpower));
         if (k <= 0) {
-            return { ok: false, why: n.gold < cost ? "Не хватает золота." : "Не хватает людей для войска." };
+            return { ok: false, why: n.gold < cost ? "Не хватает монет." : "Не хватает людей для войска." };
         }
         n.gold -= k * cost;
         n.manpower -= k;
@@ -1152,40 +1295,83 @@
         return { ok: true, count: k, cost: k * cost };
     }
 
-    function develop(G, id, pid) {
+    function mineCost(p) {
+        return p.res ? RESOURCES[p.res].cost : 0;
+    }
+
+    function buildDays(G, id, type) {
+        const n = G.nations[id];
+        let d = BUILDS[type].days;
+        if (n && n.ruler && n.ruler.trait === "builder") {
+            d = Math.round(d * 0.75);
+        }
+        return d;
+    }
+
+    // Начать стройку: деньги сразу, готово через несколько месяцев
+    function startBuild(G, id, pid, type) {
         const n = G.nations[id];
         const p = G.provinces[pid];
         if (p.owner !== id) {
             return { ok: false, why: "Это не ваша провинция." };
         }
-        if (p.dev >= 6) {
-            return { ok: false, why: "Провинция уже развита до предела." };
+        if (p.build) {
+            return { ok: false, why: "Здесь уже идёт стройка." };
         }
-        const cost = developCost(G, id, p);
+        let cost;
+        if (type === "develop") {
+            if (p.dev >= 6) {
+                return { ok: false, why: "Город уже самый большой." };
+            }
+            cost = developCost(G, id, p);
+        } else if (type === "fort") {
+            if (p.fort >= 3) {
+                return { ok: false, why: "Стены уже самые крепкие." };
+            }
+            cost = fortCost(p);
+        } else if (type === "mine") {
+            if (!p.res) {
+                return { ok: false, why: "Здесь нет ресурсов." };
+            }
+            if (p.mine) {
+                return { ok: false, why: "Рудник уже есть." };
+            }
+            cost = mineCost(p);
+        } else {
+            return { ok: false, why: "Нельзя." };
+        }
         if (n.gold < cost) {
-            return { ok: false, why: "Не хватает золота: нужно " + cost + "." };
+            return { ok: false, why: "Не хватает монет: нужно " + cost + "." };
         }
         n.gold -= cost;
-        p.dev++;
-        return { ok: true, cost: cost };
+        const days = buildDays(G, id, type);
+        p.build = { t: type, left: days, total: days };
+        return { ok: true, cost: cost, days: days };
+    }
+
+    function finishBuild(G, p) {
+        const b = p.build;
+        p.build = null;
+        if (b.t === "develop") {
+            p.dev = Math.min(6, p.dev + 1);
+        } else if (b.t === "fort") {
+            p.fort = Math.min(3, p.fort + 1);
+        } else if (b.t === "mine") {
+            p.mine = 1;
+        }
+        G.events.push({ type: "built", pid: p.id, owner: p.owner, what: b.t });
+    }
+
+    function develop(G, id, pid) {
+        return startBuild(G, id, pid, "develop");
     }
 
     function fortify(G, id, pid) {
-        const n = G.nations[id];
-        const p = G.provinces[pid];
-        if (p.owner !== id) {
-            return { ok: false, why: "Это не ваша провинция." };
-        }
-        if (p.fort >= 3) {
-            return { ok: false, why: "Крепость уже самая сильная." };
-        }
-        const cost = fortCost(p);
-        if (n.gold < cost) {
-            return { ok: false, why: "Не хватает золота: нужно " + cost + "." };
-        }
-        n.gold -= cost;
-        p.fort++;
-        return { ok: true, cost: cost };
+        return startBuild(G, id, pid, "fort");
+    }
+
+    function buildMine(G, id, pid) {
+        return startBuild(G, id, pid, "mine");
     }
 
     function setFocus(G, id, focus) {
@@ -1209,7 +1395,7 @@
 
     // Защитникам помогает родная земля, рельеф и крепость
     function defenseOf(G, p) {
-        return p.army * (1.1 + TERRAIN[p.terrain].def + p.fort * 0.25);
+        return p.army * (1.1 + TERRAIN[p.terrain].def + p.fort * 0.25) * armyBonus(G, p.owner);
     }
 
     // Куда можно пойти из провинции: по суше или морем
@@ -1288,7 +1474,7 @@
         if (opt.sea) {
             gold = seaCost(units, opt.cost);
             if (n.gold < gold) {
-                return { ok: false, why: "Перевезти войско морем стоит " + gold + " золота." };
+                return { ok: false, why: "Перевезти войско морем стоит " + gold + " монет." };
             }
             n.gold -= gold;
         }
@@ -1337,6 +1523,8 @@
         const p = G.provinces[pid];
         const old = p.owner;
         p.owner = newOwner;
+        p.build = null;
+        G.mapDirty = true;
         p.dev = Math.max(1, p.dev - (p.dev > 2 ? 1 : 0));
         if (p.fort > 0) {
             p.fort--;
@@ -1374,6 +1562,7 @@
         const n = G.nations[id];
         n.alive = false;
         n.capital = -1;
+        G.armies = (G.armies || []).filter(function (a) { return a.owner !== id; });
         Object.keys(G.wars).forEach(function (k) {
             const parts = k.split("|").map(Number);
             if (parts[0] === id || parts[1] === id) {
@@ -1604,7 +1793,7 @@
         const A = G.nations[a];
         const cost = 25;
         if (A.gold < cost) {
-            return { ok: false, why: "Подарок стоит 25 золота." };
+            return { ok: false, why: "Подарок стоит 25 монет." };
         }
         A.gold -= cost;
         G.nations[b].gold += cost;
@@ -1683,16 +1872,6 @@
     /* =====================================================
        ИИ СОПЕРНИКОВ
        ===================================================== */
-
-    function aiTurn(G, id) {
-        const n = G.nations[id];
-        if (!n.alive || id === G.player) {
-            return;
-        }
-        aiDiplomacy(G, id);
-        aiEconomy(G, id);
-        aiMilitary(G, id);
-    }
 
     function aiDiplomacy(G, id) {
         const n = G.nations[id];
@@ -1891,15 +2070,22 @@
             }
         }
 
+        // Рудники: ресурсы окупаются быстрее всего
+        const mineSpot = own.filter(function (p) { return p.res && !p.mine && !p.build; })
+            .sort(function (a, b) { return RESOURCES[b.res].income - RESOURCES[a.res].income; })[0];
+        if (mineSpot && n.gold > mineCost(mineSpot) + (wars.length ? 30 : 15)) {
+            buildMine(G, id, mineSpot.id);
+        }
+
         // Развитие и крепости в мирное время
         if (!wars.length && n.gold > 70) {
             if (threat >= 0 && front.length && Math.random() < 0.4) {
                 const f = front.sort(function (a, b) { return b.dev - a.dev; })[0];
-                if (f.fort < 2 && n.gold > fortCost(f) + 30) {
+                if (f.fort < 2 && !f.build && n.gold > fortCost(f) + 30) {
                     fortify(G, id, f.id);
                 }
             }
-            const cand = own.filter(function (p) { return p.dev < 6; })
+            const cand = own.filter(function (p) { return p.dev < 6 && !p.build; })
                 .sort(function (a, b) { return developCost(G, id, a) - developCost(G, id, b); })[0];
             if (cand && n.gold > developCost(G, id, cand) + 30) {
                 develop(G, id, cand.id);
@@ -1914,47 +2100,47 @@
         const isEnemy = function (p) {
             return p.owner >= 0 && p.owner !== id && atWar(G, id, p.owner);
         };
-        // Вольные земли захватываем в мирное время (и иногда в войну)
-        const canExpand = function (p) {
-            return p.owner === -1;
-        };
         const isTarget = function (p) {
-            return isEnemy(p) || (canExpand(p) && (wars.length === 0 || Math.random() < 0.3));
+            return isEnemy(p) || (p.owner === -1 && (wars.length === 0 || Math.random() < 0.3));
         };
         const threat = threatOf(G, id);
         const danger = function (p) {
             return p.owner >= 0 && p.owner !== id && (atWar(G, id, p.owner) || p.owner === threat);
         };
-
-        const own = ownedBy(G, id).sort(function (a, b) { return b.ready - a.ready; });
         const margin = 1.25 - n.aggr * 0.15;
+        const sent = incoming(G, id);
 
-        // 1. Атаки
-        own.forEach(function (p) {
-            if (p.ready <= 1) {
+        // 1. Атаки на соседние провинции (не больше трёх походов за раз)
+        let attacks = 0;
+        ownedBy(G, id).sort(function (a, b) { return b.army - a.army; }).forEach(function (p) {
+            if (p.army <= 1 || attacks >= 3) {
                 return;
             }
-            const keep = p.nb.some(function (q) { return danger(P[q]); }) ? Math.max(1, Math.ceil(p.army * 0.3)) : 1;
+            const keep = p.nb.some(function (q) { return danger(P[q]); }) || n.capital === p.id ? Math.max(1, Math.ceil(p.army * 0.3)) : 1;
             const targets = moveOptions(G, p.id).filter(function (o) {
-                return o.kind === "attack" && isTarget(P[o.to]) && (!o.sea || wars.length > 0 || n.gold > 60);
+                return o.kind === "attack" && isTarget(P[o.to]) && !sent[o.to] && (!o.sea || wars.length > 0 || n.gold > 60);
             }).map(function (o) {
                 const t = P[o.to];
-                const def = Math.max(0.5, defenseOf(G, t)) / (o.sea ? 0.7 : 1);
-                return { o: o, def: def, value: t.dev + (t.owner >= 0 && G.nations[t.owner].capital === t.id ? 4 : 0) };
+                const def = Math.max(0.5, defenseOf(G, t)) / (o.sea ? 0.7 : 1) / armyBonus(G, id);
+                return { o: o, def: def, value: t.dev + (t.res ? 2 : 0) + (t.owner >= 0 && G.nations[t.owner].capital === t.id ? 4 : 0) };
             }).sort(function (a, b) { return (b.value / b.def) - (a.value / a.def); });
             for (let i = 0; i < targets.length; i++) {
                 const t = targets[i];
-                const avail = p.ready - keep;
+                const avail = p.army - keep;
                 if (avail <= 0) {
                     break;
                 }
                 if (avail > t.def * margin) {
                     const units = Math.min(avail, Math.ceil(t.def * 1.7) + 2);
-                    if (t.o.sea && n.gold < seaCost(units, t.o.cost) + 5) {
+                    const route = { path: [t.o.to], days: 0, sea: t.o.sea ? [t.o.cost || 1] : [] };
+                    if (t.o.sea && n.gold < pathSeaCost(units, route) + 5) {
                         continue;
                     }
-                    const res = moveArmy(G, p.id, t.o.to, units);
-                    logBattle(G, res);
+                    const r = orderMarch(G, id, p.id, units, t.o.to, route);
+                    if (r.ok) {
+                        sent[t.o.to] = units;
+                        attacks++;
+                    }
                     break;
                 }
             }
@@ -1963,8 +2149,7 @@
         // 2. Подтягиваем войска к фронту
         const dist = frontDistances(G, id, function (q) { return isTarget(q) || danger(q); });
         ownedBy(G, id).forEach(function (p) {
-            const keep = 1;
-            if (p.ready <= keep || dist[p.id] <= 0) {
+            if (p.army <= 2 || dist[p.id] <= 0) {
                 return;
             }
             let best = -1;
@@ -1975,8 +2160,10 @@
                     best = q;
                 }
             });
-            if (best >= 0) {
-                moveArmy(G, p.id, best, p.ready - keep);
+            // Столицу не оставляем совсем без защиты
+            const keep = n.capital === p.id ? Math.max(1, Math.ceil(p.army * 0.4)) : 1;
+            if (best >= 0 && p.army - keep >= 2) {
+                orderMarch(G, id, p.id, p.army - keep, best, { path: [best], days: 0, sea: [] });
             }
         });
 
@@ -1984,22 +2171,470 @@
         if (wars.length && n.gold > 40) {
             const landFront = ownedBy(G, id).some(function (p) { return p.nb.some(function (q) { return isEnemy(P[q]); }); });
             if (!landFront) {
-                const coast = ownedBy(G, id).filter(function (p) { return p.coastal && p.ready > 3; })
-                    .sort(function (a, b) { return b.ready - a.ready; });
+                const coast = ownedBy(G, id).filter(function (p) { return p.coastal && p.army > 3; })
+                    .sort(function (a, b) { return b.army - a.army; });
                 coast.slice(0, 2).forEach(function (p) {
-                    const opts = p.links.filter(function (l) { return isEnemy(P[l.to]); })
+                    const opts = p.links.filter(function (l) { return isEnemy(P[l.to]) && !sent[l.to]; })
                         .map(function (l) { return { l: l, def: Math.max(0.5, defenseOf(G, P[l.to])) / 0.7 }; })
                         .sort(function (a, b) { return a.def - b.def; });
                     const t = opts[0];
-                    if (t && p.ready - 1 > t.def * margin) {
-                        const units = Math.min(p.ready - 1, Math.ceil(t.def * 1.7) + 2);
-                        if (n.gold >= seaCost(units, t.l.cost) + 5) {
-                            logBattle(G, moveArmy(G, p.id, t.l.to, units));
+                    if (t && p.army - 1 > t.def * margin) {
+                        const units = Math.min(p.army - 1, Math.ceil(t.def * 1.7) + 2);
+                        const route = { path: [t.l.to], days: 0, sea: [t.l.cost || 1] };
+                        if (n.gold >= pathSeaCost(units, route) + 5) {
+                            if (orderMarch(G, id, p.id, units, t.l.to, route).ok) {
+                                sent[t.l.to] = units;
+                            }
                         }
                     }
                 });
             }
         }
+    }
+
+    /* =====================================================
+       ПОХОДЫ: ВОЙСКА ИДУТ ПО КАРТЕ
+       ===================================================== */
+
+    // Сколько дней идти из провинции a в провинцию b
+    function edgeDays(G, a, b, sea) {
+        const A = G.provinces[a];
+        const B = G.provinces[b];
+        const d = Math.hypot(A.x - B.x, A.y - B.y);
+        if (sea) {
+            return Math.max(8, Math.round(d / 2.6 + 6));
+        }
+        return Math.max(6, Math.round(d / 1.8 * (1 + TERRAIN[B.terrain].def)));
+    }
+
+    function canEnter(G, owner, p) {
+        return p.owner === owner || p.owner === -1 || atWar(G, owner, p.owner) || (p.owner >= 0 && allied(G, owner, p.owner));
+    }
+
+    function canStop(G, owner, p) {
+        return p.owner === owner || p.owner === -1 || atWar(G, owner, p.owner);
+    }
+
+    // Самый быстрый путь (чужие земли по пути обходятся, если можно)
+    function findPath(G, owner, from, to) {
+        const P = G.provinces;
+        if (from === to) {
+            return { path: [], days: 0, sea: [] };
+        }
+        if (!canStop(G, owner, P[to])) {
+            return null;
+        }
+        const N = P.length;
+        const dist = new Float64Array(N).fill(Infinity);
+        const prev = new Int32Array(N).fill(-1);
+        const done = new Uint8Array(N);
+        dist[from] = 0;
+        for (;;) {
+            let u = -1;
+            let best = Infinity;
+            for (let i = 0; i < N; i++) {
+                if (!done[i] && dist[i] < best) {
+                    best = dist[i];
+                    u = i;
+                }
+            }
+            if (u < 0 || u === to) {
+                break;
+            }
+            done[u] = 1;
+            if (u !== from && P[u].owner !== owner && !(P[u].owner >= 0 && allied(G, owner, P[u].owner))) {
+                // Через вражеские и вольные земли идём только с боем; дальше не прокладываем
+                if (u !== to) {
+                    continue;
+                }
+            }
+            const relax = function (v, sea, cost) {
+                if (done[v] || !canEnter(G, owner, P[v])) {
+                    return;
+                }
+                let w = edgeDays(G, u, v, sea);
+                if (sea) {
+                    w += 6 * (cost || 1);
+                }
+                if (dist[u] + w < dist[v]) {
+                    dist[v] = dist[u] + w;
+                    prev[v] = u;
+                }
+            };
+            P[u].nb.forEach(function (v) {
+                relax(v, false);
+            });
+            P[u].links.forEach(function (l) {
+                relax(l.to, true, l.cost);
+            });
+        }
+        if (prev[to] < 0) {
+            return null;
+        }
+        const path = [];
+        let c = to;
+        while (c !== from) {
+            path.unshift(c);
+            c = prev[c];
+        }
+        const sea = [];
+        let days = 0;
+        let at = from;
+        path.forEach(function (q) {
+            const isSea = P[at].nb.indexOf(q) < 0;
+            if (isSea) {
+                const l = P[at].links.filter(function (x) { return x.to === q; })[0];
+                sea.push(l ? l.cost : 1);
+            }
+            days += edgeDays(G, at, q, isSea);
+            at = q;
+        });
+        return { path: path, days: days, sea: sea };
+    }
+
+    function pathSeaCost(units, route) {
+        return route.sea.reduce(function (s, c) { return s + seaCost(units, c); }, 0);
+    }
+
+    function startEdge(G, a) {
+        if (!a.path.length) {
+            return;
+        }
+        const P = G.provinces;
+        a.sea = P[a.at].nb.indexOf(a.path[0]) < 0;
+        a.edge = edgeDays(G, a.at, a.path[0], a.sea);
+        a.prog = 0;
+    }
+
+    // Отправить войско из провинции: путь, дни, плата за море
+    function orderMarch(G, owner, from, units, to, route) {
+        const P = G.provinces;
+        const p = P[from];
+        const n = G.nations[owner];
+        units = Math.floor(units);
+        if (p.owner !== owner) {
+            return { ok: false, why: "Это не ваша провинция." };
+        }
+        if (units <= 0 || units > p.army) {
+            return { ok: false, why: "Столько воинов здесь нет." };
+        }
+        if (!canStop(G, owner, P[to])) {
+            return { ok: false, why: noWarText(G, owner, P[to]) };
+        }
+        const r = route || findPath(G, owner, from, to);
+        if (!r || !r.path.length) {
+            return { ok: false, why: "Туда не пройти: путь лежит через чужие земли без войны." };
+        }
+        const gold = pathSeaCost(units, r);
+        if (gold > n.gold) {
+            return { ok: false, why: "Перевезти войско морем стоит " + gold + " монет." };
+        }
+        n.gold -= gold;
+        p.army -= units;
+        const a = { id: G.nextArmy++, owner: owner, units: units, at: from, path: r.path.slice(), prog: 0, edge: 0, sea: false, dest: to };
+        startEdge(G, a);
+        G.armies.push(a);
+        return { ok: true, army: a, days: r.days, gold: gold };
+    }
+
+    function noWarText(G, owner, p) {
+        if (p.owner >= 0 && allied(G, owner, p.owner)) {
+            return "Это земли союзника: по ним можно пройти, но остановиться нельзя.";
+        }
+        return "С этой страной нет войны. Сначала объявите войну в «Дипломатии».";
+    }
+
+    // Новый путь для войска, которое уже идёт
+    function redirectArmy(G, armyId, to) {
+        const a = G.armies.filter(function (x) { return x.id === armyId; })[0];
+        if (!a) {
+            return { ok: false, why: "Этого войска уже нет." };
+        }
+        if (!canStop(G, a.owner, G.provinces[to])) {
+            return { ok: false, why: noWarText(G, a.owner, G.provinces[to]) };
+        }
+        const next = a.path[0];
+        const n = G.nations[a.owner];
+        let r;
+        if (to === next) {
+            r = { path: [], days: 0, sea: [] };
+        } else if (to === a.at && a.prog < a.edge / 2) {
+            // Назад: разворачиваемся на месте
+            const back = { path: [a.at], days: Math.max(1, Math.round(a.prog)), sea: [] };
+            a.path = [a.at];
+            a.at = next;
+            a.prog = Math.max(0, a.edge - a.prog);
+            a.dest = to;
+            return { ok: true, days: back.days, gold: 0 };
+        } else {
+            r = findPath(G, a.owner, next, to);
+        }
+        if (!r) {
+            return { ok: false, why: "Туда не пройти: путь лежит через чужие земли без войны." };
+        }
+        const gold = pathSeaCost(a.units, r);
+        if (gold > n.gold) {
+            return { ok: false, why: "Перевезти войско морем стоит " + gold + " монет." };
+        }
+        n.gold -= gold;
+        a.path = [next].concat(r.path);
+        a.dest = to;
+        return { ok: true, days: Math.max(0, Math.round(a.edge - a.prog)) + r.days, gold: gold };
+    }
+
+    function daysLeft(G, a) {
+        let d = Math.max(0, a.edge - a.prog);
+        let at = a.path[0];
+        for (let i = 1; i < a.path.length; i++) {
+            const q = a.path[i];
+            d += edgeDays(G, at, q, G.provinces[at].nb.indexOf(q) < 0);
+            at = q;
+        }
+        return Math.round(d);
+    }
+
+    // Войску некуда идти: возвращается в ближайшую свою провинцию
+    function sendHome(G, a) {
+        const P = G.provinces;
+        let best = null;
+        ownedBy(G, a.owner).forEach(function (p) {
+            const d = Math.hypot(p.x - P[a.at].x, p.y - P[a.at].y);
+            if (!best || d < best.d) {
+                best = { p: p, d: d };
+            }
+        });
+        if (!best) {
+            removeArmy(G, a);
+            return;
+        }
+        const r = findPath(G, a.owner, a.at, best.p.id);
+        if (r && r.path.length) {
+            a.path = r.path;
+            a.dest = best.p.id;
+            startEdge(G, a);
+        } else {
+            best.p.army += a.units;
+            removeArmy(G, a);
+        }
+    }
+
+    function removeArmy(G, a) {
+        const i = G.armies.indexOf(a);
+        if (i >= 0) {
+            G.armies.splice(i, 1);
+        }
+    }
+
+    function arrive(G, a) {
+        const P = G.provinces;
+        const bySea = a.sea;
+        const q = a.path.shift();
+        a.at = q;
+        a.prog = 0;
+        const p = P[q];
+        if (p.owner === a.owner) {
+            if (!a.path.length) {
+                p.army += a.units;
+                removeArmy(G, a);
+            } else {
+                startEdge(G, a);
+            }
+            return;
+        }
+        if (p.owner >= 0 && allied(G, a.owner, p.owner)) {
+            if (!a.path.length) {
+                sendHome(G, a);
+            } else {
+                startEdge(G, a);
+            }
+            return;
+        }
+        if (p.owner === -1 || atWar(G, a.owner, p.owner)) {
+            const res = fight(G, a, q, bySea);
+            logBattle(G, res);
+            if (!res.won) {
+                removeArmy(G, a);
+                return;
+            }
+            if (!a.path.length || a.units <= 1) {
+                p.army += a.units;
+                removeArmy(G, a);
+            } else {
+                p.army += 1;
+                a.units -= 1;
+                startEdge(G, a);
+            }
+            return;
+        }
+        // Пока шли, война закончилась
+        sendHome(G, a);
+    }
+
+    function fight(G, a, q, bySea) {
+        const p = G.provinces[q];
+        const defOwner = p.owner;
+        const units = a.units;
+        const att = units * (bySea ? 0.7 : 1) * armyBonus(G, a.owner) * (0.85 + Math.random() * 0.3);
+        const def = Math.max(0.3, defenseOf(G, p)) * (0.85 + Math.random() * 0.3);
+        const res = { ok: true, kind: "battle", from: -1, to: q, attacker: a.owner, defender: defOwner, units: units, defenders: p.army };
+        if (att > def) {
+            const lost = Math.min(units - 1, Math.round(units * (def / att) * 0.6));
+            res.won = true;
+            res.attLoss = lost;
+            res.defLoss = p.army;
+            a.units = units - lost;
+            p.army = 0;
+            captureProvince(G, q, a.owner);
+        } else {
+            const defLoss = Math.min(p.army, Math.round(p.army * (att / def) * 0.5));
+            res.won = false;
+            res.attLoss = units;
+            res.defLoss = defLoss;
+            p.army -= defLoss;
+            a.units = 0;
+        }
+        if (defOwner >= 0) {
+            const w = G.wars[key(a.owner, defOwner)];
+            if (w) {
+                w.battles = (w.battles || 0) + 1;
+            }
+        }
+        G.events.push({ type: "battle", pid: q, attacker: a.owner, defender: defOwner, won: res.won, attLoss: res.attLoss, defLoss: res.defLoss });
+        return res;
+    }
+
+    // Куда идут войска страны (чтобы ИИ не слал два отряда в одно место)
+    function incoming(G, owner) {
+        const m = {};
+        G.armies.forEach(function (a) {
+            if (a.owner === owner) {
+                m[a.dest] = (m[a.dest] || 0) + a.units;
+            }
+        });
+        return m;
+    }
+
+    /* =====================================================
+       ВРЕМЯ: ДНИ, МЕСЯЦЫ, ГОДЫ
+       ===================================================== */
+
+    function advanceDay(G) {
+        if (G.ended) {
+            return;
+        }
+        // Войска в пути
+        G.armies.slice().forEach(function (a) {
+            if (G.armies.indexOf(a) < 0) {
+                return;
+            }
+            if (!a.path.length) {
+                sendHome(G, a);
+                return;
+            }
+            a.prog += 1;
+            if (a.prog >= a.edge) {
+                arrive(G, a);
+            }
+        });
+        // Стройки
+        G.provinces.forEach(function (p) {
+            if (p.build) {
+                p.build.left -= 1;
+                if (p.build.left <= 0) {
+                    finishBuild(G, p);
+                }
+            }
+        });
+        G.day++;
+        if (G.day >= 30) {
+            G.day = 0;
+            G.month++;
+            if (G.month >= 12) {
+                G.month = 0;
+                yearTick(G);
+            }
+            monthTick(G);
+        }
+    }
+
+    function monthTick(G) {
+        G.nations.forEach(function (n) {
+            if (!n.alive) {
+                return;
+            }
+            const eco = economy(G, n.id);
+            n.gold = Math.round((n.gold + eco.net / 12) * 100) / 100;
+            n.manpower = Math.min(eco.mpCap, n.manpower + eco.mpGain / 12);
+            // Казна пуста: часть войска разбегается
+            if (n.gold < 0) {
+                ownedBy(G, n.id).forEach(function (p) {
+                    if (p.army > 1 && Math.random() < 0.3) {
+                        p.army--;
+                    }
+                });
+                if (n.id === G.player && G.month % 3 === 0) {
+                    addLog(G, "Казна пуста: часть воинов уходит по домам.", "bad", [n.id]);
+                }
+            }
+        });
+        // ИИ решает раз в два месяца, дипломатия раз в год, но в разные месяцы
+        const order = shuffle(G.nations.filter(function (n) { return n.alive && n.id !== G.player; }).map(function (n) { return n.id; }));
+        order.forEach(function (id) {
+            if (!G.nations[id].alive) {
+                return;
+            }
+            if (id % 12 === G.month) {
+                aiDiplomacy(G, id);
+            }
+            if ((id + G.month) % 2 === 0) {
+                aiEconomy(G, id);
+            }
+            if ((id + G.month) % 4 === 1) {
+                aiMilitary(G, id);
+            }
+        });
+    }
+
+    // Правители стареют, умирают, в республиках выборы
+    function rulersTick(G) {
+        G.nations.forEach(function (n) {
+            if (!n.alive) {
+                return;
+            }
+            if (!n.ruler) {
+                n.ruler = makeRuler(G, n, Math.random);
+                return;
+            }
+            const age = G.year - n.ruler.born;
+            const chance = age < 45 ? 0.006 : (age - 40) * 0.007;
+            const watch = n.id === G.player || (G.player >= 0 && (atWar(G, n.id, G.player) || allied(G, n.id, G.player)));
+            const old = n.ruler;
+            const title = RULER_TITLE[n.gov];
+            if (Math.random() < chance) {
+                n.ruler = makeRuler(G, n, Math.random, n.gov === "republic" ? 35 : 16, n.gov === "republic" ? 60 : 40);
+                if (n.gov !== "republic") {
+                    n.stability = Math.max(0, n.stability - (n.gov === "tribes" ? 8 : 5));
+                }
+                if (watch) {
+                    addLog(G, n.name + ": умер правитель (" + title.toLowerCase() + ") " + old.name + ". Теперь правит " + n.ruler.name + ".", "info", [n.id]);
+                }
+                G.events.push({ type: "ruler", nation: n.id });
+            } else if (n.gov === "republic" && G.year - old.since >= 8) {
+                n.ruler = makeRuler(G, n, Math.random, 35, 60);
+                if (watch) {
+                    addLog(G, n.name + ": выборы. Новый консул: " + n.ruler.name + ".", "info", [n.id]);
+                }
+                G.events.push({ type: "ruler", nation: n.id });
+            }
+        });
+    }
+
+    // Пропустить год целиком (для проверок и быстрой игры без экрана)
+    function simulateYear(G) {
+        for (let i = 0; i < 360 && !G.ended; i++) {
+            advanceDay(G);
+        }
+        G.events.length = 0;
     }
 
     function logBattle(G, res) {
@@ -2022,32 +2657,12 @@
        КОНЕЦ ГОДА
        ===================================================== */
 
-    function endYear(G) {
+    function yearTick(G) {
         const P = G.provinces;
-
-        // ИИ ходит в случайном порядке
-        const order = shuffle(G.nations.filter(function (n) { return n.alive && n.id !== G.player; }).map(function (n) { return n.id; }));
-        order.forEach(function (id) {
-            aiTurn(G, id);
-        });
 
         G.nations.forEach(function (n) {
             if (!n.alive) {
                 return;
-            }
-            const eco = economy(G, n.id);
-            n.gold = Math.round((n.gold + eco.net) * 10) / 10;
-            n.manpower = Math.min(eco.mpCap, n.manpower + eco.mpGain);
-
-            // Казна пуста: часть войска разбегается
-            if (n.gold < 0) {
-                ownedBy(G, n.id).forEach(function (p) {
-                    p.army = Math.max(p.army > 0 ? 1 : 0, Math.floor(p.army * 0.9));
-                });
-                n.stability -= 3;
-                if (n.id === G.player) {
-                    addLog(G, "Казна пуста: часть воинов ушла по домам.", "bad", [n.id]);
-                }
             }
 
             // Порядок в стране
@@ -2058,6 +2673,9 @@
             }
             if (n.focus === "order") {
                 ds += 2;
+            }
+            if (n.ruler && n.ruler.trait === "peacemaker") {
+                ds += 1;
             }
             // Слишком большую державу трудно удержать
             const count = ownedBy(G, n.id).length;
@@ -2129,18 +2747,17 @@
             }
         });
 
-        // Новый год: войска снова готовы
+        // Вольные земли понемногу собирают ополчение
         P.forEach(function (p) {
-            p.ready = p.army;
-            // Вольные земли понемногу собирают ополчение
             if (p.owner === -1 && p.army < 1 + p.dev && Math.random() < 0.3) {
                 p.army++;
-                p.ready = p.army;
             }
+            p.ready = p.army;
         });
 
         G.turn++;
         G.year++;
+        rulersTick(G);
 
         // Просьбы, которые уже не к месту, убираем
         G.pending = G.pending.filter(function (r) {
@@ -2173,12 +2790,15 @@
         const p = own[Math.floor(Math.random() * Math.min(3, own.length))];
         const rid = G.nations.length;
         const rebel = makeNation(G, rid, p.name, "republic", Math.random);
+        rebel.ruler = makeRuler(G, rebel, Math.random, 25, 45);
         rebel.capital = p.id;
         rebel.gold = 20;
         rebel.stability = 55;
         rebel.aggr = 0.5;
         G.nations.push(rebel);
         p.owner = rid;
+        p.build = null;
+        G.mapDirty = true;
         p.army = 3 + p.dev * 2;
         p.ready = p.army;
         G.nations.forEach(function (m) {
@@ -2214,6 +2834,9 @@
             G.ended = { type: "defeat" };
             return;
         }
+        if (G.sandbox) {
+            return;
+        }
         const total = G.provinces.length;
         if (G.player >= 0 && ownedBy(G, G.player).length >= total * 0.6) {
             G.ended = { type: "victory" };
@@ -2227,6 +2850,24 @@
 
     window.Centuries = {
         SIZES: SIZES,
+        RESOURCES: RESOURCES,
+        BUILDS: BUILDS,
+        RULER_TITLE: RULER_TITLE,
+        TRAITS: TRAITS,
+        advanceDay: advanceDay,
+        simulateYear: simulateYear,
+        findPath: findPath,
+        orderMarch: orderMarch,
+        redirectArmy: redirectArmy,
+        daysLeft: daysLeft,
+        pathSeaCost: pathSeaCost,
+        startBuild: startBuild,
+        buildMine: buildMine,
+        mineCost: mineCost,
+        buildDays: buildDays,
+        minesOf: minesOf,
+        armyBonus: armyBonus,
+        canStop: canStop,
         GOVS: GOVS,
         TERRAIN: TERRAIN,
         FOCUS: FOCUS,
@@ -2270,7 +2911,7 @@
         gift: gift,
         warScore: warScore,
         answerRequest: answerRequest,
-        endYear: endYear,
+        endYear: simulateYear,
         addLog: addLog,
         score: score,
         ranking: ranking,
