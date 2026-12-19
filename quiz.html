@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Квиз</title>
+
+    <!-- Общие стили сайта (цвета, кнопки, панели) и стили квиза -->
+    <link rel="stylesheet" href="cards.css">
+    <link rel="stylesheet" href="quiz.css">
+</head>
+
+<body>
+
+<header>
+    <h1>Квиз</h1>
+    <p>20 вопросов на эрудицию и задачи. Создайте игрока и проверьте себя</p>
+</header>
+
+<main>
+
+    <!-- 1. ИГРОКИ И ТАБЛИЦА ЛИДЕРОВ -->
+
+    <section class="screen active" id="playersScreen">
+        <div class="glass">
+
+            <div class="top-buttons">
+                <a class="link-button secondary-button" href="index.html">
+                    На главную
+                </a>
+            </div>
+
+            <h2 class="page-title">Игроки</h2>
+
+            <p class="page-description">
+                Придумайте имя игрока и нажмите «Создать».
+                Потом выберите игрока и нажмите «Играть».
+                Профиль любого игрока можно открыть и посмотреть его результаты.
+            </p>
+
+            <div class="form-row">
+                <input type="text" id="newPlayerName" maxlength="30" placeholder="Имя игрока">
+                <button class="primary-button" id="createPlayerButton">
+                    Создать
+                </button>
+            </div>
+
+            <h3 class="section-title">Таблица лидеров</h3>
+            <div id="leaderboardContainer"></div>
+
+            <h3 class="section-title">Все игроки</h3>
+            <div id="playersContainer"></div>
+
+        </div>
+    </section>
+
+
+    <!-- 2. ИГРА -->
+
+    <section class="screen" id="gameScreen">
+        <div class="glass">
+
+            <div class="top-buttons">
+                <button class="secondary-button" id="leaveGameButton">
+                    Выйти из игры
+                </button>
+            </div>
+
+            <div class="quiz-top">
+                <span id="gamePlayer"></span>
+                <span id="gameCounter"></span>
+                <span id="gameScore"></span>
+            </div>
+
+            <div class="progress">
+                <div class="progress-line" id="progressLine"></div>
+            </div>
+
+            <h2 class="quiz-question" id="questionText"></h2>
+
+            <div class="quiz-answers" id="answersContainer"></div>
+
+            <button class="primary-button" id="nextButton" hidden>
+                Следующий вопрос
+            </button>
+
+        </div>
+    </section>
+
+
+    <!-- 3. РЕЗУЛЬТАТ ИГРЫ -->
+
+    <section class="screen" id="resultScreen">
+        <div class="glass">
+
+            <h2 class="page-title center">Игра окончена</h2>
+
+            <div class="result-number" id="resultNumber"></div>
+
+            <p class="page-description center" id="resultText"></p>
+
+            <div class="top-buttons" style="justify-content: center;">
+                <button class="primary-button" id="playAgainButton">
+                    Сыграть ещё раз
+                </button>
+
+                <button class="secondary-button" id="resultProfileButton">
+                    Открыть профиль
+                </button>
+
+                <button class="secondary-button" id="resultPlayersButton">
+                    К игрокам
+                </button>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- 4. ПРОФИЛЬ ИГРОКА -->
+
+    <section class="screen" id="profileScreen">
+        <div class="glass">
+
+            <div class="top-buttons">
+                <button class="secondary-button" id="profileBackButton">
+                    К игрокам
+                </button>
+
+                <button class="primary-button" id="profilePlayButton">
+                    Играть
+                </button>
+            </div>
+
+            <h2 class="page-title" id="profileName"></h2>
+
+            <div class="stats-row" id="profileStats"></div>
+
+            <h3>Попытки</h3>
+            <div id="attemptsContainer"></div>
+
+            <div class="top-buttons" style="margin-top: 30px;">
+                <button class="danger-button small-button" id="deletePlayerButton">
+                    Удалить игрока
+                </button>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    © 2026 Мой учебный сайт
+</footer>
+
+<!-- Порядок важен: сначала вопросы, потом игра, которая их использует -->
+<script src="quiz-questions.js"></script>
+<script src="quiz.js"></script>
+
+</body>
+</html>
