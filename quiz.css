@@ -150,7 +150,7 @@
 
 .stats-row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 12px;
     margin: 18px 0;
 }
@@ -215,6 +215,74 @@
 
 .center {
     text-align: center;
+}
+
+/* ---------- Свой профиль на экране игроков ---------- */
+
+.my-profile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.10);
+}
+
+/* Атрибут hidden должен прятать блок, даже если у него display: flex */
+.my-profile[hidden] {
+    display: none;
+}
+
+.my-profile-label {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.my-profile-name {
+    margin-top: 4px;
+    font-size: 24px;
+    font-weight: bold;
+    word-break: break-word;
+}
+
+/* Метка «Это вы» на карточке своего игрока */
+.me-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--button-text);
+    background: var(--button);
+    vertical-align: middle;
+}
+
+/* ---------- Вкладки категорий ---------- */
+
+.category-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.category-tabs button.active-tab {
+    background: var(--button);
+    color: var(--button-text);
+}
+
+/* Название категории в списке попыток */
+.category-label {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.14);
 }
 
 @media (max-width: 700px) {

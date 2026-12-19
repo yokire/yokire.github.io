@@ -1,20 +1,23 @@
 /*
-    КВИЗ С ИГРОКАМИ
+    КВИЗ С ИГРОКАМИ И КАТЕГОРИЯМИ
 
     Файл разделён на три части:
-    1. quizStorage — где хранятся игроки и их результаты.
+    1. quizStorage — где хранятся игроки, их результаты
+       и какой профиль принадлежит этому браузеру.
     2. Игра — показ вопросов, проверка ответов, подсчёт очков.
-    3. Экраны — список игроков, таблица лидеров, профиль.
+    3. Экраны — игроки, выбор категории, таблица лидеров, профиль.
 
     Игрок выглядит так:
       { id, name, createdAt, results: [ ...попытки ] }
     Попытка выглядит так:
-      { date, correct, wrong, total, mistakes: [ { question, chosen, right } ] }
+      { date, category, correct, wrong, total, mistakes: [ { question, chosen, right } ] }
+
+    Вопросы и категории лежат в файле quiz-questions.js (массив QUIZ_CATEGORIES).
 */
 
 
 // ======================================================
-// 1. ХРАНИЛИЩЕ ИГРОКОВ
+// 1. ХРАНИЛИЩЕ
 // ======================================================
 
 /*
@@ -22,9 +25,13 @@
     Это значит: на другом телефоне или компьютере их не видно.
 
     Чтобы потом все видели всех игроков, нужна общая база данных
-    в интернете. Тогда нужно будет переписать только этот блок
-    quizStorage: остальной код вызывает лишь эти четыре функции
-    и не знает, где на самом деле лежат данные.
+    в интернете. Тогда нужно будет переписать функции getPlayers,
+    addPlayer, saveResult и deletePlayer: остальной код вызывает
+    только их и не знает, где на самом деле лежат данные.
+
+    Функции «мой профиль» (getMyPlayerId и другие) останутся
+    в браузере и с общей базой: они просто помнят, какой игрок
+    создан именно здесь.
 
     Слово async и await: функции «асинхронные», то есть ответ
     может прийти не сразу (как от базы в интернете). С localStorage
@@ -34,6 +41,7 @@
 const quizStorage = {
 
     KEY: "myQuizPlayers",
+    MY_ID_KEY: "myQuizProfileId",
 
     // Прочитать всех игроков
     async getPlayers() {
@@ -88,6 +96,25 @@ const quizStorage = {
         await this._write(players.filter(function(item) {
             return item.id !== playerId;
         }));
+    },
+
+    /*
+        «Мой профиль». Здесь просто запоминается id игрока,
+        созданного в этом браузере. Никакие данные об устройстве
+        не собираются.
+        Если очистить данные браузера или открыть сайт в другом
+        браузере, эта отметка пропадёт и можно будет создать новый профиль.
+    */
+    getMyPlayerId() {
+        return localStorage.getItem(this.MY_ID_KEY);
+    },
+
+    setMyPlayerId(playerId) {
+        localStorage.setItem(this.MY_ID_KEY, playerId);
+    },
+
+    clearMyPlayerId() {
+        localStorage.removeItem(this.MY_ID_KEY);
     }
 };
 
@@ -97,6 +124,14 @@ const quizStorage = {
 // ======================================================
 
 const LETTERS = ["A", "B", "C", "D"];
+
+// Найти категорию по id. Старые попытки были без категории:
+// тогда считаем, что это «Эрудиция» (первая категория).
+function getCategory(categoryId) {
+    return QUIZ_CATEGORIES.find(function(category) {
+        return category.id === categoryId;
+    }) || QUIZ_CATEGORIES[0];
+}
 
 // Показать один экран и спрятать остальные
 function showScreen(screenId) {
@@ -150,11 +185,24 @@ function formatDate(timestamp) {
     });
 }
 
-// Лучший результат игрока (0, если он ещё не играл)
-function bestScore(player) {
-    return player.results.reduce(function(best, result) {
-        return Math.max(best, result.correct);
-    }, 0);
+// Попытки игрока в одной категории
+function resultsIn(player, categoryId) {
+    return player.results.filter(function(result) {
+        return getCategory(result.category).id === categoryId;
+    });
+}
+
+// Лучший результат игрока в категории (null, если он там не играл)
+function bestScore(player, categoryId) {
+    const results = resultsIn(player, categoryId);
+
+    if (results.length === 0) {
+        return null;
+    }
+
+    return Math.max.apply(null, results.map(function(result) {
+        return result.correct;
+    }));
 }
 
 
@@ -162,16 +210,51 @@ function bestScore(player) {
 // 2. ИГРА
 // ======================================================
 
-let currentPlayer = null;   // кто сейчас играет или чей профиль открыт
-let gameQuestions = [];     // вопросы этой игры с перемешанными вариантами
-let questionIndex = 0;      // номер текущего вопроса
-let correctCount = 0;       // сколько правильных ответов
-let mistakes = [];          // ошибки этой игры
-let answered = false;       // ответили ли уже на текущий вопрос
+let currentPlayer = null;     // игрок, чей профиль открыт или кто играет
+let currentCategory = null;   // выбранная категория
+let gameQuestions = [];       // вопросы этой игры с перемешанными вариантами
+let questionIndex = 0;        // номер текущего вопроса
+let correctCount = 0;         // сколько правильных ответов
+let mistakes = [];            // ошибки этой игры
+let answered = false;         // ответили ли уже на текущий вопрос
 
 
-function startGame(player) {
-    currentPlayer = player;
+// Найти свой профиль (игрока, созданного в этом браузере)
+async function getMyPlayer() {
+    const myId = quizStorage.getMyPlayerId();
+
+    if (!myId) {
+        return null;
+    }
+
+    const players = await quizStorage.getPlayers();
+
+    const me = players.find(function(player) {
+        return player.id === myId;
+    });
+
+    // Игрока удалили, а отметка осталась: убираем её
+    if (!me) {
+        quizStorage.clearMyPlayerId();
+        return null;
+    }
+
+    return me;
+}
+
+
+async function startGame(category) {
+    const me = await getMyPlayer();
+
+    // Играть можно только своим профилем
+    if (!me) {
+        alert("Сначала создайте свой профиль.");
+        openPlayers();
+        return;
+    }
+
+    currentPlayer = me;
+    currentCategory = category;
     questionIndex = 0;
     correctCount = 0;
     mistakes = [];
@@ -181,7 +264,7 @@ function startGame(player) {
         Чтобы не потерять правильный ответ, запоминаем его текст,
         а после перемешивания снова находим его номер.
     */
-    gameQuestions = QUIZ_QUESTIONS.map(function(item) {
+    gameQuestions = category.questions.map(function(item) {
         const rightText = item.answers[item.correct];
         const answers = shuffle(item.answers);
 
@@ -192,7 +275,8 @@ function startGame(player) {
         };
     });
 
-    document.getElementById("gamePlayer").textContent = "Игрок: " + player.name;
+    document.getElementById("gamePlayer").textContent =
+        me.name + " · " + category.title;
 
     showScreen("gameScreen");
     showQuestion();
@@ -294,6 +378,7 @@ async function finishGame() {
 
     const result = {
         date: Date.now(),
+        category: currentCategory.id,
         correct: correctCount,
         wrong: total - correctCount,
         total: total,
@@ -320,7 +405,7 @@ async function finishGame() {
     }
 
     document.getElementById("resultText").textContent =
-        currentPlayer.name + ": " + percent + "% правильных ответов. " + message;
+        currentCategory.title + ". " + percent + "% правильных ответов. " + message;
 
     showScreen("resultScreen");
 }
@@ -334,8 +419,12 @@ function leaveGame() {
 
 
 // ======================================================
-// 3. ЭКРАНЫ: ИГРОКИ, ЛИДЕРЫ, ПРОФИЛЬ
+// 3. ЭКРАНЫ
 // ======================================================
+
+// Категория, которая сейчас выбрана в таблице лидеров
+let leaderboardCategoryId = QUIZ_CATEGORIES[0].id;
+
 
 async function openPlayers() {
     await renderPlayers();
@@ -345,6 +434,15 @@ async function openPlayers() {
 
 async function renderPlayers() {
     const players = await quizStorage.getPlayers();
+    const me = await getMyPlayer();
+
+    // Свой профиль есть: прячем создание, показываем «Ваш профиль»
+    document.getElementById("createBox").hidden = me !== null;
+    document.getElementById("myProfileBox").hidden = me === null;
+
+    if (me) {
+        document.getElementById("myProfileName").textContent = me.name;
+    }
 
     renderLeaderboard(players);
 
@@ -364,30 +462,36 @@ async function renderPlayers() {
 
     players.forEach(function(player) {
         const card = createElement("div", "player-card");
+        const title = createElement("h3", "", player.name);
 
-        card.appendChild(createElement("h3", "", player.name));
+        if (me && player.id === me.id) {
+            title.appendChild(createElement("span", "me-badge", "это вы"));
+        }
+
+        card.appendChild(title);
         card.appendChild(createElement("p", "", "Игр сыграно: " + player.results.length));
-        card.appendChild(createElement(
-            "p",
-            "",
-            player.results.length > 0
-                ? "Лучший результат: " + bestScore(player) + " из " + QUIZ_QUESTIONS.length
-                : "Ещё не играл"
-        ));
 
         const buttons = createElement("div", "deck-buttons");
-
-        const playButton = createElement("button", "primary-button small-button", "Играть");
-        playButton.onclick = function() {
-            startGame(player);
-        };
 
         const profileButton = createElement("button", "secondary-button small-button", "Профиль");
         profileButton.onclick = function() {
             openProfile(player.id);
         };
+        buttons.appendChild(profileButton);
 
-        buttons.append(playButton, profileButton);
+        /*
+            Если в этом браузере ещё нет своего профиля, но игроки уже есть
+            (например, созданы до этого обновления), можно отметить,
+            какой из них ваш.
+        */
+        if (!me) {
+            const claimButton = createElement("button", "primary-button small-button", "Это мой профиль");
+            claimButton.onclick = function() {
+                claimPlayer(player);
+            };
+            buttons.appendChild(claimButton);
+        }
+
         card.appendChild(buttons);
         grid.appendChild(card);
     });
@@ -397,27 +501,51 @@ async function renderPlayers() {
 
 
 /*
-    Таблица лидеров: только игроки, у которых есть хотя бы одна игра.
+    Таблица лидеров по выбранной категории.
     Сортируем по лучшему результату. Если он одинаковый,
-    выше тот, кто сыграл меньше игр (добился результата быстрее).
+    выше тот, кто сыграл меньше игр в этой категории.
 */
 function renderLeaderboard(players) {
+    // Кнопки-вкладки с категориями
+    const tabs = document.getElementById("leaderboardTabs");
+    tabs.innerHTML = "";
+
+    QUIZ_CATEGORIES.forEach(function(category) {
+        const isActive = category.id === leaderboardCategoryId;
+        const tab = createElement(
+            "button",
+            "secondary-button small-button" + (isActive ? " active-tab" : ""),
+            category.title
+        );
+
+        tab.onclick = function() {
+            leaderboardCategoryId = category.id;
+            renderLeaderboard(players);
+        };
+
+        tabs.appendChild(tab);
+    });
+
     const container = document.getElementById("leaderboardContainer");
     container.innerHTML = "";
 
+    const categoryId = leaderboardCategoryId;
+    const total = getCategory(categoryId).questions.length;
+
     const played = players
         .filter(function(player) {
-            return player.results.length > 0;
+            return bestScore(player, categoryId) !== null;
         })
         .sort(function(a, b) {
-            return bestScore(b) - bestScore(a) || a.results.length - b.results.length;
+            return bestScore(b, categoryId) - bestScore(a, categoryId) ||
+                resultsIn(a, categoryId).length - resultsIn(b, categoryId).length;
         });
 
     if (played.length === 0) {
         container.appendChild(createElement(
             "div",
             "empty-message",
-            "Здесь появятся игроки, когда кто-нибудь сыграет."
+            "В этой категории пока никто не играл."
         ));
         return;
     }
@@ -436,8 +564,8 @@ function renderLeaderboard(players) {
 
         row.appendChild(createElement("td", "place", String(index + 1)));
         row.appendChild(createElement("td", "", player.name));
-        row.appendChild(createElement("td", "", bestScore(player) + " / " + QUIZ_QUESTIONS.length));
-        row.appendChild(createElement("td", "", String(player.results.length)));
+        row.appendChild(createElement("td", "", bestScore(player, categoryId) + " / " + total));
+        row.appendChild(createElement("td", "", String(resultsIn(player, categoryId).length)));
 
         table.appendChild(row);
     });
@@ -447,6 +575,12 @@ function renderLeaderboard(players) {
 
 
 async function createPlayer() {
+    // Второй профиль в этом браузере создать нельзя
+    if (await getMyPlayer()) {
+        alert("В этом браузере уже есть ваш профиль.");
+        return;
+    }
+
     const input = document.getElementById("newPlayerName");
     const name = input.value.trim();
 
@@ -467,10 +601,69 @@ async function createPlayer() {
         return;
     }
 
-    await quizStorage.addPlayer(name);
+    const player = await quizStorage.addPlayer(name);
+
+    // Запоминаем: этот игрок — профиль этого браузера
+    quizStorage.setMyPlayerId(player.id);
 
     input.value = "";
     await renderPlayers();
+}
+
+
+async function claimPlayer(player) {
+    if (!confirm("Сделать «" + player.name + "» своим профилем в этом браузере? Поменять потом будет нельзя.")) {
+        return;
+    }
+
+    quizStorage.setMyPlayerId(player.id);
+    await renderPlayers();
+}
+
+
+// Экран выбора категории
+async function openCategories() {
+    const me = await getMyPlayer();
+
+    if (!me) {
+        alert("Сначала создайте свой профиль.");
+        openPlayers();
+        return;
+    }
+
+    document.getElementById("categoryPlayer").textContent = "Игрок: " + me.name;
+
+    const container = document.getElementById("categoriesContainer");
+    container.innerHTML = "";
+
+    QUIZ_CATEGORIES.forEach(function(category) {
+        const card = createElement("div", "player-card");
+        const best = bestScore(me, category.id);
+
+        card.appendChild(createElement("h3", "", category.title));
+        card.appendChild(createElement("p", "", category.description));
+        card.appendChild(createElement("p", "", "Вопросов: " + category.questions.length));
+        card.appendChild(createElement(
+            "p",
+            "",
+            best === null
+                ? "Вы ещё не играли"
+                : "Ваш лучший результат: " + best + " / " + category.questions.length
+        ));
+
+        const buttons = createElement("div", "deck-buttons");
+        const playButton = createElement("button", "primary-button small-button", "Играть");
+
+        playButton.onclick = function() {
+            startGame(category);
+        };
+
+        buttons.appendChild(playButton);
+        card.appendChild(buttons);
+        container.appendChild(card);
+    });
+
+    showScreen("categoryScreen");
 }
 
 
@@ -488,9 +681,16 @@ async function openProfile(playerId) {
 
     currentPlayer = player;
 
-    document.getElementById("profileName").textContent = player.name;
+    const isMine = quizStorage.getMyPlayerId() === player.id;
 
-    // Три цифры сверху: игр, лучший результат, всего ошибок
+    document.getElementById("profileName").textContent =
+        player.name + (isMine ? " (это вы)" : "");
+
+    // Играть и удалять можно только свой профиль
+    document.getElementById("profilePlayButton").hidden = !isMine;
+    document.getElementById("deleteBox").hidden = !isMine;
+
+    // Цифры сверху: игр, лучший результат в каждой категории, ошибок всего
     const totalWrong = player.results.reduce(function(sum, result) {
         return sum + result.wrong;
     }, 0);
@@ -498,11 +698,19 @@ async function openProfile(playerId) {
     const stats = document.getElementById("profileStats");
     stats.innerHTML = "";
 
-    [
-        [player.results.length, "игр сыграно"],
-        [bestScore(player) + " / " + QUIZ_QUESTIONS.length, "лучший результат"],
-        [totalWrong, "ошибок всего"]
-    ].forEach(function(pair) {
+    const pairs = [[player.results.length, "игр сыграно"]];
+
+    QUIZ_CATEGORIES.forEach(function(category) {
+        const best = bestScore(player, category.id);
+        pairs.push([
+            best === null ? "—" : best + " / " + category.questions.length,
+            category.title
+        ]);
+    });
+
+    pairs.push([totalWrong, "ошибок всего"]);
+
+    pairs.forEach(function(pair) {
         const stat = createElement("div", "stat");
         stat.appendChild(createElement("div", "value", String(pair[0])));
         stat.appendChild(createElement("div", "label", pair[1]));
@@ -529,6 +737,7 @@ function renderAttempts(player) {
         const details = createElement("details", "attempt");
         const summary = createElement("summary");
 
+        summary.appendChild(createElement("span", "category-label", getCategory(result.category).title));
         summary.appendChild(document.createTextNode(formatDate(result.date) + " · "));
         summary.appendChild(createElement("span", "good", "правильно " + result.correct));
         summary.appendChild(document.createTextNode(" · "));
@@ -558,12 +767,18 @@ function renderAttempts(player) {
 }
 
 
-async function deleteCurrentPlayer() {
-    if (!confirm("Удалить игрока «" + currentPlayer.name + "» и все его результаты?")) {
+async function deleteMyPlayer() {
+    // На всякий случай ещё раз проверяем, что профиль свой
+    if (quizStorage.getMyPlayerId() !== currentPlayer.id) {
+        return;
+    }
+
+    if (!confirm("Удалить ваш профиль «" + currentPlayer.name + "» и все его результаты?")) {
         return;
     }
 
     await quizStorage.deletePlayer(currentPlayer.id);
+    quizStorage.clearMyPlayerId();
     openPlayers();
 }
 
@@ -580,12 +795,22 @@ document.getElementById("newPlayerName").addEventListener("keydown", function(ev
     }
 });
 
+document.getElementById("myPlayButton").onclick = openCategories;
+
+document.getElementById("myProfileButton").onclick = function() {
+    openProfile(quizStorage.getMyPlayerId());
+};
+
+document.getElementById("categoryBackButton").onclick = openPlayers;
+
 document.getElementById("nextButton").onclick = nextQuestion;
 document.getElementById("leaveGameButton").onclick = leaveGame;
 
 document.getElementById("playAgainButton").onclick = function() {
-    startGame(currentPlayer);
+    startGame(currentCategory);
 };
+
+document.getElementById("otherCategoryButton").onclick = openCategories;
 
 document.getElementById("resultProfileButton").onclick = function() {
     openProfile(currentPlayer.id);
@@ -593,12 +818,8 @@ document.getElementById("resultProfileButton").onclick = function() {
 
 document.getElementById("resultPlayersButton").onclick = openPlayers;
 document.getElementById("profileBackButton").onclick = openPlayers;
-
-document.getElementById("profilePlayButton").onclick = function() {
-    startGame(currentPlayer);
-};
-
-document.getElementById("deletePlayerButton").onclick = deleteCurrentPlayer;
+document.getElementById("profilePlayButton").onclick = openCategories;
+document.getElementById("deletePlayerButton").onclick = deleteMyPlayer;
 
 
 // Первый показ страницы
