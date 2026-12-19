@@ -890,6 +890,9 @@ async function openProfile(playerId) {
     // Играть можно только своим профилем
     document.getElementById("profilePlayButton").hidden = !isMine;
 
+    // Если в этом браузере своего профиля нет, этот профиль можно взять себе
+    document.getElementById("claimProfileButton").hidden = quizStorage.getMyPlayerId() !== null;
+
     // Цифры сверху: игр, лучший результат в каждой категории, ошибок всего
     const totalWrong = player.results.reduce(function(sum, result) {
         return sum + result.wrong;
@@ -1010,6 +1013,26 @@ document.getElementById("resultProfileButton").onclick = function() {
 document.getElementById("resultPlayersButton").onclick = openPlayers;
 document.getElementById("profileBackButton").onclick = openPlayers;
 document.getElementById("profilePlayButton").onclick = openCategories;
+
+/*
+    «Это мой профиль»: вернуть свой профиль в этом браузере.
+    Нужно, если сайт вас не узнал: другой браузер, другое устройство,
+    другой адрес сайта или очищенные данные браузера.
+    Проверить, что профиль правда ваш, сайт пока не может:
+    это станет возможно только со входом через Google.
+*/
+document.getElementById("claimProfileButton").onclick = async function() {
+    if (quizStorage.getMyPlayerId()) {
+        return;
+    }
+
+    if (!confirm("Сделать «" + currentPlayer.name + "» своим профилем в этом браузере?")) {
+        return;
+    }
+
+    quizStorage.setMyPlayerId(currentPlayer.id);
+    await openProfile(currentPlayer.id);
+};
 
 
 // Первый показ страницы
