@@ -418,6 +418,26 @@
             font-weight: bold;
         }
 
+        /* Маленькая отметка «Сделано с помощью Claude» под заголовком */
+        .made-with {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 14px 0 0;
+            padding: 5px 12px;
+            font-size: 13px;
+            color: #f3b38a;
+            border: 1px solid rgba(217, 119, 87, 0.45);
+            border-radius: 20px;
+            background: rgba(217, 119, 87, 0.12);
+        }
+
+        .made-with-star {
+            width: 14px;
+            height: 14px;
+            fill: #d97757;
+        }
+
         footer {
             padding: 25px;
             text-align: center;
@@ -453,8 +473,15 @@
 <body>
 
 <header>
-    <h1>Мой учебный сайт</h1>
+    <h1>Мой экспериментальный сайт</h1>
     <p>Создание и прохождение собственных тестов</p>
+    <!-- Маленькая отметка «Сделано с помощью Claude». Звёздочка нарисована здесь же, в SVG -->
+    <p class="made-with">
+        <svg class="made-with-star" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
+        </svg>
+        Сделано с помощью Claude
+    </p>
 </header>
 
 <main>
@@ -773,7 +800,7 @@
 </main>
 
 <footer>
-    © 2026 Мой учебный сайт
+    © 2026 Мой экспериментальный сайт
 </footer>
 
 <script>
