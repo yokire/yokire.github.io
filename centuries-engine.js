@@ -1296,7 +1296,8 @@
             log: G.log.slice(-80),
             pending: G.pending,
             ended: G.ended,
-            century: G.century
+            century: G.century,
+            known: G.known || null
         });
     }
 
@@ -1333,6 +1334,7 @@
             pending: s.pending || [],
             ended: s.ended || null,
             century: Boolean(s.century),
+            known: Array.isArray(s.known) && s.known.length === geo.provinces.length ? s.known : null,
             events: []
         };
         if (s.provinces.length !== G.provinces.length) {
