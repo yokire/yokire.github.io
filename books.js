@@ -13,6 +13,10 @@
        как в настоящей книге. На широком экране разворот
        из двух страниц, на телефоне одна страница.
        Сайт запоминает, на какой странице вы остановились.
+    5. В читалке: размер и шрифт текста, интервал, поля,
+       цвет страницы (белый, тёплый, тёмный), закладки,
+       оглавление, ползунок страниц и режим «во весь экран».
+       Настройки хранятся в localStorage (ключ readerSettings).
 
     Чужие библиотеки (грузятся с cdn.jsdelivr.net только когда нужны):
     - StPageFlip (page-flip) 2.0.7, лицензия MIT, листание страниц
@@ -21,6 +25,8 @@
       https://github.com/mozilla/pdf.js
     - JSZip 3.10.1, лицензия MIT (или GPLv3 на выбор), открывает ePub
       (ePub внутри обычный zip-архив) https://github.com/Stuk/jszip
+    Шрифты для чтения: PT Serif и Literata из Google Fonts (лицензия OFL),
+    подключаются, когда открывается читалка.
 */
 
 (function () {
@@ -44,11 +50,29 @@
         reader: document.getElementById("reader"),
         readerTitle: document.getElementById("readerTitle"),
         readerCount: document.getElementById("readerCount"),
+        chapter: document.getElementById("readerChapter"),
+        slider: document.getElementById("readerSlider"),
         stage: document.getElementById("readerStage"),
         status: document.getElementById("readerStatus"),
         close: document.getElementById("readerClose"),
         prev: document.getElementById("readerPrev"),
-        next: document.getElementById("readerNext")
+        next: document.getElementById("readerNext"),
+        tocButton: document.getElementById("tocButton"),
+        bookmarkButton: document.getElementById("bookmarkButton"),
+        settingsButton: document.getElementById("settingsButton"),
+        fullscreenButton: document.getElementById("fullscreenButton"),
+        settingsPanel: document.getElementById("settingsPanel"),
+        tocPanel: document.getElementById("tocPanel"),
+        tocList: document.getElementById("tocList"),
+        marksList: document.getElementById("marksList"),
+        tabToc: document.getElementById("tabToc"),
+        tabMarks: document.getElementById("tabMarks"),
+        fontSmaller: document.getElementById("fontSmaller"),
+        fontBigger: document.getElementById("fontBigger"),
+        fontSizeValue: document.getElementById("fontSizeValue"),
+        settingsReset: document.getElementById("settingsReset"),
+        pdfNote: document.getElementById("pdfNote"),
+        toast: document.getElementById("readerToast")
     };
 
     if (!els.shelf) {
@@ -649,13 +673,35 @@
 
         const titleEl = byLocalName(opf, "title")[0];
         const authorEl = byLocalName(opf, "creator")[0];
+        const langEl = byLocalName(opf, "language")[0];
+
+        // Оглавление: в ePub 3 это файл nav, в ePub 2 это toc.ncx
+        let navPath = "";
+        let ncxPath = "";
+        Object.keys(manifest).forEach(function (id) {
+            const it = manifest[id];
+            if (!navPath && /(^|\s)nav(\s|$)/.test(it.props)) {
+                navPath = it.href;
+            }
+            if (!ncxPath && it.type === "application/x-dtbncx+xml") {
+                ncxPath = it.href;
+            }
+        });
+        const spineEl = byLocalName(opf, "spine")[0];
+        const tocId = spineEl && spineEl.getAttribute("toc");
+        if (tocId && manifest[tocId]) {
+            ncxPath = manifest[tocId].href;
+        }
 
         return {
             zip: zip,
             title: cleanText(titleEl && titleEl.textContent),
             author: cleanText(authorEl && authorEl.textContent),
             coverPath: coverPath && zip.file(coverPath) ? coverPath : "",
-            spine: spine
+            spine: spine,
+            lang: cleanText(langEl && langEl.textContent).slice(0, 20),
+            navPath: navPath && zip.file(navPath) ? navPath : "",
+            ncxPath: ncxPath && zip.file(ncxPath) ? ncxPath : ""
         };
     }
 
@@ -677,20 +723,169 @@
         });
     }
 
+
+    /* =====================================================
+       НАСТРОЙКИ ЧИТАЛКИ (сохраняются в этом браузере)
+       ===================================================== */
+
+    const PAPERS = ["white", "sepia", "dark"];
+    const FONTS = {
+        pt: '"PT Serif", Georgia, "Times New Roman", serif',
+        literata: 'Literata, Georgia, "Times New Roman", serif',
+        georgia: 'Georgia, "Times New Roman", serif',
+        sans: 'Inter, "Segoe UI", Roboto, Arial, sans-serif'
+    };
+    // Эти шрифты надо скачать, прежде чем раскладывать текст по страницам
+    const WEB_FONTS = { pt: '"PT Serif"', literata: "Literata" };
+    const FONTS_CSS = "https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,700;1,400;1,700&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap";
+    const LINES = { tight: 1.4, normal: 1.6, loose: 1.85 };
+    const MARGINS = { narrow: 16, medium: 30, wide: 48 };
+    const SIZE_MIN = 13;
+    const SIZE_MAX = 30;
+
+    function defaultSettings() {
+        const phone = window.innerWidth < 700;
+        const dark = document.documentElement.getAttribute("data-theme") !== "light";
+        return {
+            size: phone ? 17 : 19,
+            font: "pt",
+            line: "normal",
+            margin: "medium",
+            paper: dark ? "dark" : "sepia"
+        };
+    }
+
+    function loadSettings() {
+        const d = defaultSettings();
+        try {
+            const saved = JSON.parse(localStorage.getItem("readerSettings") || "null");
+            if (saved && typeof saved === "object") {
+                if (saved.size >= SIZE_MIN && saved.size <= SIZE_MAX) {
+                    d.size = Math.round(saved.size);
+                }
+                if (FONTS[saved.font]) {
+                    d.font = saved.font;
+                }
+                if (LINES[saved.line]) {
+                    d.line = saved.line;
+                }
+                if (MARGINS[saved.margin]) {
+                    d.margin = saved.margin;
+                }
+                if (PAPERS.indexOf(saved.paper) >= 0) {
+                    d.paper = saved.paper;
+                }
+            }
+        } catch (e) {}
+        return d;
+    }
+
+    let settings = loadSettings();
+
+    function saveSettings() {
+        try {
+            localStorage.setItem("readerSettings", JSON.stringify(settings));
+        } catch (e) {}
+    }
+
+    // Настройки становятся CSS-переменными у окна читалки
+    function applySettings() {
+        const r = els.reader;
+        const narrow = window.innerWidth < 600;
+        r.setAttribute("data-paper", settings.paper);
+        r.style.setProperty("--r-font", FONTS[settings.font]);
+        r.style.setProperty("--r-size", settings.size + "px");
+        r.style.setProperty("--r-line", String(LINES[settings.line]));
+        r.style.setProperty("--r-pad", Math.round(MARGINS[settings.margin] * (narrow ? 0.65 : 1)) + "px");
+        syncSettingsPanel();
+    }
+
+    function syncSettingsPanel() {
+        els.fontSizeValue.textContent = String(settings.size);
+        els.fontSmaller.disabled = settings.size <= SIZE_MIN;
+        els.fontBigger.disabled = settings.size >= SIZE_MAX;
+        Array.prototype.forEach.call(els.settingsPanel.querySelectorAll("[data-set]"), function (b) {
+            const on = settings[b.getAttribute("data-set")] === b.getAttribute("data-value");
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        const isPdf = state.kind === "pdf";
+        els.pdfNote.hidden = !isPdf;
+        els.settingsPanel.querySelector(".r-text-settings").hidden = isPdf;
+    }
+
+    let fontLinkPromise = null;
+
+    // Скачивает выбранный шрифт (не дольше 3 секунд, иначе читаем запасным)
+    function ensureFonts() {
+        const family = WEB_FONTS[settings.font];
+        if (!family) {
+            return Promise.resolve();
+        }
+        if (!fontLinkPromise) {
+            fontLinkPromise = new Promise(function (resolve) {
+                const link = document.createElement("link");
+                link.rel = "stylesheet";
+                link.href = FONTS_CSS;
+                link.onload = resolve;
+                link.onerror = resolve;
+                document.head.appendChild(link);
+            });
+        }
+        const loading = fontLinkPromise.then(function () {
+            if (!document.fonts || !document.fonts.load) {
+                return null;
+            }
+            const size = settings.size + "px ";
+            return Promise.all([
+                size + family,
+                "italic " + size + family,
+                "bold " + size + family
+            ].map(function (f) {
+                return document.fonts.load(f).catch(function () {});
+            }));
+        });
+        const timeout = new Promise(function (resolve) {
+            setTimeout(resolve, 3000);
+        });
+        return Promise.race([loading, timeout]);
+    }
+
+    function fontReady() {
+        const family = WEB_FONTS[settings.font];
+        if (!family || !document.fonts || !document.fonts.check) {
+            return true;
+        }
+        try {
+            return document.fonts.check(settings.size + "px " + family);
+        } catch (e) {
+            return true;
+        }
+    }
+
     /* =====================================================
        ЧИТАЛКА
        ===================================================== */
 
     const state = {
         book: null,
+        kind: "",
         flip: null,
+        pdfPromise: null,
         pdf: null,
+        epubPromise: null,
         pdfPages: [],
-        pageSize: null,
+        pages: [],
+        anchors: [],
+        toc: [],
+        contentLast: 0,
+        layout: null,
         stageSize: null,
         urls: [],
         token: 0,
-        renderTimer: 0
+        renderTimer: 0,
+        fontPending: false,
+        history: false
     };
 
     function setStatus(text, isError) {
@@ -699,27 +894,74 @@
         els.status.hidden = !text;
     }
 
+    let toastTimer = 0;
+
+    function toast(text) {
+        els.toast.textContent = text;
+        els.toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            els.toast.hidden = true;
+        }, 1800);
+    }
+
+    function isTouch() {
+        return window.matchMedia && window.matchMedia("(hover: none)").matches;
+    }
+
     function openReader(id) {
         const token = ++state.token;
+
+        state.book = null;
+        state.kind = "";
+        state.toc = [];
+        state.pdfPromise = null;
+        state.epubPromise = null;
 
         els.reader.hidden = false;
         document.body.classList.add("reader-open");
         els.readerTitle.textContent = "";
         els.readerCount.textContent = "";
+        els.chapter.textContent = "";
+        els.fullscreenButton.hidden = !(document.fullscreenEnabled && els.reader.requestFullscreen);
+        closePanels();
+        applySettings();
+        showUi();
         setStatus("Открываем книгу…");
-        els.close.focus();
+        // Фокус на само окно: стрелки на клавиатуре сразу листают страницы
+        els.reader.tabIndex = -1;
+        els.reader.focus({ preventScroll: true });
+
+        // Кнопка «назад» на телефоне закрывает книгу, а не уходит со страницы
+        if (!state.history && window.history && history.pushState) {
+            history.pushState({ reader: true }, "");
+            state.history = true;
+        }
 
         db.get(id).then(function (book) {
             if (!book || token !== state.token) {
                 return;
             }
             state.book = book;
+            state.kind = book.type === "pdf" ? "pdf" : "epub";
+            book.bookmarks = Array.isArray(book.bookmarks) ? book.bookmarks : [];
             els.readerTitle.textContent = book.title;
             book.openedAt = Date.now();
-            db.put(book);
+            db.put(book).catch(function () {});
+            syncSettingsPanel();
 
-            return loadScript(LIBS.pageFlip).then(function () {
-                return buildBook(token, book.progress || 0, book.page || 0, true);
+            return Promise.all([
+                loadScript(LIBS.pageFlip),
+                state.kind === "epub" ? ensureFonts() : null
+            ]).then(function () {
+                if (token !== state.token) {
+                    return;
+                }
+                return buildBook({
+                    anchor: book.anchor || null,
+                    page: book.page || 0,
+                    progress: book.progress || 0
+                });
             });
         }).catch(function (err) {
             if (token === state.token) {
@@ -728,19 +970,37 @@
         });
     }
 
-    function closeReader() {
+    function closeReader(fromHistory) {
         state.token++;
+        if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(function () {});
+        }
         destroyFlip();
         if (state.pdf) {
             state.pdf.destroy();
-            state.pdf = null;
         }
-        state.epub = null;
+        state.pdf = null;
+        state.pdfPromise = null;
+        state.epubPromise = null;
         state.book = null;
+        state.kind = "";
+        closePanels();
         els.reader.hidden = true;
         document.body.classList.remove("reader-open");
+        if (state.history) {
+            state.history = false;
+            if (!fromHistory) {
+                history.back();
+            }
+        }
         renderShelf();
     }
+
+    window.addEventListener("popstate", function () {
+        if (!els.reader.hidden) {
+            closeReader(true);
+        }
+    });
 
     function destroyFlip() {
         clearTimeout(state.renderTimer);
@@ -760,44 +1020,90 @@
             }
         });
         state.pdfPages = [];
+        state.pages = [];
+        state.anchors = [];
+        state.markCache = null;
     }
 
-    // Размер страницы под экран: на широком экране разворот, на узком одна страница
-    // ratio: ширина / высота страницы. Для ePub на телефоне страница
-    // занимает почти весь экран (singleRatio не задан)
-    function computeLayout(ratio, flexibleSingle) {
+    // Размер страницы под экран: на широком экране разворот, на узком одна страница.
+    // ratio: ширина / высота страницы; extraH: место под номер страницы
+    function computeLayout(ratio, flexibleSingle, extraH) {
         const rect = els.stage.getBoundingClientRect();
         const w = rect.width - 16;
         const h = rect.height - 16;
+        const imgH = h - (extraH || 0);
 
         let singleRatio = ratio;
         if (flexibleSingle) {
             singleRatio = Math.max(0.55, Math.min(0.75, w / h));
         }
-        let single = { w: Math.min(w, h * singleRatio, 640), h: 0 };
-        single.h = single.w / singleRatio;
+        const singleW = Math.min(w, imgH * singleRatio, flexibleSingle ? 680 : Infinity);
+        const doubleW = Math.min(w / 2, imgH * ratio);
 
-        let double = { w: Math.min(w / 2, h * ratio), h: 0 };
-        double.h = double.w / ratio;
-
-        const useDouble = w > h * 1.05 && double.w >= 260;
-        const size = useDouble ? double : single;
+        const useDouble = w > h * 1.05 && doubleW >= 260;
+        const pageW = Math.floor(useDouble ? doubleW : singleW);
+        const pageH = Math.floor(pageW / (useDouble ? ratio : singleRatio) + (extraH || 0));
 
         return {
-            width: Math.floor(size.w),
-            height: Math.floor(size.h),
+            width: Math.max(120, pageW),
+            height: Math.max(160, pageH),
             spread: useDouble,
             stageW: rect.width,
             stageH: rect.height
         };
     }
 
-    function buildBook(token, progress, page, firstTime) {
+    // Запоминаем, где читатель сейчас, чтобы после пересборки открыть то же место
+    function capturePosition() {
+        const book = state.book;
+        if (!state.flip) {
+            return {
+                anchor: book ? book.anchor || null : null,
+                page: book ? book.page || 0 : 0,
+                progress: book ? book.progress || 0 : 0
+            };
+        }
+        const idx = state.flip.getCurrentPageIndex();
+        const total = state.flip.getPageCount();
+        return {
+            anchor: state.anchors[idx] || (idx > 0 && book ? book.anchor : null) || null,
+            page: idx,
+            progress: total > 1 ? idx / (total - 1) : 0
+        };
+    }
+
+    function cmpAnchor(a, b) {
+        return (a.c - b.c) || (a.k - b.k) || (a.w - b.w);
+    }
+
+    // На какой странице лежит место в тексте
+    // Страницы с текстом идут по порядку, поэтому ищем делением пополам
+    function pageForAnchor(anchor) {
+        if (!anchor || anchor.c < 0 || state.anchors.length < 2) {
+            return 0;
+        }
+        let lo = 1;
+        let hi = state.contentLast;
+        let found = 1;
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            const a = state.anchors[mid];
+            if (a && cmpAnchor(a, anchor) <= 0) {
+                found = mid;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return found;
+    }
+
+    function buildBook(pos) {
+        const token = ++state.token;
         destroyFlip();
         setStatus("Открываем книгу…");
 
-        const book = state.book;
-        const work = book.type === "pdf" ? buildPdfPages(token) : buildEpubPages(token);
+        const work = state.kind === "pdf" ? buildPdfPages(token) : buildEpubPages(token);
 
         return work.then(function (result) {
             if (!result || token !== state.token) {
@@ -806,6 +1112,13 @@
 
             const pages = result.pages;
             const layout = result.layout;
+            state.pages = pages;
+            state.layout = layout;
+            state.markCache = null;
+            if (state.kind === "pdf") {
+                state.contentLast = pages.length;
+            }
+
             const holder = document.createElement("div");
             holder.className = "book-holder" + (layout.spread ? " spread" : "");
             holder.style.width = (layout.spread ? layout.width * 2 : layout.width) + "px";
@@ -813,22 +1126,33 @@
             els.stage.appendChild(holder);
 
             const total = pages.length;
-            let start = book.type === "pdf" ? page : Math.round(progress * (total - 1));
+            let start;
+            if (state.kind === "pdf") {
+                start = pos.page || 0;
+            } else if (pos.anchor) {
+                start = pageForAnchor(pos.anchor);
+            } else {
+                start = Math.round((pos.progress || 0) * (total - 1));
+            }
             start = Math.max(0, Math.min(total - 1, start || 0));
 
             // PDF: сначала рисуем страницы, которые откроются, чтобы не было пустых листов
-            const firstPages = book.type === "pdf" ? renderPdfRange(start - 1, start + 2) : Promise.resolve();
+            const firstPages = state.kind === "pdf" ? renderPdfRange(start - 1, start + 2) : Promise.resolve();
             return firstPages.then(function () {
                 if (token !== state.token) {
                     holder.remove();
                     return;
                 }
-                startFlip(holder, pages, layout, start, firstTime);
+                startFlip(holder, pages, layout, start);
             });
+        }).catch(function (err) {
+            if (token === state.token) {
+                setStatus("Не получилось открыть книгу: " + errorText(err), true);
+            }
         });
     }
 
-    function startFlip(holder, pages, layout, start, firstTime) {
+    function startFlip(holder, pages, layout, start) {
         const flip = new window.St.PageFlip(holder, {
             width: layout.width,
             height: layout.height,
@@ -838,7 +1162,7 @@
             autoSize: true,
             drawShadow: true,
             maxShadowOpacity: 0.45,
-            flippingTime: 750,
+            flippingTime: 700,
             mobileScrollSupport: true,
             showPageCorners: layout.spread,
             // На развороте листать можно, потянув за угол страницы.
@@ -857,18 +1181,20 @@
         state.stageSize = { w: layout.stageW, h: layout.stageH };
 
         flip.on("flip", function () {
-            onPageChange();
+            onPageChange(false, true);
         });
         flip.on("changeOrientation", function () {
-            onPageChange();
+            onPageChange(true);
         });
 
         setStatus("");
-        onPageChange(firstTime);
+        updateRibbons();
+        onPageChange(true);
     }
 
     // Свайп влево: следующая страница, вправо: предыдущая.
-    // Касание правой части страницы листает вперёд, левой назад
+    // Касание правой части страницы листает вперёд, левой назад,
+    // середины: показывает или прячет панели
     function addSwipe(holder) {
         let start = null;
 
@@ -884,6 +1210,11 @@
             const dy = e.clientY - start.y;
             start = null;
 
+            if (panelOpen()) {
+                closePanels();
+                return;
+            }
+
             if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
                 if (dx < 0) {
                     state.flip.flipNext("bottom");
@@ -896,10 +1227,12 @@
             if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
                 const rect = holder.getBoundingClientRect();
                 const x = (e.clientX - rect.left) / rect.width;
-                if (x > 0.6) {
+                if (x > 0.7) {
                     state.flip.flipNext("bottom");
-                } else if (x < 0.4) {
+                } else if (x < 0.3) {
                     state.flip.flipPrev("bottom");
+                } else {
+                    toggleUi();
                 }
             }
         });
@@ -909,50 +1242,495 @@
         });
     }
 
-    function onPageChange(skipSave) {
+    function visiblePages() {
+        if (!state.flip) {
+            return [];
+        }
+        const idx = state.flip.getCurrentPageIndex();
+        const total = state.flip.getPageCount();
+        const spread = state.flip.getOrientation() === "landscape";
+        if (spread && idx > 0 && idx + 1 < total) {
+            return [idx, idx + 1];
+        }
+        return [idx];
+    }
+
+    // Номер страницы для подписи: в ePub обложка и «Конец» без номера
+    function pageLabel(idx) {
+        if (state.kind === "pdf") {
+            return String(idx + 1);
+        }
+        if (idx <= 0 || idx > state.contentLast) {
+            return "";
+        }
+        return String(idx);
+    }
+
+    function pageTotal() {
+        return state.kind === "pdf" ? state.pages.length : state.contentLast;
+    }
+
+    function countText(list) {
+        const labels = list.map(pageLabel).filter(Boolean);
+        if (!labels.length) {
+            return list[0] === 0 ? "Обложка" : "Конец";
+        }
+        return "Стр. " + labels.join("–") + " из " + pageTotal();
+    }
+
+    function chapterFor(idx) {
+        let title = "";
+        state.toc.forEach(function (item) {
+            if (item.page <= idx) {
+                title = item.title;
+            }
+        });
+        return title;
+    }
+
+    function onPageChange(skipSave, byFlip) {
         if (!state.flip) {
             return;
         }
-        const index = state.flip.getCurrentPageIndex();
+        const idx = state.flip.getCurrentPageIndex();
         const total = state.flip.getPageCount();
-        const spread = state.flip.getOrientation() === "landscape";
+        const list = visiblePages();
 
-        let label = "Страница " + (index + 1);
-        if (spread && index > 0 && index + 1 < total) {
-            label = "Страницы " + (index + 1) + "–" + (index + 2);
+        els.readerCount.textContent = countText(list);
+        els.chapter.textContent = chapterFor(list[list.length - 1]);
+
+        els.slider.max = String(Math.max(0, total - 1));
+        els.slider.value = String(idx);
+
+        els.prev.disabled = idx <= 0;
+        els.next.disabled = list[list.length - 1] >= total - 1;
+
+        const marked = list.some(function (i) { return bookmarksOnPage(i).length; });
+        els.bookmarkButton.classList.toggle("active", marked);
+        els.bookmarkButton.setAttribute("aria-pressed", marked ? "true" : "false");
+        els.bookmarkButton.setAttribute("aria-label", marked ? "Убрать закладку" : "Поставить закладку");
+        els.bookmarkButton.disabled = !list.some(canBookmark);
+
+        if (state.kind === "pdf") {
+            schedulePdfRender(idx);
         }
-        els.readerCount.textContent = label + " из " + total;
 
-        els.prev.disabled = index <= 0;
-        els.next.disabled = index >= total - (spread && index > 0 ? 2 : 1);
-
-        if (state.book && state.book.type === "pdf") {
-            schedulePdfRender(index);
+        if (byFlip && isTouch() && !panelOpen()) {
+            hideUi();
         }
 
         if (!skipSave && state.book) {
-            state.book.page = index;
-            state.book.progress = total > 1 ? index / (total - 1) : 0;
-            db.put(state.book).catch(function () {});
+            const book = state.book;
+            book.page = idx;
+            book.progress = total > 1 ? idx / (total - 1) : 0;
+            if (state.kind === "epub") {
+                book.anchor = state.anchors[idx] || (idx === 0 ? null : book.anchor);
+            }
+            db.put(book).catch(function () {});
         }
     }
 
+    function goTo(index) {
+        if (!state.flip) {
+            return;
+        }
+        const total = state.flip.getPageCount();
+        state.flip.turnToPage(Math.max(0, Math.min(total - 1, index)));
+        onPageChange();
+    }
+
+    /* ---------- Закладки ---------- */
+
+    function canBookmark(idx) {
+        if (state.kind === "pdf") {
+            return true;
+        }
+        return Boolean(state.anchors[idx]);
+    }
+
+    function bookmarkPage(bm) {
+        return state.kind === "pdf" ? bm.page : pageForAnchor(bm.anchor);
+    }
+
+    // Какие закладки на какой странице (считаем один раз, потом берём готовое)
+    function bookmarksOnPage(idx) {
+        if (!state.book || !state.pages.length) {
+            return [];
+        }
+        if (!state.markCache) {
+            state.markCache = {};
+            state.book.bookmarks.forEach(function (bm) {
+                const p = bookmarkPage(bm);
+                (state.markCache[p] = state.markCache[p] || []).push(bm);
+            });
+        }
+        return state.markCache[idx] || [];
+    }
+
+    function pageSnippet(idx) {
+        const page = state.pages[idx];
+        const body = page && page.querySelector(".page-body");
+        const text = body ? Array.prototype.map.call(body.children, function (el) {
+            return el.textContent;
+        }).join(" ").replace(/\s+/g, " ").trim() : "";
+        return text.length > 90 ? text.slice(0, 90).replace(/\s+\S*$/, "") + "…" : text;
+    }
+
+    function toggleBookmark() {
+        const book = state.book;
+        if (!book || !state.flip) {
+            return;
+        }
+        const list = visiblePages();
+        const existing = [];
+        list.forEach(function (i) {
+            bookmarksOnPage(i).forEach(function (bm) { existing.push(bm); });
+        });
+
+        if (existing.length) {
+            book.bookmarks = book.bookmarks.filter(function (bm) {
+                return existing.indexOf(bm) < 0;
+            });
+            toast("Закладка убрана");
+        } else {
+            const idx = list.filter(canBookmark)[0];
+            if (idx === undefined) {
+                return;
+            }
+            const bm = {
+                id: Date.now().toString(36),
+                at: Date.now(),
+                chapter: chapterFor(idx)
+            };
+            if (state.kind === "pdf") {
+                bm.page = idx;
+                bm.label = "Страница " + (idx + 1);
+            } else {
+                bm.anchor = state.anchors[idx];
+                bm.label = pageSnippet(idx) || "Страница " + idx;
+            }
+            book.bookmarks.push(bm);
+            toast("Закладка поставлена");
+        }
+
+        state.markCache = null;
+        db.put(book).catch(function () {});
+        updateRibbons();
+        onPageChange(true);
+        if (!els.tocPanel.hidden) {
+            renderMarks();
+        }
+    }
+
+    // Красная ленточка на страницах с закладкой
+    function updateRibbons() {
+        state.pages.forEach(function (page, i) {
+            page.classList.toggle("has-bookmark", bookmarksOnPage(i).length > 0);
+        });
+    }
+
+    /* ---------- Панели: настройки, оглавление, закладки ---------- */
+
+    function panelOpen() {
+        return !els.settingsPanel.hidden || !els.tocPanel.hidden;
+    }
+
+    function closePanels() {
+        els.settingsPanel.hidden = true;
+        els.tocPanel.hidden = true;
+        els.settingsButton.classList.remove("active");
+        els.tocButton.classList.remove("active");
+    }
+
+    function openPanel(panel, button) {
+        const wasOpen = !panel.hidden;
+        closePanels();
+        if (wasOpen) {
+            return;
+        }
+        panel.hidden = false;
+        button.classList.add("active");
+        showUi();
+    }
+
+    els.settingsButton.addEventListener("click", function () {
+        syncSettingsPanel();
+        openPanel(els.settingsPanel, els.settingsButton);
+    });
+
+    els.tocButton.addEventListener("click", function () {
+        renderToc();
+        renderMarks();
+        selectTab(state.toc.length ? "toc" : "marks");
+        openPanel(els.tocPanel, els.tocButton);
+    });
+
+    function selectTab(name) {
+        const toc = name === "toc";
+        els.tabToc.setAttribute("aria-selected", toc ? "true" : "false");
+        els.tabMarks.setAttribute("aria-selected", toc ? "false" : "true");
+        els.tocList.hidden = !toc;
+        els.marksList.hidden = toc;
+    }
+
+    els.tabToc.addEventListener("click", function () { selectTab("toc"); });
+    els.tabMarks.addEventListener("click", function () { selectTab("marks"); });
+
+    function listItem(title, sub, page, onClick) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "r-item";
+        const t = document.createElement("span");
+        t.className = "r-item-title";
+        t.textContent = title;
+        b.appendChild(t);
+        if (sub) {
+            const s = document.createElement("span");
+            s.className = "r-item-sub";
+            s.textContent = sub;
+            b.appendChild(s);
+        }
+        const p = document.createElement("span");
+        p.className = "r-item-page";
+        p.textContent = page;
+        b.appendChild(p);
+        b.addEventListener("click", onClick);
+        return b;
+    }
+
+    function emptyNote(text) {
+        const p = document.createElement("p");
+        p.className = "r-empty";
+        p.textContent = text;
+        return p;
+    }
+
+    function renderToc() {
+        els.tocList.textContent = "";
+        if (!state.toc.length) {
+            els.tocList.appendChild(emptyNote("В этой книге нет оглавления."));
+            return;
+        }
+        const current = state.flip ? state.flip.getCurrentPageIndex() : 0;
+        let currentItem = null;
+        state.toc.forEach(function (item) {
+            const b = listItem(item.title, "", pageLabel(item.page), function () {
+                closePanels();
+                goTo(item.page);
+            });
+            b.style.paddingLeft = (12 + Math.min(item.depth, 4) * 16) + "px";
+            if (item.page <= current) {
+                currentItem = b;
+            }
+            els.tocList.appendChild(b);
+        });
+        if (currentItem) {
+            currentItem.classList.add("current");
+        }
+    }
+
+    function renderMarks() {
+        els.marksList.textContent = "";
+        const book = state.book;
+        const marks = book ? book.bookmarks.slice() : [];
+        if (!marks.length) {
+            els.marksList.appendChild(emptyNote("Закладок пока нет. Нажмите на значок закладки вверху, и страница сохранится здесь."));
+            return;
+        }
+        marks.sort(function (a, b) { return bookmarkPage(a) - bookmarkPage(b); });
+        marks.forEach(function (bm) {
+            const page = bookmarkPage(bm);
+            const row = document.createElement("div");
+            row.className = "r-mark";
+            row.appendChild(listItem(bm.label, bm.chapter || "", pageLabel(page) ? "стр. " + pageLabel(page) : "", function () {
+                closePanels();
+                goTo(page);
+            }));
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "r-mark-delete";
+            del.setAttribute("aria-label", "Удалить закладку");
+            del.textContent = "×";
+            del.addEventListener("click", function () {
+                book.bookmarks = book.bookmarks.filter(function (x) { return x !== bm; });
+                state.markCache = null;
+                db.put(book).catch(function () {});
+                updateRibbons();
+                onPageChange(true);
+                renderMarks();
+            });
+            row.appendChild(del);
+            els.marksList.appendChild(row);
+        });
+    }
+
+    /* ---------- Изменение настроек ---------- */
+
+    let rebuildTimer = 0;
+
+    function changeSetting(key, value) {
+        if (settings[key] === value) {
+            return;
+        }
+        settings[key] = value;
+        saveSettings();
+        applySettings();
+        if (key !== "paper" && state.kind === "epub" && state.book) {
+            clearTimeout(rebuildTimer);
+            rebuildTimer = setTimeout(function () {
+                const pos = capturePosition();
+                ensureFonts().then(function () {
+                    if (state.book) {
+                        buildBook(pos);
+                    }
+                });
+            }, 250);
+        }
+    }
+
+    Array.prototype.forEach.call(els.settingsPanel.querySelectorAll("[data-set]"), function (b) {
+        b.addEventListener("click", function () {
+            changeSetting(b.getAttribute("data-set"), b.getAttribute("data-value"));
+        });
+    });
+
+    els.fontSmaller.addEventListener("click", function () {
+        changeSetting("size", Math.max(SIZE_MIN, settings.size - 1));
+    });
+
+    els.fontBigger.addEventListener("click", function () {
+        changeSetting("size", Math.min(SIZE_MAX, settings.size + 1));
+    });
+
+    els.settingsReset.addEventListener("click", function () {
+        const d = defaultSettings();
+        Object.keys(d).forEach(function (k) {
+            if (k !== "paper") {
+                settings[k] = d[k];
+            }
+        });
+        settings.paper = d.paper;
+        saveSettings();
+        applySettings();
+        if (state.kind === "epub" && state.book) {
+            const pos = capturePosition();
+            ensureFonts().then(function () {
+                if (state.book) {
+                    buildBook(pos);
+                }
+            });
+        }
+    });
+
+    // Шрифт докачался позже, чем книга открылась: раскладываем страницы заново
+    if (document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener("loadingdone", function () {
+            if (state.fontPending && state.kind === "epub" && state.flip && fontReady()) {
+                state.fontPending = false;
+                buildBook(capturePosition());
+            }
+        });
+    }
+
+    /* ---------- Панели сами прячутся, чтобы не мешать тексту ---------- */
+
+    let hideTimer = 0;
+    let barHover = false;
+
+    function showUi() {
+        els.reader.classList.remove("ui-hidden");
+        clearTimeout(hideTimer);
+        if (!isTouch()) {
+            hideTimer = setTimeout(hideUi, 3500);
+        }
+    }
+
+    function hideUi() {
+        if (panelOpen() || barHover || els.reader.hidden) {
+            return;
+        }
+        // Кнопка в фокусе с клавиатуры: панель не прячем
+        const active = document.activeElement;
+        if (active && active.closest && active.closest(".reader-bar")) {
+            try {
+                if (active.matches(":focus-visible")) {
+                    return;
+                }
+            } catch (e) {}
+        }
+        els.reader.classList.add("ui-hidden");
+    }
+
+    function toggleUi() {
+        if (els.reader.classList.contains("ui-hidden")) {
+            showUi();
+        } else {
+            els.reader.classList.add("ui-hidden");
+        }
+    }
+
+    let lastMove = 0;
+    els.reader.addEventListener("mousemove", function () {
+        const now = Date.now();
+        if (now - lastMove > 200) {
+            lastMove = now;
+            showUi();
+        }
+    });
+
+    Array.prototype.forEach.call(els.reader.querySelectorAll(".reader-bar"), function (bar) {
+        bar.addEventListener("mouseenter", function () { barHover = true; showUi(); });
+        bar.addEventListener("mouseleave", function () { barHover = false; showUi(); });
+        bar.addEventListener("focusin", showUi);
+    });
+
+    // Нажатие мимо открытой панели закрывает её
+    els.stage.addEventListener("pointerdown", function () {
+        if (panelOpen()) {
+            closePanels();
+        }
+    }, true);
+
+    /* ---------- Во весь экран ---------- */
+
+    els.fullscreenButton.addEventListener("click", function () {
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(function () {});
+        } else if (els.reader.requestFullscreen) {
+            els.reader.requestFullscreen().catch(function () {
+                toast("Этот браузер не разрешил полный экран");
+            });
+        }
+    });
+
+    document.addEventListener("fullscreenchange", function () {
+        const on = Boolean(document.fullscreenElement);
+        els.reader.classList.toggle("is-fullscreen", on);
+        els.fullscreenButton.setAttribute("aria-label", on ? "Выйти из полного экрана" : "Во весь экран");
+    });
+
     /* ---------- Страницы PDF ---------- */
 
-    function buildPdfPages(token) {
-        const book = state.book;
-        const ready = state.pdf ? Promise.resolve(state.pdf) : openPdf(book.file);
+    const PDF_FOOT = 30;
 
-        return ready.then(function (pdf) {
+    function getPdf() {
+        if (!state.pdfPromise) {
+            state.pdfPromise = openPdf(state.book.file).then(function (pdf) {
+                state.pdf = pdf;
+                return pdf;
+            });
+        }
+        return state.pdfPromise;
+    }
+
+    function buildPdfPages(token) {
+        return getPdf().then(function (pdf) {
             if (token !== state.token) {
-                pdf.destroy();
                 return null;
             }
-            state.pdf = pdf;
             return pdf.getPage(1).then(function (p1) {
                 const vp = p1.getViewport({ scale: 1 });
-                const layout = computeLayout(vp.width / vp.height);
-                state.pageSize = layout;
+                const layout = computeLayout(vp.width / vp.height, false, PDF_FOOT);
 
                 const pages = [];
                 for (let i = 1; i <= pdf.numPages; i++) {
@@ -963,15 +1741,61 @@
                     }
                     // Страница показывается картинкой: при листании библиотека
                     // делает копию страницы, и картинка в копии не пропадает
+                    const box = document.createElement("div");
+                    box.className = "pdf-image";
                     const img = document.createElement("img");
                     img.alt = "";
-                    div.appendChild(img);
+                    box.appendChild(img);
+                    div.appendChild(box);
+                    const num = document.createElement("div");
+                    num.className = "page-number";
+                    num.textContent = String(i);
+                    div.appendChild(num);
                     pages.push(div);
-                    state.pdfPages.push({ div: div, img: img, url: "", done: false, busy: false });
+                    state.pdfPages.push({ img: img, url: "", done: false, busy: null });
+                }
+
+                if (!state.toc.length) {
+                    loadPdfOutline(pdf);
                 }
                 return { pages: pages, layout: layout };
             });
         });
+    }
+
+    // Оглавление PDF (если оно есть в файле)
+    function loadPdfOutline(pdf) {
+        const book = state.book;
+        pdf.getOutline().then(function (outline) {
+            const flat = [];
+            (function walk(items, depth) {
+                (items || []).forEach(function (item) {
+                    if (flat.length < 500) {
+                        flat.push({ title: cleanText(item.title) || "Без названия", depth: depth, dest: item.dest });
+                        walk(item.items, depth + 1);
+                    }
+                });
+            })(outline, 0);
+
+            return Promise.all(flat.map(function (item) {
+                const dest = typeof item.dest === "string" ? pdf.getDestination(item.dest) : Promise.resolve(item.dest);
+                return dest.then(function (d) {
+                    if (!Array.isArray(d) || d[0] === null || d[0] === undefined) {
+                        return null;
+                    }
+                    return typeof d[0] === "object" ? pdf.getPageIndex(d[0]) : d[0];
+                }).catch(function () {
+                    return null;
+                }).then(function (page) {
+                    return typeof page === "number" ? { title: item.title, depth: item.depth, page: page } : null;
+                });
+            }));
+        }).then(function (items) {
+            if (state.book === book && items) {
+                state.toc = items.filter(Boolean);
+                onPageChange(true);
+            }
+        }).catch(function () {});
     }
 
     function schedulePdfRender(index) {
@@ -1001,12 +1825,14 @@
             return slot.busy;
         }
         const token = state.token;
-        const size = state.pageSize;
+        const size = state.layout || computeLayout(0.7, false, PDF_FOOT);
+        const boxW = size.width;
+        const boxH = size.height - PDF_FOOT;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         slot.busy = pdf.getPage(i + 1).then(function (page) {
             const vp1 = page.getViewport({ scale: 1 });
-            const scale = (size.width * dpr) / vp1.width;
+            const scale = Math.min(boxW / vp1.width, boxH / vp1.height) * dpr;
             const vp = page.getViewport({ scale: scale });
             const c = document.createElement("canvas");
             c.width = Math.round(vp.width);
@@ -1041,9 +1867,8 @@
         });
     }
 
-    /* ---------- Страницы ePub ---------- */
+    /* ---------- Текст ePub: главы, абзацы, курсив и жирный ---------- */
 
-    // Блоки, из которых состоит текст книги
     const BLOCK_TAGS = {
         p: 1, div: 1, section: 1, article: 1, main: 1, aside: 1, header: 1, footer: 1,
         h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1, ul: 1, ol: 1, li: 1, blockquote: 1,
@@ -1051,6 +1876,8 @@
         figcaption: 1, dl: 1, dt: 1, dd: 1, body: 1, hr: 1, nav: 1, center: 1
     };
     const SKIP_TAGS = { script: 1, style: 1, head: 1, title: 1, noscript: 1, template: 1 };
+    const ITALIC_TAGS = { em: 1, i: 1, cite: 1, dfn: 1, var: 1 };
+    const BOLD_TAGS = { strong: 1, b: 1 };
 
     function isBlock(node) {
         return node.nodeType === 1 && (BLOCK_TAGS[node.localName] || node.localName === "img" ||
@@ -1069,124 +1896,311 @@
             image.getAttribute("xlink:href");
     }
 
-    // Превращает главу в список блоков: заголовки, абзацы, картинки
-    function collectBlocks(root, out) {
-        let inline = "";
+    function styleFlags(node, style) {
+        const tag = node.localName;
+        const css = (node.getAttribute && node.getAttribute("style")) || "";
+        return {
+            b: style.b || Boolean(BOLD_TAGS[tag]) || /font-weight\s*:\s*(bold|[6-9]00)/i.test(css),
+            i: style.i || Boolean(ITALIC_TAGS[tag]) || /font-style\s*:\s*italic/i.test(css)
+        };
+    }
+
+    function hasText(runs) {
+        return runs.some(function (r) { return r.t && r.t.trim(); });
+    }
+
+    // Превращает главу в список блоков: заголовки, абзацы (с курсивом и жирным), картинки.
+    // ids: где в главе стоят метки (#id), на них ссылается оглавление
+    function collectBlocks(root, out, ids) {
+        let runs = [];
 
         function flush() {
-            const text = inline.replace(/\s+/g, " ").trim();
-            if (text) {
-                out.push({ type: "p", text: text });
+            if (hasText(runs)) {
+                out.push({ type: "p", runs: runs });
             }
-            inline = "";
+            runs = [];
         }
 
-        function inlineImages(node) {
-            if (node.nodeType !== 1) {
-                return;
+        function noteId(node) {
+            const id = node.getAttribute("id") || (node.localName === "a" && node.getAttribute("name"));
+            if (id && !(id in ids)) {
+                ids[id] = out.length;
             }
-            const imgs = node.localName === "img" ? [node] : byLocalName(node, "img").concat(byLocalName(node, "image"));
-            imgs.forEach(function (img) {
-                const href = imageHref(img);
-                if (href) {
-                    out.push({ type: "img", href: href });
-                }
-            });
         }
 
-        Array.prototype.forEach.call(root.childNodes, function (node) {
+        function addImage(node) {
+            const href = imageHref(node);
+            if (href) {
+                flush();
+                out.push({ type: "img", href: href });
+            }
+        }
+
+        function addInline(node, style) {
             if (node.nodeType === 3) {
-                inline += node.nodeValue;
+                runs.push({ t: node.nodeValue, b: style.b, i: style.i });
                 return;
             }
             if (node.nodeType !== 1 || SKIP_TAGS[node.localName]) {
                 return;
             }
-            if (!isBlock(node)) {
-                // Строчный элемент (выделение, ссылка): его текст идёт в текущий абзац
-                const hasImg = byLocalName(node, "img").length || byLocalName(node, "image").length;
-                if (hasImg) {
-                    flush();
-                    inlineImages(node);
-                }
-                inline += node.textContent;
+            noteId(node);
+            const tag = node.localName;
+            if (tag === "br") {
+                runs.push({ br: true });
                 return;
             }
-
-            flush();
-            const tag = node.localName;
-
-            if (tag === "img" || tag === "svg") {
-                const href = imageHref(node);
-                if (href) {
-                    out.push({ type: "img", href: href });
+            if (tag === "img" || tag === "image" || tag === "svg") {
+                addImage(node);
+                return;
+            }
+            const st = styleFlags(node, style);
+            Array.prototype.forEach.call(node.childNodes, function (child) {
+                if (isBlock(child)) {
+                    flush();
+                    handleBlock(child);
+                } else {
+                    addInline(child, st);
                 }
+            });
+        }
+
+        function handleBlock(node) {
+            noteId(node);
+            const tag = node.localName;
+            if (tag === "img" || tag === "svg") {
+                addImage(node);
                 return;
             }
             if (tag === "hr") {
                 out.push({ type: "hr" });
                 return;
             }
-
-            const hasBlockChild = Array.prototype.some.call(node.childNodes, isBlock);
-            if (hasBlockChild) {
-                collectBlocks(node, out);
+            if (Array.prototype.some.call(node.childNodes, isBlock)) {
+                collectBlocks(node, out, ids);
                 return;
             }
 
-            inlineImages(node);
-            const text = (tag === "pre" ? node.textContent : node.textContent.replace(/\s+/g, " ")).trim();
-            if (!text) {
+            const outer = runs;
+            runs = [];
+            const st = styleFlags(node, { b: false, i: false });
+            Array.prototype.forEach.call(node.childNodes, function (child) {
+                addInline(child, st);
+            });
+            const mine = runs;
+            runs = outer;
+
+            if (!hasText(mine)) {
                 return;
             }
             if (/^h[1-6]$/.test(tag)) {
-                out.push({ type: "h", level: Number(tag.charAt(1)), text: text });
+                out.push({ type: "h", level: Number(tag.charAt(1)), runs: mine });
             } else {
-                out.push({ type: tag === "pre" ? "pre" : "p", text: text });
+                out.push({ type: tag === "pre" ? "pre" : "p", runs: mine });
+            }
+        }
+
+        Array.prototype.forEach.call(root.childNodes, function (node) {
+            if (isBlock(node)) {
+                flush();
+                handleBlock(node);
+            } else {
+                addInline(node, { b: false, i: false });
             }
         });
-
         flush();
     }
 
-    function loadEpubContent(token) {
-        if (state.epub) {
-            return Promise.resolve(state.epub);
+    // Абзац режется на кусочки-слова, у каждого свой стиль
+    function tokenize(block) {
+        if (block.tokens) {
+            return block.tokens;
         }
-        return openEpub(state.book.file).then(function (epub) {
-            const chapters = [];
-            let chain = Promise.resolve();
-            epub.spine.forEach(function (path) {
-                chain = chain.then(function () {
-                    if (token !== state.token) {
+        const pre = block.type === "pre";
+        const raw = [];
+        block.runs.forEach(function (r) {
+            if (r.br) {
+                raw.push({ br: true });
+                return;
+            }
+            const text = pre ? r.t : r.t.replace(/\s+/g, " ");
+            text.split(/(\s+)/).forEach(function (piece) {
+                if (piece) {
+                    raw.push({ t: piece, b: r.b, i: r.i, s: !piece.trim() });
+                }
+            });
+        });
+        const tokens = [];
+        raw.forEach(function (tk) {
+            const prev = tokens[tokens.length - 1];
+            if (!pre && tk.s && (!prev || prev.s || prev.br)) {
+                return;
+            }
+            if (!pre && tk.br && prev && prev.s) {
+                tokens.pop();
+            }
+            tokens.push(tk);
+        });
+        while (tokens.length && (tokens[0].s || tokens[0].br)) {
+            tokens.shift();
+        }
+        while (tokens.length && (tokens[tokens.length - 1].s || tokens[tokens.length - 1].br)) {
+            tokens.pop();
+        }
+        block.tokens = tokens;
+        return tokens;
+    }
+
+    function fillEl(el, tokens) {
+        el.textContent = "";
+        let i = 0;
+        while (i < tokens.length) {
+            const tk = tokens[i];
+            if (tk.br) {
+                el.appendChild(document.createElement("br"));
+                i++;
+                continue;
+            }
+            let text = "";
+            const b = tk.b;
+            const it = tk.i;
+            while (i < tokens.length && !tokens[i].br && tokens[i].b === b && tokens[i].i === it) {
+                text += tokens[i].t;
+                i++;
+            }
+            let node = document.createTextNode(text);
+            if (it) {
+                const em = document.createElement("em");
+                em.appendChild(node);
+                node = em;
+            }
+            if (b) {
+                const strong = document.createElement("strong");
+                strong.appendChild(node);
+                node = strong;
+            }
+            el.appendChild(node);
+        }
+    }
+
+    function childrenNamed(el, name) {
+        return Array.prototype.filter.call(el.children || [], function (c) {
+            return c.localName === name;
+        });
+    }
+
+    // Оглавление книги: из nav (ePub 3) или toc.ncx (ePub 2)
+    function readEpubToc(epub) {
+        const out = [];
+
+        function add(title, href, base, depth) {
+            if (!href || out.length >= 1000) {
+                return;
+            }
+            const parts = String(href).split("#");
+            out.push({
+                title: cleanText(title) || "Без названия",
+                path: resolvePath(base, parts[0] || base.split("/").pop()),
+                frag: parts[1] ? decodeURIComponent(parts[1]) : "",
+                depth: depth
+            });
+        }
+
+        if (epub.navPath) {
+            return epub.zip.file(epub.navPath).async("string").then(function (text) {
+                const doc = parseXml(text, "application/xhtml+xml");
+                const navs = byLocalName(doc, "nav");
+                const nav = navs.filter(function (n) {
+                    return (n.getAttribute("epub:type") || n.getAttributeNS("http://www.idpf.org/2007/ops", "type") || "") === "toc";
+                })[0] || navs[0];
+                const ol = nav && (childrenNamed(nav, "ol")[0] || byLocalName(nav, "ol")[0]);
+                (function walk(list, depth) {
+                    if (!list) {
                         return;
                     }
+                    childrenNamed(list, "li").forEach(function (li) {
+                        const a = childrenNamed(li, "a")[0] || byLocalName(li, "a")[0];
+                        if (a) {
+                            add(a.textContent, a.getAttribute("href"), epub.navPath, depth);
+                        }
+                        walk(childrenNamed(li, "ol")[0], depth + 1);
+                    });
+                })(ol, 0);
+                return out;
+            }).catch(function () { return out; });
+        }
+
+        if (epub.ncxPath) {
+            return epub.zip.file(epub.ncxPath).async("string").then(function (text) {
+                const doc = parseXml(text);
+                const map = byLocalName(doc, "navMap")[0];
+                (function walk(parent, depth) {
+                    if (!parent) {
+                        return;
+                    }
+                    childrenNamed(parent, "navPoint").forEach(function (np) {
+                        const label = byLocalName(np, "text")[0];
+                        const content = childrenNamed(np, "content")[0];
+                        add(label && label.textContent, content && content.getAttribute("src"), epub.ncxPath, depth);
+                        walk(np, depth + 1);
+                    });
+                })(map, 0);
+                return out;
+            }).catch(function () { return out; });
+        }
+
+        return Promise.resolve(out);
+    }
+
+    // Загружает все главы книги один раз за открытие
+    function getEpub() {
+        if (state.epubPromise) {
+            return state.epubPromise;
+        }
+        state.epubPromise = openEpub(state.book.file).then(function (epub) {
+            const chapters = [];
+            const pathIndex = {};
+            let chain = Promise.resolve();
+
+            epub.spine.forEach(function (path) {
+                chain = chain.then(function () {
                     return epub.zip.file(path).async("string").then(function (text) {
                         const doc = parseXml(text, "application/xhtml+xml");
                         const body = byLocalName(doc, "body")[0] || doc.documentElement;
                         const blocks = [];
-                        collectBlocks(body, blocks);
+                        const ids = {};
+                        collectBlocks(body, blocks, ids);
                         blocks.forEach(function (b) {
                             if (b.type === "img") {
                                 b.path = resolvePath(path, b.href);
                             }
                         });
-                        if (blocks.length) {
-                            chapters.push(blocks);
+                        // Глава, где только обложка, не нужна: обложка уже есть
+                        const onlyCover = blocks.length === 1 && blocks[0].type === "img" && blocks[0].path === epub.coverPath;
+                        if (blocks.length && !onlyCover) {
+                            pathIndex[path] = chapters.length;
+                            chapters.push({ path: path, blocks: blocks, ids: ids });
                         }
                     });
                 });
             });
+
             return chain.then(function () {
+                return readEpubToc(epub);
+            }).then(function (toc) {
                 epub.chapters = chapters;
-                state.epub = epub;
+                epub.pathIndex = pathIndex;
+                epub.tocRaw = toc;
                 return epub;
             });
         });
+        state.epubPromise.catch(function () {
+            state.epubPromise = null;
+        });
+        return state.epubPromise;
     }
 
     function imageUrl(epub, path) {
-        epub.imageUrls = epub.imageUrls || {};
         if (epub.imageUrls[path]) {
             return Promise.resolve(epub.imageUrls[path]);
         }
@@ -1205,72 +2219,87 @@
         });
     }
 
+    // Раскладывает текст по страницам нужного размера
     function buildEpubPages(token) {
-        return loadEpubContent(token).then(function (epub) {
+        return getEpub().then(function (epub) {
             if (token !== state.token) {
                 return null;
             }
             // Ссылки на картинки делаем заново: старые очищены при пересборке
             epub.imageUrls = {};
+            state.fontPending = !fontReady();
 
-            const layout = computeLayout(0.68, true);
-            state.pageSize = layout;
+            const layout = computeLayout(0.68, true, 0);
+            const lineH = settings.size * LINES[settings.line];
 
             const measure = document.createElement("div");
             measure.className = "book-measure";
             els.stage.appendChild(measure);
 
             const pages = [];
-            let current = null;
+            const anchors = [];
             let body = null;
 
-            function newPage() {
-                current = document.createElement("div");
-                current.className = "book-page text-page";
-                current.style.width = layout.width + "px";
-                current.style.height = layout.height + "px";
+            function newPage(anchor) {
+                const page = document.createElement("div");
+                page.className = "book-page text-page";
+                page.style.width = layout.width + "px";
+                page.style.height = layout.height + "px";
                 const inner = document.createElement("div");
                 inner.className = "page-inner";
                 body = document.createElement("div");
                 body.className = "page-body";
+                if (epub.lang) {
+                    body.lang = epub.lang;
+                }
                 const num = document.createElement("div");
                 num.className = "page-number";
                 inner.appendChild(body);
                 inner.appendChild(num);
-                current.appendChild(inner);
-                measure.appendChild(current);
-                pages.push(current);
+                page.appendChild(inner);
+                measure.appendChild(page);
+                pages.push(page);
+                anchors.push(anchor);
                 // Высота для картинок: не больше страницы
-                current.style.setProperty("--body-h", body.clientHeight + "px");
+                page.style.setProperty("--body-h", body.clientHeight + "px");
             }
 
             function overflows() {
                 return body.scrollHeight > body.clientHeight + 1;
             }
 
-            function makeTextEl(block, text) {
-                let el;
-                if (block.type === "h") {
-                    el = document.createElement(block.level <= 2 ? "h2" : "h3");
-                } else if (block.type === "pre") {
-                    el = document.createElement("pre");
-                } else {
-                    el = document.createElement("p");
+            function spaceLeft() {
+                const last = body.lastElementChild;
+                if (!last) {
+                    return body.clientHeight;
                 }
-                el.textContent = text;
-                return el;
+                return body.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+            }
+
+            function makeTextEl(block) {
+                if (block.type === "h") {
+                    return document.createElement(block.level <= 2 ? "h2" : "h3");
+                }
+                return document.createElement(block.type === "pre" ? "pre" : "p");
             }
 
             // Кладёт абзац на страницы, разрезая по словам, если не влезает
-            function placeText(block) {
-                let words = block.text.split(/(\s+)/);
+            function placeText(block, c, k) {
+                let rest = tokenize(block);
+                let offset = 0;
                 let continued = false;
 
-                while (words.length) {
-                    const el = makeTextEl(block, words.join(""));
+                // Заголовок внизу страницы переносим на следующую
+                if (block.type === "h" && body.childNodes.length && spaceLeft() < lineH * 4) {
+                    newPage({ c: c, k: k, w: 0 });
+                }
+
+                while (rest.length) {
+                    const el = makeTextEl(block);
                     if (continued) {
                         el.classList.add("cont");
                     }
+                    fillEl(el, rest);
                     body.appendChild(el);
                     if (!overflows()) {
                         return;
@@ -1278,10 +2307,10 @@
 
                     // Ищем, сколько слов влезает (двоичный поиск)
                     let lo = 0;
-                    let hi = words.length;
+                    let hi = rest.length;
                     while (lo < hi) {
                         const mid = Math.ceil((lo + hi) / 2);
-                        el.textContent = words.slice(0, mid).join("");
+                        fillEl(el, rest.slice(0, mid));
                         if (overflows()) {
                             hi = mid - 1;
                         } else {
@@ -1290,7 +2319,7 @@
                     }
 
                     // Заголовок не режем: переносим целиком
-                    if (block.type === "h" && lo < words.length) {
+                    if (block.type === "h" && lo < rest.length) {
                         lo = 0;
                     }
 
@@ -1298,24 +2327,30 @@
                         body.removeChild(el);
                         if (!body.childNodes.length) {
                             // Даже одно слово не влезает: кладём как есть
-                            el.textContent = words.join("");
+                            fillEl(el, rest);
                             body.appendChild(el);
-                            newPage();
+                            newPage({ c: c, k: k + 1, w: 0 });
                             return;
                         }
-                    } else {
-                        el.textContent = words.slice(0, lo).join("");
-                        words = words.slice(lo);
-                        while (words.length && !words[0].trim()) {
-                            words.shift();
-                        }
-                        continued = true;
+                        newPage({ c: c, k: k, w: offset });
+                        continue;
                     }
-                    newPage();
+
+                    fillEl(el, rest.slice(0, lo));
+                    offset += lo;
+                    rest = rest.slice(lo);
+                    while (rest.length && (rest[0].s || rest[0].br)) {
+                        rest = rest.slice(1);
+                        offset++;
+                    }
+                    continued = true;
+                    if (rest.length) {
+                        newPage({ c: c, k: k, w: offset });
+                    }
                 }
             }
 
-            function placeImage(block) {
+            function placeImage(block, anchor) {
                 return imageUrl(epub, block.path).then(function (url) {
                     if (!url || token !== state.token) {
                         return;
@@ -1331,7 +2366,7 @@
                         body.appendChild(fig);
                         if (overflows() && body.childNodes.length > 1) {
                             body.removeChild(fig);
-                            newPage();
+                            newPage(anchor);
                             body.appendChild(fig);
                         }
                     });
@@ -1343,6 +2378,7 @@
             coverPage.className = "book-page cover-page";
             coverPage.setAttribute("data-density", "hard");
             pages.push(coverPage);
+            anchors.push(null);
 
             const coverReady = epub.coverPath
                 ? imageUrl(epub, epub.coverPath).then(function (url) {
@@ -1356,20 +2392,25 @@
                 });
 
             let chain = coverReady;
-            epub.chapters.forEach(function (blocks) {
+            epub.chapters.forEach(function (chapter, c) {
                 chain = chain.then(function () {
                     if (token !== state.token) {
                         return;
                     }
                     // Каждая глава с новой страницы
                     if (!body || body.childNodes.length) {
-                        newPage();
+                        newPage({ c: c, k: 0, w: 0 });
+                    } else {
+                        anchors[anchors.length - 1] = { c: c, k: 0, w: 0 };
                     }
                     let inner = Promise.resolve();
-                    blocks.forEach(function (block) {
+                    chapter.blocks.forEach(function (block, k) {
                         inner = inner.then(function () {
+                            if (token !== state.token) {
+                                return;
+                            }
                             if (block.type === "img") {
-                                return placeImage(block);
+                                return placeImage(block, { c: c, k: k, w: 0 });
                             }
                             if (block.type === "hr") {
                                 const hr = document.createElement("hr");
@@ -1379,7 +2420,7 @@
                                 }
                                 return;
                             }
-                            placeText(block);
+                            placeText(block, c, k);
                         });
                     });
                     return inner;
@@ -1392,9 +2433,18 @@
                     return null;
                 }
                 // Пустую последнюю страницу убираем
-                if (body && !body.childNodes.length) {
+                if (body && !body.childNodes.length && pages.length > 1) {
                     pages.pop().remove();
+                    anchors.pop();
                 }
+
+                // Номера страниц: обложка без номера, первая страница текста = 1
+                pages.forEach(function (p, i) {
+                    const num = p.querySelector(".page-number");
+                    if (num) {
+                        num.textContent = String(i);
+                    }
+                });
 
                 // Задняя обложка
                 const back = document.createElement("div");
@@ -1404,13 +2454,24 @@
                 end.textContent = "Конец";
                 back.appendChild(end);
                 pages.push(back);
+                anchors.push(null);
 
-                pages.forEach(function (p, i) {
-                    const num = p.querySelector(".page-number");
-                    if (num) {
-                        num.textContent = String(i + 1);
+                state.anchors = anchors;
+                state.contentLast = pages.length - 2;
+
+                // Оглавление: главы и метки → страницы
+                state.toc = (epub.tocRaw || []).map(function (item) {
+                    const c = epub.pathIndex[item.path];
+                    if (c === undefined) {
+                        return null;
                     }
-                });
+                    const k = item.frag && item.frag in epub.chapters[c].ids ? epub.chapters[c].ids[item.frag] : 0;
+                    return {
+                        title: item.title,
+                        depth: item.depth,
+                        page: pageForAnchor({ c: c, k: k, w: 0 })
+                    };
+                }).filter(Boolean);
 
                 return { pages: pages, layout: layout };
             });
@@ -1419,47 +2480,78 @@
 
     /* ---------- Управление читалкой ---------- */
 
-    els.close.addEventListener("click", closeReader);
+    els.close.addEventListener("click", function () {
+        closeReader(false);
+    });
 
     els.prev.addEventListener("click", function () {
         if (state.flip) {
-            state.flip.flipPrev();
+            state.flip.flipPrev("bottom");
         }
     });
 
     els.next.addEventListener("click", function () {
         if (state.flip) {
-            state.flip.flipNext();
+            state.flip.flipNext("bottom");
         }
+    });
+
+    els.bookmarkButton.addEventListener("click", toggleBookmark);
+
+    // Ползунок: пока тянешь, видно номер страницы; отпустил: переход
+    els.slider.addEventListener("input", function () {
+        const idx = Number(els.slider.value);
+        els.readerCount.textContent = countText([idx]);
+        els.chapter.textContent = chapterFor(idx);
+    });
+
+    els.slider.addEventListener("change", function () {
+        goTo(Number(els.slider.value));
     });
 
     document.addEventListener("keydown", function (e) {
         if (els.reader.hidden) {
             return;
         }
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") {
+            if (e.key === "Escape") {
+                e.target.blur();
+            }
+            return;
+        }
         if (e.key === "Escape") {
-            closeReader();
-        } else if (e.key === "ArrowLeft" && state.flip) {
-            state.flip.flipPrev();
-        } else if (e.key === "ArrowRight" && state.flip) {
-            state.flip.flipNext();
+            if (panelOpen()) {
+                closePanels();
+            } else {
+                closeReader(false);
+            }
+        } else if ((e.key === "ArrowLeft" || e.key === "PageUp") && state.flip) {
+            e.preventDefault();
+            state.flip.flipPrev("bottom");
+        } else if ((e.key === "ArrowRight" || e.key === "PageDown") && state.flip) {
+            e.preventDefault();
+            state.flip.flipNext("bottom");
         }
     });
 
     // Повернули телефон или поменяли размер окна: пересобираем страницы
     let resizeTimer = 0;
     window.addEventListener("resize", function () {
-        if (els.reader.hidden || !state.flip || !state.stageSize) {
+        if (els.reader.hidden || !state.book) {
             return;
         }
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
+            if (!state.flip || !state.stageSize) {
+                return;
+            }
             const rect = els.stage.getBoundingClientRect();
             if (Math.abs(rect.width - state.stageSize.w) < 40 && Math.abs(rect.height - state.stageSize.h) < 40) {
                 return;
             }
-            const book = state.book;
-            buildBook(state.token, book.progress || 0, book.page || 0, true);
+            applySettings();
+            buildBook(capturePosition());
         }, 300);
     });
 

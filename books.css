@@ -4,27 +4,6 @@
     и в светлой, и в тёмной теме.
 */
 
-/* ---------- Цвета бумаги ---------- */
-
-:root {
-    --paper: #f6efe1;
-    --paper-edge: #e6dcc6;
-    --ink: #2a241c;
-    --ink-soft: #7a6f60;
-    --reader-bg: #0c0d13;
-}
-
-[data-theme="light"] {
-    --reader-bg: #ecedf3;
-}
-
-[data-theme="dark"] {
-    /* Ночью бумага тёмная, чтобы не слепила */
-    --paper: #24232a;
-    --paper-edge: #2f2e36;
-    --ink: #e4e0d6;
-    --ink-soft: #9b968a;
-}
 
 /* ---------- Раздел «Читать книгу» ---------- */
 
@@ -258,38 +237,196 @@ body.reader-open {
     overflow: hidden;
 }
 
+/* Цвета читалки зависят от выбранного цвета страницы, а не от темы сайта */
 .reader {
+    --r-bg: #e3d6bd;
+    --r-bar: rgba(246, 238, 220, 0.94);
+    --r-text: #3b2f22;
+    --r-muted: #7d6b55;
+    --r-line: rgba(80, 60, 30, 0.16);
+    --r-hover: rgba(80, 60, 30, 0.08);
+    --r-accent: #a5642a;
+    --paper: #f6ecd6;
+    --paper-edge: #e9dcc0;
+    --ink: #3a2e20;
+    --ink-soft: #8c7a62;
+
     position: fixed;
     inset: 0;
     z-index: 3000;
     display: flex;
     flex-direction: column;
-    background:
-        radial-gradient(900px 500px at 50% -10%, var(--accent-soft), transparent 70%),
-        var(--reader-bg);
+    color: var(--r-text);
+    background: var(--r-bg);
+}
+
+.reader[data-paper="white"] {
+    --r-bg: #e7e8ed;
+    --r-bar: rgba(255, 255, 255, 0.94);
+    --r-text: #1d1d22;
+    --r-muted: #6b6b75;
+    --r-line: rgba(0, 0, 0, 0.1);
+    --r-hover: rgba(0, 0, 0, 0.05);
+    --r-accent: #5b4bdb;
+    --paper: #ffffff;
+    --paper-edge: #efeff2;
+    --ink: #1c1c20;
+    --ink-soft: #8a8a92;
+}
+
+.reader[data-paper="dark"] {
+    --r-bg: #0d0e13;
+    --r-bar: rgba(25, 26, 33, 0.94);
+    --r-text: #e6e3dc;
+    --r-muted: #9c988f;
+    --r-line: rgba(255, 255, 255, 0.1);
+    --r-hover: rgba(255, 255, 255, 0.07);
+    --r-accent: #b3a8ff;
+    --paper: #1f1f25;
+    --paper-edge: #2a2a31;
+    --ink: #d9d5cc;
+    --ink-soft: #8f8b82;
 }
 
 .reader[hidden] {
     display: none !important;
 }
 
-.reader-bar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
+.reader:focus {
+    outline: none;
 }
 
-.reader-close {
+/* Панели сверху и снизу */
+.reader-bar {
+    position: relative;
+    z-index: 10;
     flex: 0 0 auto;
-    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--r-bar);
+    transition: opacity 0.25s ease;
+}
+
+.reader-top {
+    border-bottom: 1px solid var(--r-line);
+}
+
+.reader-bottom {
+    gap: 10px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--r-line);
+}
+
+/* Панели прячутся, чтобы не мешать тексту. Место под ними остаётся,
+   поэтому страницы не прыгают */
+.reader.ui-hidden .reader-bar {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.r-btn,
+.r-icon {
+    flex: 0 0 auto;
+    height: 40px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--r-text);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.r-icon {
+    width: 40px;
+    padding: 0;
+}
+
+.r-btn:hover:not(:disabled),
+.r-icon:hover:not(:disabled) {
+    background: var(--r-hover);
+    border-color: transparent;
+}
+
+.r-icon.active {
+    color: var(--r-accent);
+    background: var(--r-hover);
+}
+
+.r-icon:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.r-btn svg,
+.r-icon svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Закладка поставлена: значок закрашен */
+#bookmarkButton.active svg {
+    fill: currentColor;
+}
+
+.r-text-icon {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.1rem;
+}
+
+#fullscreenButton .icon-exit,
+.reader.is-fullscreen #fullscreenButton .icon-enter {
+    display: none;
+}
+
+.reader.is-fullscreen #fullscreenButton .icon-exit {
+    display: block;
 }
 
 .reader-title {
     flex: 1 1 auto;
     min-width: 0;
+    padding: 0 6px;
     font-weight: 600;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Ползунок и номер страницы */
+.reader-progress {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.reader-progress-text {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.8rem;
+    color: var(--r-muted);
+}
+
+.reader-chapter {
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -297,8 +434,18 @@ body.reader-open {
 
 .reader-count {
     flex: 0 0 auto;
-    font-size: 0.88rem;
-    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.reader-slider {
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--r-accent);
+    background: transparent;
+    border: none;
+    cursor: pointer;
 }
 
 .reader-stage {
@@ -321,10 +468,10 @@ body.reader-open {
     padding: 14px 18px;
     transform: translate(-50%, -50%);
     text-align: center;
-    color: var(--text);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-small);
-    background: var(--surface-2);
+    color: var(--r-text);
+    border: 1px solid var(--r-line);
+    border-radius: 12px;
+    background: var(--r-bar);
 }
 
 .reader-status[hidden] {
@@ -332,48 +479,313 @@ body.reader-open {
 }
 
 .reader-status.error {
-    border-color: rgba(255, 107, 122, 0.55);
+    border-color: rgba(214, 58, 76, 0.6);
 }
 
-/* Стрелки по бокам (на телефоне внизу) */
-.reader-nav {
+/* Короткое сообщение внизу */
+.reader-toast {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    display: flex;
-    justify-content: space-between;
-    padding: 0 10px;
+    left: 50%;
+    bottom: 90px;
+    z-index: 30;
+    padding: 9px 16px;
+    transform: translateX(-50%);
+    font-size: 0.88rem;
+    color: var(--r-text);
+    border: 1px solid var(--r-line);
+    border-radius: 999px;
+    background: var(--r-bar);
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.4);
     pointer-events: none;
 }
 
-.reader-arrow {
-    width: 46px;
-    height: 46px;
-    padding: 0;
-    display: inline-flex;
+.reader-toast[hidden] {
+    display: none;
+}
+
+/* ---------- Панели настроек и оглавления ---------- */
+
+.reader-panel {
+    position: absolute;
+    top: 62px;
+    right: 12px;
+    z-index: 20;
+    width: 330px;
+    max-height: calc(100% - 140px);
+    overflow-y: auto;
+    padding: 16px;
+    color: var(--r-text);
+    border: 1px solid var(--r-line);
+    border-radius: 16px;
+    background: var(--r-bar);
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+}
+
+.reader-panel-wide {
+    width: 380px;
+    padding: 10px;
+}
+
+.reader-panel[hidden] {
+    display: none;
+}
+
+.r-group + .r-group,
+.r-text-settings {
+    margin-top: 16px;
+}
+
+.r-text-settings[hidden] {
+    display: none;
+}
+
+.r-label {
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--r-muted);
+}
+
+/* Цвета страницы: три кружка */
+.r-papers {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.r-paper {
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    color: var(--text);
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: var(--pill-bg);
-    backdrop-filter: blur(10px);
-    pointer-events: auto;
+    gap: 6px;
+    font: inherit;
+    font-size: 0.82rem;
+    color: var(--r-text);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--r-hover);
+    cursor: pointer;
 }
 
-.reader-arrow:disabled {
-    opacity: 0.3;
+.r-paper span {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.18);
 }
 
-.reader-arrow svg {
-    width: 22px;
-    height: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.r-paper[data-value="white"] span {
+    background: #ffffff;
+}
+
+.r-paper[data-value="sepia"] span {
+    background: #f6ecd6;
+}
+
+.r-paper[data-value="dark"] span {
+    background: #1f1f25;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.r-paper.active {
+    border-color: var(--r-accent);
+}
+
+/* Кнопки-переключатели */
+.r-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.r-fonts {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.r-seg button,
+.r-seg-btn {
+    min-height: 38px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 0.86rem;
+    color: var(--r-text);
+    border: 1px solid var(--r-line);
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.r-seg button.active {
+    color: var(--r-accent);
+    border-color: var(--r-accent);
+    background: var(--r-hover);
+    font-weight: 600;
+}
+
+.r-seg button:hover:not(.active),
+.r-seg-btn:hover:not(:disabled) {
+    background: var(--r-hover);
+}
+
+.r-seg-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.r-size {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+}
+
+.r-size span {
+    min-width: 32px;
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.r-note {
+    margin: 14px 0 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--r-muted);
+}
+
+.r-reset {
+    width: 100%;
+    margin-top: 16px;
+    padding: 9px;
+    font: inherit;
+    font-size: 0.84rem;
+    color: var(--r-muted);
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.r-reset:hover {
+    color: var(--r-text);
+    background: var(--r-hover);
+}
+
+/* Вкладки «Оглавление / Закладки» */
+.r-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    background: var(--r-hover);
+}
+
+.r-tabs button {
+    padding: 8px;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--r-muted);
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.r-tabs button[aria-selected="true"] {
+    color: var(--r-text);
+    background: var(--r-bar);
+    box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.3);
+}
+
+.r-list[hidden] {
+    display: none;
+}
+
+.r-item {
+    width: 100%;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    column-gap: 12px;
+    text-align: left;
+    font: inherit;
+    color: var(--r-text);
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.r-item:hover {
+    background: var(--r-hover);
+}
+
+.r-item.current {
+    color: var(--r-accent);
+    font-weight: 600;
+}
+
+.r-item-title {
+    grid-column: 1;
+    font-size: 0.92rem;
+    line-height: 1.35;
+}
+
+.r-item-sub {
+    grid-column: 1;
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--r-muted);
+}
+
+.r-item-page {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 0.8rem;
+    color: var(--r-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.r-mark {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.r-mark .r-item {
+    flex: 1 1 auto;
+}
+
+.r-mark-delete {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    font-size: 1.3rem;
+    line-height: 1;
+    color: var(--r-muted);
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.r-mark-delete:hover {
+    color: #d63a4c;
+    background: var(--r-hover);
+}
+
+.r-empty {
+    margin: 10px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--r-muted);
 }
 
 /* ---------- Книга ---------- */
@@ -412,15 +824,69 @@ body.reader-open {
     box-shadow: inset 18px 0 24px -20px rgba(0, 0, 0, 0.45);
 }
 
-.pdf-page {
-    background: #ffffff;
+/* Красная ленточка на странице с закладкой */
+.book-page.has-bookmark::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 22px;
+    width: 16px;
+    height: 38px;
+    background: #d64545;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+    pointer-events: none;
 }
 
-.pdf-page img {
-    width: 100%;
-    height: 100%;
+/* Страница PDF: картинка и номер внизу */
+.pdf-page {
+    display: flex;
+    flex-direction: column;
+}
+
+.pdf-image {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper);
+}
+
+.pdf-image img {
+    max-width: 100%;
+    max-height: 100%;
     display: block;
     object-fit: contain;
+}
+
+/* Тёплая страница для PDF: белый фон файла становится цветом бумаги */
+.reader[data-paper="sepia"] .pdf-image img {
+    mix-blend-mode: multiply;
+}
+
+/* Тень у корешка поверх картинки PDF */
+.pdf-image {
+    position: relative;
+}
+
+.pdf-image::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.pdf-page.--left .pdf-image::after {
+    box-shadow: inset -18px 0 24px -20px rgba(0, 0, 0, 0.45);
+}
+
+.pdf-page.--right .pdf-image::after {
+    box-shadow: inset 18px 0 24px -20px rgba(0, 0, 0, 0.45);
+}
+
+/* Тёмная страница для PDF: цвета переворачиваются */
+.reader[data-paper="dark"] .pdf-image img {
+    filter: invert(0.88) hue-rotate(180deg);
 }
 
 .cover-page img {
@@ -442,8 +908,7 @@ body.reader-open {
     display: flex;
     align-items: center;
     justify-content: center;
-    background:
-        linear-gradient(160deg, var(--paper-edge), var(--paper));
+    background: linear-gradient(160deg, var(--paper-edge), var(--paper));
 }
 
 .back-page span {
@@ -458,7 +923,7 @@ body.reader-open {
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 30px 30px 14px;
+    padding: calc(var(--r-pad, 30px) * 0.9) var(--r-pad, 30px) 6px;
     box-sizing: border-box;
 }
 
@@ -466,9 +931,9 @@ body.reader-open {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
-    font-size: 17px;
-    line-height: 1.55;
+    font-family: var(--r-font, Georgia, serif);
+    font-size: var(--r-size, 18px);
+    line-height: var(--r-line, 1.6);
     text-align: justify;
     hyphens: auto;
     -webkit-hyphens: auto;
@@ -484,13 +949,23 @@ body.reader-open {
     text-indent: 0;
 }
 
+.page-body em {
+    font-style: italic;
+}
+
+.page-body strong {
+    font-weight: 700;
+}
+
 .page-body h2,
 .page-body h3 {
-    margin: 0.6em 0 0.7em;
+    margin: 0.6em 0 0.8em;
     font-family: inherit;
     font-weight: 700;
     line-height: 1.3;
     text-align: center;
+    text-indent: 0;
+    hyphens: manual;
     color: var(--ink);
     background: none;
     -webkit-text-fill-color: currentColor;
@@ -508,6 +983,7 @@ body.reader-open {
     margin: 0.5em 0;
     font-size: 0.85em;
     white-space: pre-wrap;
+    text-align: left;
 }
 
 .page-body hr {
@@ -528,17 +1004,22 @@ body.reader-open {
     object-fit: contain;
 }
 
-/* Высота номера страницы постоянная: от неё зависит, сколько текста влезет */
+.reader[data-paper="dark"] .page-figure img {
+    filter: brightness(0.9);
+}
+
+/* Номер страницы внизу по центру, как в книге */
 .page-number {
     flex: 0 0 auto;
-    height: 28px;
-    padding-top: 8px;
+    height: 30px;
+    padding-top: 6px;
     line-height: 20px;
     box-sizing: border-box;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     text-align: center;
     color: var(--ink-soft);
+    background: var(--paper);
 }
 
 /* ---------- Телефон ---------- */
@@ -550,32 +1031,39 @@ body.reader-open {
     }
 
     .reader-bar {
-        padding: 10px 12px;
-        gap: 8px;
+        padding: 6px 8px;
+        gap: 2px;
     }
 
-    .reader-count {
-        font-size: 0.78rem;
+    .reader-bottom {
+        gap: 6px;
+    }
+
+    .r-btn span {
+        display: none;
+    }
+
+    .r-btn {
+        width: 40px;
+        padding: 0;
     }
 
     .reader-stage {
-        padding: 6px 6px 0;
+        padding: 6px;
     }
 
-    /* Стрелки уходят вниз, чтобы не закрывать текст */
-    .reader-nav {
-        position: static;
-        justify-content: center;
-        gap: 28px;
-        padding: 8px 0 max(10px, env(safe-area-inset-bottom));
+    /* Панели на телефоне выезжают снизу на всю ширину */
+    .reader-panel,
+    .reader-panel-wide {
+        top: auto;
+        left: 8px;
+        right: 8px;
+        bottom: 76px;
+        width: auto;
+        max-height: 70%;
     }
 
-    .page-inner {
-        padding: 22px 20px 10px;
-    }
-
-    .page-body {
-        font-size: 16px;
-        line-height: 1.5;
+    .reader-toast {
+        bottom: 84px;
     }
 }

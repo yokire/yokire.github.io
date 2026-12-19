@@ -121,26 +121,118 @@
 
 <!-- Читалка: окно на весь экран, открывается при нажатии на книгу -->
 <div class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="readerTitle" hidden>
-    <div class="reader-bar">
-        <button class="secondary-button reader-close" id="readerClose" type="button">
-            Закрыть
+
+    <!-- Верхняя панель -->
+    <div class="reader-bar reader-top">
+        <button class="r-btn" id="readerClose" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+            <span>Полка</span>
         </button>
         <div class="reader-title" id="readerTitle"></div>
-        <div class="reader-count" id="readerCount"></div>
+        <button class="r-icon" id="tocButton" type="button" aria-label="Оглавление и закладки" title="Оглавление и закладки">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg>
+        </button>
+        <button class="r-icon" id="bookmarkButton" type="button" aria-pressed="false" aria-label="Поставить закладку" title="Закладка на этой странице">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>
+        </button>
+        <button class="r-icon r-text-icon" id="settingsButton" type="button" aria-label="Настройки текста" title="Шрифт и цвет страницы">Аа</button>
+        <button class="r-icon" id="fullscreenButton" type="button" aria-label="Во весь экран" title="Во весь экран">
+            <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+            <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path></svg>
+        </button>
     </div>
 
+    <!-- Здесь лежит книга -->
     <div class="reader-stage" id="readerStage">
         <div class="reader-status" id="readerStatus"></div>
     </div>
 
-    <div class="reader-nav">
-        <button class="reader-arrow" id="readerPrev" type="button" aria-label="Предыдущая страница">
+    <!-- Нижняя панель: листать и перейти к странице -->
+    <div class="reader-bar reader-bottom">
+        <button class="r-icon" id="readerPrev" type="button" aria-label="Предыдущая страница">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
         </button>
-        <button class="reader-arrow" id="readerNext" type="button" aria-label="Следующая страница">
+        <div class="reader-progress">
+            <div class="reader-progress-text">
+                <span class="reader-chapter" id="readerChapter"></span>
+                <span class="reader-count" id="readerCount"></span>
+            </div>
+            <input class="reader-slider" id="readerSlider" type="range" min="0" max="0" value="0" step="1" aria-label="Перейти к странице">
+        </div>
+        <button class="r-icon" id="readerNext" type="button" aria-label="Следующая страница">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
         </button>
     </div>
+
+    <!-- Настройки текста -->
+    <div class="reader-panel" id="settingsPanel" role="dialog" aria-label="Настройки текста" hidden>
+        <div class="r-group">
+            <div class="r-label">Цвет страницы</div>
+            <div class="r-papers">
+                <button class="r-paper" type="button" data-set="paper" data-value="white"><span></span>Белый</button>
+                <button class="r-paper" type="button" data-set="paper" data-value="sepia"><span></span>Тёплый</button>
+                <button class="r-paper" type="button" data-set="paper" data-value="dark"><span></span>Тёмный</button>
+            </div>
+        </div>
+
+        <div class="r-text-settings">
+            <div class="r-group">
+                <div class="r-label">Размер текста</div>
+                <div class="r-size">
+                    <button class="r-seg-btn" id="fontSmaller" type="button" aria-label="Мельче">А−</button>
+                    <span id="fontSizeValue">18</span>
+                    <button class="r-seg-btn" id="fontBigger" type="button" aria-label="Крупнее">А+</button>
+                </div>
+            </div>
+
+            <div class="r-group">
+                <div class="r-label">Шрифт</div>
+                <div class="r-seg r-fonts">
+                    <button type="button" data-set="font" data-value="pt" style="font-family: 'PT Serif', Georgia, serif">PT Serif</button>
+                    <button type="button" data-set="font" data-value="literata" style="font-family: Literata, Georgia, serif">Literata</button>
+                    <button type="button" data-set="font" data-value="georgia" style="font-family: Georgia, 'Times New Roman', serif">Georgia</button>
+                    <button type="button" data-set="font" data-value="sans" style="font-family: Inter, Arial, sans-serif">Без засечек</button>
+                </div>
+            </div>
+
+            <div class="r-group">
+                <div class="r-label">Между строк</div>
+                <div class="r-seg">
+                    <button type="button" data-set="line" data-value="tight">Плотно</button>
+                    <button type="button" data-set="line" data-value="normal">Обычно</button>
+                    <button type="button" data-set="line" data-value="loose">Свободно</button>
+                </div>
+            </div>
+
+            <div class="r-group">
+                <div class="r-label">Поля</div>
+                <div class="r-seg">
+                    <button type="button" data-set="margin" data-value="narrow">Узкие</button>
+                    <button type="button" data-set="margin" data-value="medium">Средние</button>
+                    <button type="button" data-set="margin" data-value="wide">Широкие</button>
+                </div>
+            </div>
+        </div>
+
+        <p class="r-note" id="pdfNote" hidden>
+            В PDF страницы показываются как в самом файле, поэтому меняется только цвет страницы.
+        </p>
+
+        <button class="r-reset" id="settingsReset" type="button">Как было по умолчанию</button>
+    </div>
+
+    <!-- Оглавление и закладки -->
+    <div class="reader-panel reader-panel-wide" id="tocPanel" role="dialog" aria-label="Оглавление и закладки" hidden>
+        <div class="r-tabs" role="tablist">
+            <button type="button" role="tab" id="tabToc" data-tab="toc" aria-selected="true">Оглавление</button>
+            <button type="button" role="tab" id="tabMarks" data-tab="marks" aria-selected="false">Закладки</button>
+        </div>
+        <div class="r-list" id="tocList"></div>
+        <div class="r-list" id="marksList" hidden></div>
+    </div>
+
+    <!-- Короткое сообщение, например «Закладка добавлена» -->
+    <div class="reader-toast" id="readerToast" role="status" aria-live="polite" hidden></div>
 </div>
 
 <script src="nav.js"></script>
