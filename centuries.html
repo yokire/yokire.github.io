@@ -81,8 +81,8 @@
             <span class="g-nation-name" id="hudName"></span>
         </div>
         <div class="g-stats">
-            <span class="g-stat" title="Год"><b id="hudYear"></b></span>
-            <span class="g-stat" title="Казна и доход за год">Казна <b id="hudGold"></b></span>
+            <span class="g-stat g-date" title="Дата"><b id="hudYear"></b></span>
+            <span class="g-stat" title="Монеты в казне и доход за год">Монеты <b id="hudGold"></b></span>
             <span class="g-stat" title="Воинов во всех провинциях">Войско <b id="hudArmy"></b></span>
             <span class="g-stat" title="Люди, которых можно призвать в войско">Резерв <b id="hudMan"></b></span>
             <span class="g-stat" title="Порядок в стране: при низком возможны мятежи">Порядок <b id="hudStab"></b></span>
@@ -92,7 +92,13 @@
             <button class="g-btn" type="button" data-panel="realm">Держава</button>
             <button class="g-btn" type="button" data-panel="chronicle">Летопись</button>
             <button class="g-btn g-menu-btn" type="button" id="gameMenuButton" aria-label="Меню игры">⋯</button>
-            <button class="g-btn g-next" type="button" id="nextTurn">Следующий год</button>
+            <div class="g-speed" role="group" aria-label="Скорость времени">
+                <button class="g-btn g-pause" type="button" id="pauseBtn" aria-label="Пустить время">▶</button>
+                <button class="g-btn" type="button" data-speed="1" aria-label="Обычная скорость">1×</button>
+                <button class="g-btn" type="button" data-speed="2" aria-label="Скорость в 2 раза">2×</button>
+                <button class="g-btn" type="button" data-speed="3" aria-label="Скорость в 3 раза">3×</button>
+                <button class="g-btn" type="button" data-speed="5" aria-label="Скорость в 5 раз">5×</button>
+            </div>
         </div>
     </div>
 

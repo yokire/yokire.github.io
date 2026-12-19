@@ -182,6 +182,106 @@ body.game-page main.game {
     margin-left: auto;
 }
 
+/* Кнопки скорости времени */
+.g-speed {
+    display: inline-flex;
+    gap: 0;
+    border-radius: 10px;
+}
+
+.game .g-speed .g-btn {
+    min-width: 42px;
+    padding: 8px 10px;
+    border-radius: 0;
+    margin-left: -1px;
+}
+
+.game .g-speed .g-btn:first-child {
+    border-radius: 10px 0 0 10px;
+    margin-left: 0;
+}
+
+.game .g-speed .g-btn:last-child {
+    border-radius: 0 10px 10px 0;
+}
+
+.game .g-speed .g-btn.active {
+    position: relative;
+    color: #ffffff;
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
+.game .g-speed .g-btn.g-pause.active {
+    background: var(--accent-soft);
+    color: var(--text);
+    border-color: var(--accent);
+}
+
+.g-hud.is-paused .g-date b::after {
+    content: " · пауза";
+    color: var(--yellow);
+    font-weight: 600;
+}
+
+.g-ruler {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin: 6px 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.g-ruler-crest {
+    flex: 0 0 auto;
+    width: 42px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 22px;
+    font-weight: 700;
+    border: 2px solid rgba(0, 0, 0, 0.35);
+    border-radius: 8px 8px 21px 21px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.g-ruler b {
+    display: block;
+    font-size: 15px;
+}
+
+.g-ruler small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.g-ruler small.g-trait {
+    color: var(--accent-light);
+}
+
+.g-send {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: var(--accent-soft);
+}
+
+.g-send .g-range-label {
+    margin-top: 0;
+}
+
+.g-sizes.two {
+    grid-template-columns: repeat(2, 1fr);
+}
+
 .game .g-btn.g-next {
     color: #ffffff;
     border-color: transparent;
@@ -268,6 +368,15 @@ body.game-page main.game {
 
 .g-hint[hidden] {
     display: none;
+}
+
+/* Подсказка не мешает нажимать на карту, кроме кнопки «Отмена» */
+.g-hint {
+    pointer-events: none;
+}
+
+.g-hint .g-btn {
+    pointer-events: auto;
 }
 
 .game .g-hint .g-btn {
@@ -843,6 +952,21 @@ body.game-page main.game.side-open {
         min-width: 38px;
     }
 
+    .g-hud-buttons {
+        flex-wrap: wrap;
+    }
+
+    .g-speed {
+        flex: 1 1 100%;
+        display: flex;
+    }
+
+    .game .g-speed .g-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        font-size: 14px;
+    }
+
     /* Панель снизу поверх карты */
     body.game-page main.game.side-open {
         grid-template-columns: minmax(0, 1fr);
@@ -903,8 +1027,5 @@ body.game-page main.game.side-open {
         padding: 6px 5px;
     }
 
-    .game .g-hud-buttons .g-btn.g-next {
-        flex: 1 1 100%;
-        font-size: 14px;
-    }
+
 }
