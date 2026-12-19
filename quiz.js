@@ -44,6 +44,11 @@ const STORAGE_MESSAGES = {
     offline: "Нет связи с базой игроков. Проверьте интернет и обновите страницу.",
     noTables: "База игроков ещё не настроена: таблицы не созданы.",
     nameTaken: "Игрок с таким именем уже есть. Придумайте другое имя.",
+    badCode: "Код должен быть не короче 6 символов.",
+    wrongCode: "Неверный код.",
+    locked: "Слишком много неверных кодов. Попробуйте позже.",
+    noPlayer: "Такого игрока больше нет.",
+    badToken: "Этот браузер больше не может сохранять результаты в профиль. Откройте свой профиль, нажмите «Это мой профиль» и введите код.",
     unknown: "База игроков сейчас не отвечает. Попробуйте позже."
 };
 
@@ -58,6 +63,10 @@ class StorageError extends Error {
 const quizStorage = {
 
     MY_ID_KEY: "myQuizProfileId",
+
+    // Ключ, который база выдала этому браузеру после создания профиля
+    // или ввода кода. С ним можно сохранять результаты в свой профиль.
+    MY_TOKEN_KEY: "myQuizToken",
 
     // Клиент Supabase создаём один раз, при первом обращении
     _client: null,
@@ -132,41 +141,87 @@ const quizStorage = {
         });
     },
 
-    // Создать нового игрока. Возвращает созданного игрока.
-    async addPlayer(name) {
-        const response = await this._db()
-            .from("quiz_players")
-            .insert({ name: name })
-            .select("id, name, created_at")
-            .single();
-
+    /*
+        Ответ функций базы с кодом: { ok: true, ... } или { ok: false, error: "..." }.
+        Превращаем ошибку в понятный текст для игрока.
+    */
+    _check(response) {
         if (response.error) {
             this._fail(response.error);
         }
 
-        return {
-            id: response.data.id,
-            name: response.data.name,
-            createdAt: new Date(response.data.created_at).getTime(),
-            results: []
+        const data = response.data || {};
+
+        if (data.ok) {
+            return data;
+        }
+
+        const kinds = {
+            bad_code: "badCode",
+            wrong_code: "wrongCode",
+            locked: "locked",
+            no_player: "noPlayer",
+            bad_token: "badToken"
         };
+
+        const error = new StorageError(kinds[data.error] || "unknown");
+
+        if (data.error === "wrong_code" && data.left) {
+            error.message = "Неверный код. Осталось попыток: " + data.left + ".";
+        }
+
+        if (data.error === "locked" && data.minutes) {
+            error.message = "Слишком много неверных кодов. Попробуйте через " + data.minutes + " мин.";
+        }
+
+        throw error;
     },
 
-    // Добавить игроку результат одной игры
-    async saveResult(playerId, result) {
-        const response = await this._db()
-            .from("quiz_results")
-            .insert({
-                player_id: playerId,
-                category: result.category,
-                correct: result.correct,
-                wrong: result.wrong,
-                total: result.total,
-                mistakes: result.mistakes
-            });
+    // Создать нового игрока с кодом. Возвращает { id, token }.
+    async addPlayer(name, code) {
+        const response = await this._db().rpc("quiz_create_player", {
+            p_name: name,
+            p_code: code
+        });
 
-        if (response.error) {
-            this._fail(response.error);
+        const data = this._check(response);
+
+        return { id: data.player_id, token: data.token };
+    },
+
+    // Войти в профиль по коду. Возвращает { token, newCode }.
+    // newCode = true, если у профиля не было кода и этот код стал его кодом.
+    async claimPlayer(playerId, code) {
+        const response = await this._db().rpc("quiz_claim_player", {
+            p_player_id: playerId,
+            p_code: code
+        });
+
+        const data = this._check(response);
+
+        return { token: data.token, newCode: data.new_code === true };
+    },
+
+    // Добавить результат одной игры в свой профиль (по ключу этого браузера)
+    async saveResult(result) {
+        const response = await this._db().rpc("quiz_add_result", {
+            p_token: this.getMyToken() || "",
+            p_category: result.category,
+            p_correct: result.correct,
+            p_wrong: result.wrong,
+            p_total: result.total,
+            p_mistakes: result.mistakes
+        });
+
+        try {
+            this._check(response);
+        } catch (error) {
+            // Ключ больше не подходит: забываем его, профиль нужно открыть кодом
+            if (error.kind === "badToken") {
+                this.clearMyToken();
+            }
+
+            throw error;
         }
     },
 
@@ -186,6 +241,20 @@ const quizStorage = {
 
     clearMyPlayerId() {
         localStorage.removeItem(this.MY_ID_KEY);
+    },
+
+    getMyToken() {
+        return localStorage.getItem(this.MY_TOKEN_KEY);
+    },
+
+    clearMyToken() {
+        localStorage.removeItem(this.MY_TOKEN_KEY);
+    },
+
+    // Запомнить: этот профиль — свой в этом браузере, и его ключ
+    setMyProfile(playerId, token) {
+        localStorage.setItem(this.MY_ID_KEY, playerId);
+        localStorage.setItem(this.MY_TOKEN_KEY, token);
     }
 };
 
@@ -326,11 +395,21 @@ let questionIndex = 0;        // номер текущего вопроса
 let correctCount = 0;         // сколько правильных ответов
 let mistakes = [];            // ошибки этой игры
 let answered = false;         // ответили ли уже на текущий вопрос
+let myPlayerId = null;        // свой профиль этого браузера (обновляется на экране игроков)
 
 
-// Найти свой профиль (игрока, созданного в этом браузере).
-// Если список игроков уже загружен, его можно передать, чтобы не спрашивать базу ещё раз.
+// Свой профиль этого браузера, в который можно сохранять результаты
+// (браузер знает и сам профиль, и его ключ). Иначе null.
 async function getMyPlayer(loadedPlayers) {
+    const found = await findRememberedPlayer(loadedPlayers);
+
+    return found && quizStorage.getMyToken() ? found : null;
+}
+
+
+// Профиль, который помнит этот браузер (даже если ключа к нему ещё нет).
+// Если список игроков уже загружен, его можно передать, чтобы не спрашивать базу ещё раз.
+async function findRememberedPlayer(loadedPlayers) {
     const myId = quizStorage.getMyPlayerId();
 
     if (!myId) {
@@ -349,6 +428,7 @@ async function getMyPlayer(loadedPlayers) {
     if (!me) {
         rememberOldLocalName(myId);
         quizStorage.clearMyPlayerId();
+        quizStorage.clearMyToken();
         return null;
     }
 
@@ -532,7 +612,7 @@ async function finishGame() {
     let saveProblem = "";
 
     try {
-        await quizStorage.saveResult(currentPlayer.id, result);
+        await quizStorage.saveResult(result);
     } catch (error) {
         saveProblem = " Результат не сохранился: " + error.message;
     }
@@ -585,24 +665,38 @@ async function openPlayers() {
 async function renderPlayers() {
     let players;
     let me;
+    let remembered;
 
     try {
         players = await quizStorage.getPlayers();
+        remembered = await findRememberedPlayer(players);
         me = await getMyPlayer(players);
         showStorageError(null);
     } catch (error) {
         // База не ответила: показываем сообщение и пустые списки
         showStorageError(error);
         document.getElementById("createBox").hidden = true;
+        document.getElementById("setCodeBox").hidden = true;
         document.getElementById("myProfileBox").hidden = true;
         document.getElementById("leaderboardContainer").innerHTML = "";
         document.getElementById("playersContainer").innerHTML = "";
         return;
     }
 
+    // Браузер помнит свой профиль, но ключа к нему нет
+    // (профиль создан до появления кодов): просим придумать код
+    const needsCode = remembered !== null && me === null;
+
+    myPlayerId = me ? me.id : null;
+
     // Свой профиль есть: прячем создание, показываем «Ваш профиль»
-    document.getElementById("createBox").hidden = me !== null;
+    document.getElementById("createBox").hidden = me !== null || needsCode;
+    document.getElementById("setCodeBox").hidden = !needsCode;
     document.getElementById("myProfileBox").hidden = me === null;
+
+    if (needsCode) {
+        document.getElementById("setCodeName").textContent = remembered.name;
+    }
 
     if (me) {
         document.getElementById("myProfileName").textContent = me.name;
@@ -730,10 +824,17 @@ async function createPlayer() {
     }
 
     const input = document.getElementById("newPlayerName");
+    const codeInput = document.getElementById("newPlayerCode");
     const name = input.value.trim();
+    const code = codeInput.value;
 
     if (name === "") {
         alert("Напишите имя игрока.");
+        return;
+    }
+
+    if (code.length < 6) {
+        alert(STORAGE_MESSAGES.badCode);
         return;
     }
 
@@ -744,11 +845,12 @@ async function createPlayer() {
 
     try {
         // Одинаковые имена (Вася и вася) база сама не пропустит
-        const player = await quizStorage.addPlayer(name);
+        const player = await quizStorage.addPlayer(name, code);
 
-        // Запоминаем: этот игрок — профиль этого браузера
-        quizStorage.setMyPlayerId(player.id);
+        // Запоминаем: этот игрок — профиль этого браузера, и его ключ
+        quizStorage.setMyProfile(player.id, player.token);
         input.value = "";
+        codeInput.value = "";
     } catch (error) {
         alert(error.message);
     }
@@ -882,7 +984,8 @@ async function openProfile(playerId) {
 
     currentPlayer = player;
 
-    const isMine = quizStorage.getMyPlayerId() === player.id;
+    const me = await getMyPlayer(players);
+    const isMine = me !== null && me.id === player.id;
 
     document.getElementById("profileName").textContent =
         player.name + (isMine ? " (это вы)" : "");
@@ -891,7 +994,10 @@ async function openProfile(playerId) {
     document.getElementById("profilePlayButton").hidden = !isMine;
 
     // Если в этом браузере своего профиля нет, этот профиль можно взять себе
-    document.getElementById("claimProfileButton").hidden = quizStorage.getMyPlayerId() !== null;
+    // (или есть только старый профиль без кода)
+    document.getElementById("claimProfileButton").hidden = me !== null;
+    document.getElementById("claimForm").hidden = true;
+    document.getElementById("claimCodeInput").value = "";
 
     // Цифры сверху: игр, лучший результат в каждой категории, ошибок всего
     const totalWrong = player.results.reduce(function(sum, result) {
@@ -985,7 +1091,7 @@ document.getElementById("newPlayerName").addEventListener("keydown", function(ev
 document.getElementById("myPlayButton").onclick = openCategories;
 
 document.getElementById("myProfileButton").onclick = function() {
-    openProfile(quizStorage.getMyPlayerId());
+    openProfile(myPlayerId);
 };
 
 // «Назад»: из уровней раздела — к категориям, из категорий — к игрокам
@@ -1015,24 +1121,86 @@ document.getElementById("profileBackButton").onclick = openPlayers;
 document.getElementById("profilePlayButton").onclick = openCategories;
 
 /*
-    «Это мой профиль»: вернуть свой профиль в этом браузере.
+    «Это мой профиль»: войти в свой профиль по коду.
     Нужно, если сайт вас не узнал: другой браузер, другое устройство,
     другой адрес сайта или очищенные данные браузера.
-    Проверить, что профиль правда ваш, сайт пока не может:
-    это станет возможно только со входом через Google.
+    Код проверяет база: без верного кода войти в чужой профиль нельзя.
 */
-document.getElementById("claimProfileButton").onclick = async function() {
-    if (quizStorage.getMyPlayerId()) {
-        return;
-    }
-
-    if (!confirm("Сделать «" + currentPlayer.name + "» своим профилем в этом браузере?")) {
-        return;
-    }
-
-    quizStorage.setMyPlayerId(currentPlayer.id);
-    await openProfile(currentPlayer.id);
+document.getElementById("claimProfileButton").onclick = function() {
+    document.getElementById("claimForm").hidden = false;
+    document.getElementById("claimCodeInput").focus();
 };
+
+// Войти в профиль по коду. Работает и для формы на профиле, и для «Сохранить код»
+async function enterWithCode(playerId, code, button) {
+    if (code.length < 6) {
+        alert(STORAGE_MESSAGES.badCode);
+        return false;
+    }
+
+    button.disabled = true;
+
+    try {
+        const answer = await quizStorage.claimPlayer(playerId, code);
+        quizStorage.setMyProfile(playerId, answer.token);
+
+        if (answer.newCode) {
+            alert("Код сохранён. Запомните его: он нужен, чтобы войти в профиль на другом устройстве.");
+        }
+
+        return true;
+    } catch (error) {
+        alert(error.message);
+        return false;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function claimWithForm() {
+    const ok = await enterWithCode(
+        currentPlayer.id,
+        document.getElementById("claimCodeInput").value,
+        document.getElementById("claimCodeButton")
+    );
+
+    if (ok) {
+        await openProfile(currentPlayer.id);
+    }
+}
+
+document.getElementById("claimCodeButton").onclick = claimWithForm;
+
+document.getElementById("claimCodeInput").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        claimWithForm();
+    }
+});
+
+// Старый профиль этого браузера без кода: придумать ему код
+async function setCodeForRemembered() {
+    const input = document.getElementById("setCodeInput");
+
+    const ok = await enterWithCode(
+        quizStorage.getMyPlayerId(),
+        input.value,
+        document.getElementById("setCodeButton")
+    );
+
+    if (ok) {
+        input.value = "";
+    }
+
+    await renderPlayers();
+}
+
+document.getElementById("setCodeButton").onclick = setCodeForRemembered;
+
+document.getElementById("newPlayerCode").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        createPlayer();
+    }
+});
 
 
 // Первый показ страницы

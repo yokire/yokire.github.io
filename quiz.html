@@ -74,22 +74,47 @@
             <!-- Показывается, пока в этом браузере нет своего профиля -->
             <div id="createBox">
                 <p class="page-description">
-                    Придумайте имя игрока и нажмите «Создать».
-                    В одном браузере можно создать только один профиль,
-                    а его результаты увидят все игроки.
+                    Придумайте имя игрока и код, затем нажмите «Создать».
+                    Код не меньше 6 символов, его знаете только вы:
+                    без кода никто не сможет играть от вашего имени.
+                    Запомните его, он нужен на другом устройстве.
                 </p>
 
                 <p class="hint">
                     Уже играли раньше, но сайт вас не узнал? Так бывает в другом
                     браузере, на другом устройстве или по другому адресу сайта.
-                    Найдите себя в списке «Все игроки», откройте профиль
-                    и нажмите «Это мой профиль».
+                    Найдите себя в списке «Все игроки», откройте профиль,
+                    нажмите «Это мой профиль» и введите свой код.
                 </p>
 
                 <div class="form-row">
                     <input type="text" id="newPlayerName" maxlength="30" placeholder="Имя игрока">
+                    <input type="password" id="newPlayerCode" maxlength="64" autocomplete="new-password" placeholder="Код, от 6 символов">
                     <button class="primary-button" id="createPlayerButton">
                         Создать
+                    </button>
+                </div>
+            </div>
+
+            <!--
+                Показывается, если этот браузер помнит свой профиль, но ключа
+                к нему нет (профиль создан до появления кодов или ключ устарел)
+            -->
+            <div id="setCodeBox" class="my-profile" hidden>
+                <div>
+                    <div class="my-profile-label">Подтвердите свой профиль</div>
+                    <div class="my-profile-name" id="setCodeName"></div>
+                    <p class="hint">
+                        Введите код профиля. Если профиль создан до появления
+                        кодов, придумайте код (не меньше 6 символов): он станет
+                        кодом профиля, и никто другой не сможет играть от вашего имени.
+                    </p>
+                </div>
+
+                <div class="form-row">
+                    <input type="password" id="setCodeInput" maxlength="64" autocomplete="new-password" placeholder="Код профиля">
+                    <button class="primary-button" id="setCodeButton">
+                        Подтвердить
                     </button>
                 </div>
             </div>
@@ -227,6 +252,24 @@
                 <button class="secondary-button" id="claimProfileButton" hidden>
                     Это мой профиль
                 </button>
+            </div>
+
+            <!-- Вход в профиль по коду. Открывается кнопкой «Это мой профиль» -->
+            <div id="claimForm" class="my-profile" hidden>
+                <div>
+                    <div class="my-profile-label">Введите код этого профиля</div>
+                    <p class="hint">
+                        Если профиль создан до появления кодов и кода у него ещё нет,
+                        код, который вы введёте, станет его кодом.
+                    </p>
+                </div>
+
+                <div class="form-row">
+                    <input type="password" id="claimCodeInput" maxlength="64" autocomplete="current-password" placeholder="Код профиля">
+                    <button class="primary-button" id="claimCodeButton">
+                        Войти
+                    </button>
+                </div>
             </div>
 
             <h2 class="page-title" id="profileName"></h2>
