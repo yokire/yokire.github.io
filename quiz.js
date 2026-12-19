@@ -215,6 +215,11 @@ const LETTERS = ["A", "B", "C", "D"];
 // Найти категорию по id. Старые попытки были без категории:
 // тогда считаем, что это «Эрудиция» (первая категория).
 function getCategory(categoryId) {
+    // Раньше аниме было одной категорией «anime», теперь это лёгкий уровень
+    if (categoryId === "anime") {
+        categoryId = "anime_easy";
+    }
+
     return QUIZ_CATEGORIES.find(function(category) {
         return category.id === categoryId;
     }) || QUIZ_CATEGORIES[0];
@@ -768,29 +773,78 @@ async function openCategories() {
     const container = document.getElementById("categoriesContainer");
     container.innerHTML = "";
 
-    QUIZ_CATEGORIES.forEach(function(category) {
-        const card = createElement("div", "player-card");
+    // Текст «лучший результат» для одной категории
+    function bestText(category) {
         const best = bestScore(me, category.id);
 
-        card.appendChild(createElement("h3", "", category.title));
-        card.appendChild(createElement("p", "", category.description));
-        card.appendChild(createElement("p", "", "Вопросов: " + category.questions.length));
-        card.appendChild(createElement(
-            "p",
-            "",
-            best === null
-                ? "Вы ещё не играли"
-                : "Ваш лучший результат: " + best + " / " + category.questions.length
-        ));
+        return best === null
+            ? "ещё не играли"
+            : "лучший " + best + " / " + category.questions.length;
+    }
+
+    const shownGroups = [];
+
+    QUIZ_CATEGORIES.forEach(function(category) {
+
+        // Обычная категория: одна карточка с одной кнопкой «Играть»
+        if (!category.group) {
+            const card = createElement("div", "player-card");
+
+            card.appendChild(createElement("h3", "", category.title));
+            card.appendChild(createElement("p", "", category.description));
+            card.appendChild(createElement("p", "", "Вопросов: " + category.questions.length));
+            card.appendChild(createElement("p", "", "Ваш результат: " + bestText(category)));
+
+            const buttons = createElement("div", "deck-buttons");
+            const playButton = createElement("button", "primary-button small-button", "Играть");
+
+            playButton.onclick = function() {
+                startGame(category);
+            };
+
+            buttons.appendChild(playButton);
+            card.appendChild(buttons);
+            container.appendChild(card);
+            return;
+        }
+
+        // Категория из группы (аниме): одна карточка на всю группу,
+        // в ней кнопка на каждый уровень сложности
+        if (shownGroups.includes(category.group)) {
+            return;
+        }
+
+        shownGroups.push(category.group);
+
+        const levels = QUIZ_CATEGORIES.filter(function(item) {
+            return item.group === category.group;
+        });
+
+        const card = createElement("div", "player-card");
+
+        card.appendChild(createElement("h3", "", category.groupTitle));
+        card.appendChild(createElement("p", "", category.groupDescription));
+
+        levels.forEach(function(level) {
+            card.appendChild(createElement(
+                "p",
+                "",
+                level.level + ": " + level.description.toLowerCase() + " (" + bestText(level) + ")"
+            ));
+        });
 
         const buttons = createElement("div", "deck-buttons");
-        const playButton = createElement("button", "primary-button small-button", "Играть");
 
-        playButton.onclick = function() {
-            startGame(category);
-        };
+        levels.forEach(function(level) {
+            const button = createElement("button", "primary-button small-button", level.level);
 
-        buttons.appendChild(playButton);
+            button.onclick = function() {
+                startGame(level);
+            };
+
+            buttons.appendChild(button);
+        });
+
         card.appendChild(buttons);
         container.appendChild(card);
     });
