@@ -811,6 +811,11 @@ a:focus-visible {
     margin-bottom: 28px;
 }
 
+/* Кнопка «назад» над карточками разделов */
+.hub-back {
+    margin-bottom: 18px;
+}
+
 /* ---------- Поля ввода ---------- */
 
 label {
