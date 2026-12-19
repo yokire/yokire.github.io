@@ -1029,3 +1029,88 @@ body.game-page main.game.side-open {
 
 
 }
+
+/* ---------- Рода войск, место на карте, кризис ---------- */
+
+.g-troops {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+}
+
+.game .g-troop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 0;
+    padding: 6px 2px;
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1.15;
+    text-align: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.game .g-troop:hover:not(:disabled) {
+    transform: none;
+    border-color: var(--accent);
+    background: var(--surface-2);
+}
+
+.game .g-troop:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.g-troop svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.g-troop b {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.g-troop small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.g-place {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.g-place b {
+    margin-right: 6px;
+}
+
+.g-place small {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.g-crisis[hidden] {
+    display: none;
+}
+
+@media (max-width: 420px) {
+    .g-troops {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

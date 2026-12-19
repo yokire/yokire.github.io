@@ -23,7 +23,7 @@
     const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
         "сентября", "октября", "ноября", "декабря"];
     // Сколько миллисекунд длится игровой день на каждой скорости
-    const DAY_MS = { 1: 110, 2: 55, 3: 37, 5: 22 };
+    const DAY_MS = { 1: 240, 2: 120, 3: 80, 5: 48 };
 
     const $ = function (id) { return document.getElementById(id); };
     const els = {
@@ -36,6 +36,8 @@
         hudArmy: $("hudArmy"),
         hudMan: $("hudMan"),
         hudStab: $("hudStab"),
+        hudFood: $("hudFood"),
+        hudCrisis: $("hudCrisis"),
         pause: $("pauseBtn"),
         menuButton: $("gameMenuButton"),
         mapWrap: $("mapWrap"),
@@ -52,7 +54,8 @@
 
     let G = null;
     let mode = "none"; // none | pick | play
-    let selected = -1;      // выбранная провинция (подсветка)
+    let selected = -1;      // выбранная область (подсветка)
+    let selectedSub = -1;   // выбранная мелкая провинция
     let sel = null;         // выбранное войско: {kind: "garrison", pid, count} или {kind: "army", id}
     let sidePanel = null;
     let sideArg = -1;
@@ -97,6 +100,36 @@
     function fmt(n) {
         const r = Math.round(n);
         return String(r).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    }
+
+    // Деньги: в казне хранятся крупные суммы
+    function money(x) {
+        return C.money(x);
+    }
+
+    function moneyShort(x) {
+        const v = Math.round(x * C.COIN);
+        if (Math.abs(v) >= 1000000) {
+            return (Math.round(v / 100000) / 10).toString().replace(".", ",") + " млн";
+        }
+        if (Math.abs(v) >= 10000) {
+            return Math.round(v / 1000) + " тыс.";
+        }
+        return fmt(v);
+    }
+
+    function people(x) {
+        if (x >= 1000000) {
+            return (Math.round(x / 100000) / 10).toString().replace(".", ",") + " млн";
+        }
+        if (x >= 1000) {
+            return Math.round(x / 1000) + " тыс.";
+        }
+        return fmt(x);
+    }
+
+    function signedMoney(x) {
+        return (x >= 0 ? "+" : "−") + moneyShort(Math.abs(x));
     }
 
     function signed(n) {
@@ -237,11 +270,19 @@
         edgeCanvas.width = W;
         edgeCanvas.height = H;
         spot.painted = -1;
+        const level = function (i) {
+            const e = geo.elev[i] - geo.thr;
+            return geo.land[i] ? Math.floor(e * 16) : -100;
+        };
         for (let i = 0; i < N; i++) {
             const e = geo.elev[i] - geo.thr;
             let r;
             let g;
             let b;
+            // Линии высот, как на контурной карте
+            const x = i % W;
+            const lv = level(i);
+            const contour = (x + 1 < W && level(i + 1) !== lv) || (i + W < N && level(i + W) !== lv);
             if (geo.land[i]) {
                 const t = TERRAIN_RGB[G.provinces[geo.provOf[i]].terrain];
                 const shade = Math.max(-0.12, Math.min(0.12, (0.25 - e) * 0.25));
@@ -254,92 +295,174 @@
                 g = 170 - 36 * d;
                 b = 196 - 24 * d;
             }
+            if (contour) {
+                const k = geo.land[i] ? 0.86 : 0.93;
+                r *= k;
+                g *= k;
+                b *= k;
+            }
             baseRGB[i * 3] = r;
             baseRGB[i * 3 + 1] = g;
             baseRGB[i * 3 + 2] = b;
         }
+        mapImage = null;
     }
 
-    // Цвета стран, границы, берега
-    function paintMap() {
+    let mapImage = null;
+    let colorCache = null;
+
+    // Цвета стран, границы, берега, мелкие провинции и штриховка занятых земель
+    function paintRect(x0, y0, x1, y1) {
         const geo = G.geo;
         const W = geo.W;
         const H = geo.H;
-        const N = W * H;
         const P = G.provinces;
+        const S = geo.subs;
         const mctx = mapCanvas.getContext("2d");
-        const img = mctx.createImageData(W, H);
-        const d = img.data;
-        const owner = new Int32Array(P.length);
-        const colors = G.nations.map(function (n) { return hexRgb(n.color); });
-        P.forEach(function (p) {
-            owner[p.id] = p.owner;
-        });
-        const provOf = geo.provOf;
-        for (let i = 0; i < N; i++) {
-            let r = baseRGB[i * 3];
-            let g = baseRGB[i * 3 + 1];
-            let b = baseRGB[i * 3 + 2];
-            const p = provOf[i];
-            const x = i % W;
-            const y = (i - x) / W;
-            if (p >= 0) {
-                const o = owner[p];
-                if (o >= 0) {
-                    const c = colors[o];
-                    r = r * 0.42 + c[0] * 0.58;
-                    g = g * 0.42 + c[1] * 0.58;
-                    b = b * 0.42 + c[2] * 0.58;
-                }
-                let edge = 0;
-                const nbs = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1];
-                for (let k = 0; k < 4; k++) {
-                    const q = nbs[k];
-                    if (q < 0) {
-                        continue;
-                    }
-                    const pq = provOf[q];
-                    if (pq < 0) {
-                        edge = Math.max(edge, 3);
-                    } else if (pq !== p) {
-                        edge = Math.max(edge, owner[pq] !== o ? 2 : 1);
-                    }
-                }
-                if (edge === 3) {
-                    r *= 0.5;
-                    g *= 0.45;
-                    b *= 0.38;
-                } else if (edge === 2) {
-                    r *= 0.42;
-                    g *= 0.42;
-                    b *= 0.45;
-                } else if (edge === 1) {
-                    r *= 0.82;
-                    g *= 0.82;
-                    b *= 0.82;
-                }
-            } else {
-                const near = (x > 1 && provOf[i - 2] >= 0) || (x < W - 2 && provOf[i + 2] >= 0) ||
-                    (y > 1 && provOf[i - 2 * W] >= 0) || (y < H - 2 && provOf[i + 2 * W] >= 0);
-                if (near) {
-                    r += 18;
-                    g += 16;
-                    b += 10;
-                }
-            }
-            const j = i * 4;
-            d[j] = r;
-            d[j + 1] = g;
-            d[j + 2] = b;
-            d[j + 3] = 255;
+        if (!mapImage) {
+            mapImage = mctx.createImageData(W, H);
         }
-        mctx.putImageData(img, 0, 0);
+        x0 = Math.max(0, x0);
+        y0 = Math.max(0, y0);
+        x1 = Math.min(W - 1, x1);
+        y1 = Math.min(H - 1, y1);
+        const d = mapImage.data;
+        const colors = colorCache;
+        const provOf = geo.provOf;
+        const subOf = geo.subOf;
+        for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+                const i = y * W + x;
+                let r = baseRGB[i * 3];
+                let g = baseRGB[i * 3 + 1];
+                let b = baseRGB[i * 3 + 2];
+                const p = provOf[i];
+                if (p >= 0) {
+                    const o = P[p].owner;
+                    if (o >= 0) {
+                        const c = colors[o];
+                        r = r * 0.42 + c[0] * 0.58;
+                        g = g * 0.42 + c[1] * 0.58;
+                        b = b * 0.42 + c[2] * 0.58;
+                    }
+                    const sb = subOf[i];
+                    const occ = sb >= 0 ? S[sb].occ : -1;
+                    if (occ >= 0 && ((x + y) >> 2) % 2 === 0) {
+                        // Занято врагом: косая штриховка цветом захватчика
+                        const c = colors[occ];
+                        r = r * 0.3 + c[0] * 0.7;
+                        g = g * 0.3 + c[1] * 0.7;
+                        b = b * 0.3 + c[2] * 0.7;
+                    }
+                    let edge = 0;
+                    const nbs = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1];
+                    for (let k = 0; k < 4; k++) {
+                        const q = nbs[k];
+                        if (q < 0) {
+                            continue;
+                        }
+                        const pq = provOf[q];
+                        if (pq < 0) {
+                            edge = Math.max(edge, 4);
+                        } else if (pq !== p) {
+                            edge = Math.max(edge, P[pq].owner !== o ? 3 : 2);
+                        } else if (subOf[q] !== sb) {
+                            edge = Math.max(edge, 1);
+                        }
+                    }
+                    if (edge === 4) {
+                        r *= 0.5;
+                        g *= 0.45;
+                        b *= 0.38;
+                    } else if (edge === 3) {
+                        r *= 0.4;
+                        g *= 0.4;
+                        b *= 0.44;
+                    } else if (edge === 2) {
+                        r *= 0.72;
+                        g *= 0.72;
+                        b *= 0.72;
+                    } else if (edge === 1) {
+                        r *= 0.9;
+                        g *= 0.9;
+                        b *= 0.9;
+                    }
+                } else {
+                    const near = (x > 1 && provOf[i - 2] >= 0) || (x < W - 2 && provOf[i + 2] >= 0) ||
+                        (y > 1 && provOf[i - 2 * W] >= 0) || (y < H - 2 && provOf[i + 2 * W] >= 0);
+                    if (near) {
+                        r += 18;
+                        g += 16;
+                        b += 10;
+                    }
+                }
+                const j = i * 4;
+                d[j] = r;
+                d[j + 1] = g;
+                d[j + 2] = b;
+                d[j + 3] = 255;
+            }
+        }
+        mctx.putImageData(mapImage, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    }
+
+    function paintMap() {
+        colorCache = G.nations.map(function (n) { return hexRgb(n.color); });
+        paintRect(0, 0, G.geo.W - 1, G.geo.H - 1);
         computeNationLabels();
         spot.painted = -1;
         if (spot.nation >= 0) {
             paintSpot(spot.nation);
         }
         G.mapDirty = false;
+        G.dirtySubs = null;
+        G.dirtyRegions = null;
+    }
+
+    // Перерисовать только то, что изменилось (занятые деревни, взятые области)
+    function paintDirty() {
+        if (G.mapDirty) {
+            paintMap();
+            return;
+        }
+        const S = G.geo.subs;
+        let regions = false;
+        if (G.nations.length !== colorCache.length) {
+            colorCache = G.nations.map(function (n) { return hexRgb(n.color); });
+        }
+        if (G.dirtyRegions && G.dirtyRegions.size) {
+            G.dirtyRegions.forEach(function (pid) {
+                const p = G.provinces[pid];
+                let x0 = Infinity;
+                let y0 = Infinity;
+                let x1 = 0;
+                let y1 = 0;
+                p.subs.forEach(function (sid) {
+                    const sb = S[sid];
+                    x0 = Math.min(x0, sb.bx0);
+                    y0 = Math.min(y0, sb.by0);
+                    x1 = Math.max(x1, sb.bx1);
+                    y1 = Math.max(y1, sb.by1);
+                });
+                paintRect(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
+            });
+            regions = true;
+        }
+        if (G.dirtySubs && G.dirtySubs.size) {
+            G.dirtySubs.forEach(function (sid) {
+                const sb = S[sid];
+                paintRect(sb.bx0 - 1, sb.by0 - 1, sb.bx1 + 1, sb.by1 + 1);
+            });
+        }
+        G.dirtySubs = null;
+        G.dirtyRegions = null;
+        if (regions) {
+            computeNationLabels();
+            if (spot.nation >= 0) {
+                paintSpot(spot.nation);
+            }
+        }
+        draw();
     }
 
     // Тень на всём, кроме выбранной страны, и светлая кайма по её границе
@@ -445,11 +568,23 @@
                 d[k + 3] = a;
             }
         }
+        function fillSub(sid, rgb, a) {
+            for (let j = geo.subOffsets[sid]; j < geo.subOffsets[sid + 1]; j++) {
+                const k = geo.subCells[j] * 4;
+                d[k] = rgb[0];
+                d[k + 1] = rgb[1];
+                d[k + 2] = rgb[2];
+                d[k + 3] = a;
+            }
+        }
         if (selected >= 0) {
-            fill(selected, [255, 255, 255], 95);
+            fill(selected, [255, 255, 255], 55);
+            if (selectedSub >= 0) {
+                fillSub(selectedSub, [255, 255, 255], 95);
+            }
         }
         if (sel && sel.kind === "garrison") {
-            fill(sel.pid, [255, 255, 255], 120);
+            fill(sel.pid, [255, 255, 255], 110);
         }
         hctx.putImageData(img, 0, 0);
         draw();
@@ -476,8 +611,9 @@
 
     // Где сейчас войско (между двумя провинциями)
     function armyPos(a) {
-        const A = G.provinces[a.at];
-        const B = a.path.length ? G.provinces[a.path[0]] : A;
+        const S = G.geo.subs;
+        const A = S[a.at];
+        const B = a.path.length ? S[a.path[0]] : A;
         const t = a.edge ? Math.min(1, a.prog / a.edge) : 0;
         if (a.sea) {
             const mx = (A.x + B.x) / 2;
@@ -517,13 +653,13 @@
     function routePoints(startXY, path) {
         const pts = [startXY];
         path.forEach(function (q) {
-            pts.push([G.provinces[q].x, G.provinces[q].y]);
+            pts.push([G.geo.subs[q].x, G.geo.subs[q].y]);
         });
         return pts;
     }
 
-    function drawDestMarker(pid, text, color) {
-        const p = G.provinces[pid];
+    function drawDestMarker(sid, text, color) {
+        const p = G.geo.subs[sid];
         const s = toScreen(p.x, p.y);
         ctx.save();
         ctx.beginPath();
@@ -545,71 +681,204 @@
         ctx.restore();
     }
 
-    // Город вблизи: дома по размеру, стены, флаг столицы, стройка
-    function drawCity(p, sx, sy, z) {
+    function shade(hex, k) {
+        const c = hexRgb(hex);
+        return "rgb(" + Math.round(Math.min(255, c[0] * k)) + "," + Math.round(Math.min(255, c[1] * k)) + "," + Math.round(Math.min(255, c[2] * k)) + ")";
+    }
+
+    // Домик как фигурка на столе: тень, стена, боковая стена, двускатная крыша
+    function house3d(x, y, w, h, roof, z, tall) {
+        const dd = w * 0.45;
+        const hh = h * (tall || 1);
+        ctx.fillStyle = "rgba(20,16,10,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(x + dd * 0.6, y + 0.8 * z, w * 0.8, w * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = Math.max(0.5, 0.35 * z);
+        ctx.strokeStyle = "rgba(40,30,18,0.7)";
+        // боковая стена
+        ctx.fillStyle = "#cbbd9b";
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2, y);
+        ctx.lineTo(x + w / 2 + dd, y - dd * 0.55);
+        ctx.lineTo(x + w / 2 + dd, y - hh - dd * 0.55);
+        ctx.lineTo(x + w / 2, y - hh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // передняя стена
+        ctx.fillStyle = "#f2e9d3";
+        ctx.fillRect(x - w / 2, y - hh, w, hh);
+        ctx.strokeRect(x - w / 2, y - hh, w, hh);
+        // дверь
+        ctx.fillStyle = "#6b4f33";
+        ctx.fillRect(x - w * 0.1, y - hh * 0.5, w * 0.2, hh * 0.5);
+        // крыша: скат сбоку и фронтон
+        const rh = w * 0.55;
+        ctx.fillStyle = shade(roof, 0.72);
+        ctx.beginPath();
+        ctx.moveTo(x, y - hh - rh);
+        ctx.lineTo(x + dd, y - hh - rh - dd * 0.55);
+        ctx.lineTo(x + w / 2 + dd + 0.6 * z, y - hh - dd * 0.55);
+        ctx.lineTo(x + w / 2 + 0.6 * z, y - hh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = roof;
+        ctx.beginPath();
+        ctx.moveTo(x - w / 2 - 0.6 * z, y - hh);
+        ctx.lineTo(x, y - hh - rh);
+        ctx.lineTo(x + w / 2 + 0.6 * z, y - hh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    function tower3d(x, y, w, h, roof, z) {
+        ctx.fillStyle = "rgba(20,16,10,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(x + w * 0.4, y + 0.8 * z, w * 0.9, w * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = Math.max(0.5, 0.35 * z);
+        ctx.strokeStyle = "rgba(40,30,18,0.75)";
+        ctx.fillStyle = "#bdb3a0";
+        ctx.fillRect(x - w / 2, y - h, w, h);
+        ctx.strokeRect(x - w / 2, y - h, w, h);
+        ctx.fillStyle = "#9c917d";
+        ctx.fillRect(x + w * 0.15, y - h, w * 0.35, h);
+        // зубцы
+        ctx.fillStyle = "#bdb3a0";
+        for (let k = 0; k < 3; k++) {
+            ctx.fillRect(x - w / 2 + k * w * 0.4, y - h - 1.6 * z, w * 0.22, 1.6 * z);
+        }
+        ctx.fillStyle = roof;
+        ctx.beginPath();
+        ctx.moveTo(x - w * 0.6, y - h - 1.6 * z);
+        ctx.lineTo(x, y - h - w * 1.3);
+        ctx.lineTo(x + w * 0.6, y - h - 1.6 * z);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    function wall3d(sx, sy, rx, ry, level, z) {
+        const h = (1.6 + level * 0.9) * z;
+        ctx.lineWidth = Math.max(1, (1 + level * 0.5) * z);
+        ctx.strokeStyle = "#7f7564";
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#c9bea8";
+        ctx.beginPath();
+        ctx.ellipse(sx, sy - h, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(60,52,40,0.8)";
+        ctx.lineWidth = Math.max(0.5, 0.4 * z);
+        for (let k = 0; k < 10; k++) {
+            const t = k / 10 * Math.PI * 2;
+            const px = sx + Math.cos(t) * rx;
+            const py = sy + Math.sin(t) * ry;
+            if (Math.sin(t) > -0.2) {
+                ctx.beginPath();
+                ctx.moveTo(px, py);
+                ctx.lineTo(px, py - h);
+                ctx.stroke();
+            }
+        }
+    }
+
+    // Поля ферм: полосатые квадратики рядом с деревней
+    function field3d(x, y, w, z, ripe) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.transform(1, 0, -0.5, 0.5, 0, 0);
+        ctx.fillStyle = ripe ? "#d9b84a" : "#9fbf5a";
+        ctx.fillRect(-w / 2, -w / 2, w, w);
+        ctx.strokeStyle = ripe ? "#b8962e" : "#7c9a40";
+        ctx.lineWidth = Math.max(0.6, 0.5 * z);
+        for (let k = 1; k < 4; k++) {
+            ctx.beginPath();
+            ctx.moveTo(-w / 2, -w / 2 + k * w / 4);
+            ctx.lineTo(w / 2, -w / 2 + k * w / 4);
+            ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(60,50,30,0.6)";
+        ctx.strokeRect(-w / 2, -w / 2, w, w);
+        ctx.restore();
+    }
+
+    // Город, посёлок или деревня вблизи, как фигурки на столе
+    function drawSettlement(sb, sx, sy, z) {
+        const p = G.provinces[sb.region];
         const owner = p.owner;
-        const roof = owner >= 0 ? nation(owner).color : "#9a8a68";
-        const spots = [[0, 0], [-7, 2], [7, 2], [-3, -5], [4, -5], [0, 6]];
-        const n = Math.max(1, p.dev);
-        if (p.fort > 0) {
-            ctx.beginPath();
-            ctx.ellipse(sx, sy, (12 + p.fort * 1.6) * z, (10 + p.fort * 1.3) * z, 0, 0, Math.PI * 2);
-            ctx.strokeStyle = "rgba(70,62,50,0.9)";
-            ctx.lineWidth = (0.8 + p.fort * 0.8) * z;
-            ctx.setLineDash([2.2 * z, 1.4 * z]);
-            ctx.stroke();
-            ctx.setLineDash([]);
+        const roof = owner >= 0 ? nation(owner).color : "#9a6b4a";
+        const ripe = G.month >= 6 && G.month <= 8;
+        if (sb.kind === "city") {
+            const n = Math.max(2, p.dev + 1);
+            const spots = [[-8, 3], [8, 3], [-4, -4], [5, -4], [0, 7], [-11, -2], [11, -2]];
+            if (p.fort > 0) {
+                wall3d(sx, sy + 1 * z, (15 + p.fort * 1.5) * z, (9 + p.fort) * z, p.fort, z);
+            }
+            for (let i = 0; i < n && i < spots.length; i++) {
+                house3d(sx + spots[i][0] * z, sy + spots[i][1] * z, 5 * z, 4 * z, roof, z);
+            }
+            tower3d(sx, sy + 1 * z, 5 * z, 10 * z, roof, z);
+            if (owner >= 0 && nation(owner).capital === p.id) {
+                ctx.strokeStyle = "rgba(30,24,16,0.9)";
+                ctx.lineWidth = Math.max(0.8, 0.5 * z);
+                ctx.beginPath();
+                ctx.moveTo(sx, sy - 14 * z);
+                ctx.lineTo(sx, sy - 22 * z);
+                ctx.stroke();
+                ctx.fillStyle = roof;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy - 22 * z);
+                ctx.lineTo(sx + 7 * z, sy - 20 * z);
+                ctx.lineTo(sx, sy - 18 * z);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+        } else if (sb.kind === "town") {
+            house3d(sx - 4 * z, sy, 4.5 * z, 3.6 * z, roof, z);
+            house3d(sx + 4 * z, sy + 1 * z, 4.5 * z, 3.6 * z, roof, z);
+            house3d(sx, sy - 4 * z, 4 * z, 3.2 * z, roof, z, 1.4);
+        } else {
+            if (p.farm > 0) {
+                for (let k = 0; k < p.farm; k++) {
+                    field3d(sx - 8 * z + k * 7 * z, sy + 6 * z, 6 * z, z, ripe);
+                }
+            }
+            house3d(sx, sy, 4 * z, 3 * z, shade(roof, 0.9), z);
         }
-        for (let i = 0; i < n && i < spots.length; i++) {
-            const hx = sx + spots[i][0] * z;
-            const hy = sy + spots[i][1] * z;
-            const w = 5.4 * z;
-            const h = 4 * z;
-            ctx.fillStyle = "#f1e8d2";
-            ctx.strokeStyle = "rgba(40,32,20,0.6)";
-            ctx.lineWidth = Math.max(0.6, 0.5 * z);
-            ctx.fillRect(hx - w / 2, hy - h / 2, w, h);
-            ctx.strokeRect(hx - w / 2, hy - h / 2, w, h);
+        // Занятая деревня: флажок захватчика
+        if (sb.occ >= 0) {
+            const oc = nation(sb.occ).color;
+            ctx.strokeStyle = "rgba(30,24,16,0.9)";
+            ctx.lineWidth = Math.max(0.8, 0.5 * z);
             ctx.beginPath();
-            ctx.moveTo(hx - w / 2 - 0.8 * z, hy - h / 2);
-            ctx.lineTo(hx, hy - h / 2 - 3.2 * z);
-            ctx.lineTo(hx + w / 2 + 0.8 * z, hy - h / 2);
-            ctx.closePath();
-            ctx.fillStyle = roof;
-            ctx.fill();
+            ctx.moveTo(sx + 7 * z, sy + 2 * z);
+            ctx.lineTo(sx + 7 * z, sy - 9 * z);
             ctx.stroke();
+            ctx.fillStyle = oc;
+            ctx.fillRect(sx + 7 * z, sy - 9 * z, 6 * z, 4 * z);
+            ctx.strokeRect(sx + 7 * z, sy - 9 * z, 6 * z, 4 * z);
         }
-        if (owner >= 0 && nation(owner).capital === p.id) {
-            ctx.strokeStyle = "rgba(40,32,20,0.85)";
-            ctx.lineWidth = Math.max(0.8, 0.6 * z);
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - 6 * z);
-            ctx.lineTo(sx, sy - 15 * z);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - 15 * z);
-            ctx.lineTo(sx + 6 * z, sy - 13 * z);
-            ctx.lineTo(sx, sy - 11 * z);
-            ctx.closePath();
-            ctx.fillStyle = roof;
-            ctx.fill();
-            ctx.stroke();
-        }
-        if (p.build) {
+        if (p.build && sb.kind === "city") {
             const bx = sx - 11 * z;
-            const by = sy + 10 * z;
+            const by = sy + 11 * z;
             const bw = 22 * z;
             const bh = Math.max(2.5, 2.2 * z);
             ctx.strokeStyle = "#a67c2c";
             ctx.lineWidth = Math.max(0.8, 0.6 * z);
-            const kx = sx + 12 * z;
-            const ky = sy - 2 * z;
+            const kx = sx + 15 * z;
+            const ky = sy - 3 * z;
             ctx.beginPath();
             ctx.moveTo(kx, ky + 6 * z);
-            ctx.lineTo(kx, ky - 6 * z);
-            ctx.lineTo(kx + 6 * z, ky - 6 * z);
-            ctx.moveTo(kx + 5 * z, ky - 6 * z);
-            ctx.lineTo(kx + 5 * z, ky - 2 * z);
+            ctx.lineTo(kx, ky - 8 * z);
+            ctx.lineTo(kx + 7 * z, ky - 8 * z);
+            ctx.moveTo(kx + 6 * z, ky - 8 * z);
+            ctx.lineTo(kx + 6 * z, ky - 4 * z);
             ctx.moveTo(kx - 2 * z, ky + 6 * z);
             ctx.lineTo(kx + 2 * z, ky + 6 * z);
             ctx.stroke();
@@ -618,6 +887,152 @@
             ctx.fillStyle = "#f0b93a";
             ctx.fillRect(bx, by, bw * (1 - p.build.left / p.build.total), bh);
         }
+    }
+
+    // Фигурка войска: подставка цвета страны и воин по главному роду войск
+    function drawFigure(sx, sy, mix, color, units, k, selectedNow, alpha) {
+        const t = C.mainTroop(mix);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const s = k;
+        // тень и подставка
+        ctx.fillStyle = "rgba(15,12,8,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(sx + 2 * s, sy + 2 * s, 10 * s, 4 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = shade(color, 0.6);
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 1.6 * s, 9 * s, 3.6 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 9 * s, 3.6 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (selectedNow) {
+            ctx.strokeStyle = "#fff3c4";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+        ctx.lineWidth = Math.max(0.8, 0.9 * s);
+        ctx.strokeStyle = "rgba(25,20,14,0.9)";
+        const metal = "#c9ced6";
+        const cloth = shade(color, 1.15);
+        if (t === "horse") {
+            // конь
+            ctx.fillStyle = "#7a5636";
+            ctx.beginPath();
+            ctx.ellipse(sx, sy - 6 * s, 7 * s, 3.2 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(sx + 5 * s, sy - 7 * s);
+            ctx.lineTo(sx + 9 * s, sy - 11 * s);
+            ctx.lineTo(sx + 10 * s, sy - 9 * s);
+            ctx.lineTo(sx + 6.5 * s, sy - 5 * s);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            [-4.5, -2, 2.5, 5].forEach(function (lx) {
+                ctx.moveTo(sx + lx * s, sy - 4 * s);
+                ctx.lineTo(sx + lx * s, sy - 0.5 * s);
+            });
+            ctx.stroke();
+            // всадник
+            ctx.fillStyle = cloth;
+            ctx.fillRect(sx - 1.6 * s, sy - 13 * s, 3.2 * s, 5 * s);
+            ctx.strokeRect(sx - 1.6 * s, sy - 13 * s, 3.2 * s, 5 * s);
+            ctx.fillStyle = metal;
+            ctx.beginPath();
+            ctx.arc(sx, sy - 14.5 * s, 1.7 * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(sx + 1 * s, sy - 11 * s);
+            ctx.lineTo(sx + 9 * s, sy - 16 * s);
+            ctx.stroke();
+        } else {
+            // пехотинец
+            const grad = ctx.createLinearGradient(sx - 3 * s, 0, sx + 3 * s, 0);
+            grad.addColorStop(0, shade(color, 1.25));
+            grad.addColorStop(1, shade(color, 0.75));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(sx - 3.2 * s, sy - 1 * s);
+            ctx.lineTo(sx - 2.4 * s, sy - 10 * s);
+            ctx.lineTo(sx + 2.4 * s, sy - 10 * s);
+            ctx.lineTo(sx + 3.2 * s, sy - 1 * s);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#e8c9a4";
+            ctx.beginPath();
+            ctx.arc(sx, sy - 12 * s, 2 * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = metal;
+            ctx.beginPath();
+            ctx.arc(sx, sy - 12.6 * s, 2.1 * s, Math.PI, 0);
+            ctx.fill();
+            ctx.lineWidth = Math.max(0.9, 1 * s);
+            if (t === "spear") {
+                ctx.beginPath();
+                ctx.moveTo(sx + 4 * s, sy);
+                ctx.lineTo(sx + 4 * s, sy - 20 * s);
+                ctx.stroke();
+                ctx.fillStyle = metal;
+                ctx.beginPath();
+                ctx.moveTo(sx + 2.8 * s, sy - 19 * s);
+                ctx.lineTo(sx + 4 * s, sy - 23 * s);
+                ctx.lineTo(sx + 5.2 * s, sy - 19 * s);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (t === "bow") {
+                ctx.beginPath();
+                ctx.arc(sx + 3 * s, sy - 7 * s, 5 * s, -Math.PI / 2.2, Math.PI / 2.2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(sx + 3.8 * s, sy - 11.6 * s);
+                ctx.lineTo(sx + 3.8 * s, sy - 2.4 * s);
+                ctx.lineWidth = 0.6;
+                ctx.stroke();
+            } else if (t === "xbow") {
+                ctx.beginPath();
+                ctx.moveTo(sx, sy - 7 * s);
+                ctx.lineTo(sx + 8 * s, sy - 7 * s);
+                ctx.moveTo(sx + 6.5 * s, sy - 10 * s);
+                ctx.lineTo(sx + 6.5 * s, sy - 4 * s);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(sx + 2.5 * s, sy - 5 * s);
+                ctx.lineTo(sx + 8 * s, sy - 13 * s);
+                ctx.stroke();
+                ctx.fillStyle = cloth;
+                ctx.beginPath();
+                ctx.ellipse(sx - 3.6 * s, sy - 6 * s, 2.6 * s, 3.8 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+        // табличка с числом отрядов
+        const label = String(units);
+        ctx.font = "800 " + Math.round(10 * Math.max(1, s * 0.9)) + "px Inter, Arial, sans-serif";
+        const w = ctx.measureText(label).width + 8;
+        const py = sy + 4 * s;
+        ctx.fillStyle = selectedNow ? "#fff3c4" : "rgba(255,255,255,0.95)";
+        ctx.strokeStyle = shade(color, 0.6);
+        ctx.lineWidth = 1.5;
+        roundRect(sx - w / 2, py, w, 13 * Math.max(1, s * 0.9), 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#1d1a14";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, sx, py + 6.8 * Math.max(1, s * 0.9));
+        ctx.restore();
+        return { x: sx - 13 * s, y: sy - 24 * s, w: 26 * s, h: 24 * s + 18 * Math.max(1, s * 0.9) };
     }
 
     function drawResource(p, x, y, z) {
@@ -674,46 +1089,6 @@
         return w + 3;
     }
 
-    // Войско в пути: флажок цвета страны
-    function drawBanner(sx, sy, a, selectedNow, alpha) {
-        const color = nation(a.owner).color;
-        const label = String(a.units);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.font = "800 11px Inter, Arial, sans-serif";
-        const w = Math.max(24, ctx.measureText(label).width + 14);
-        const h = 18;
-        const x = sx - w / 2;
-        const y = sy - h - 8;
-        if (selectedNow) {
-            ctx.shadowColor = "rgba(255,230,150,0.95)";
-            ctx.shadowBlur = 12;
-        }
-        ctx.fillStyle = color;
-        roundRect(x, y, w, h, 5);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.beginPath();
-        ctx.moveTo(sx - 5, y + h - 0.5);
-        ctx.lineTo(sx, sy);
-        ctx.lineTo(sx + 5, y + h - 0.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.lineWidth = selectedNow ? 2.5 : 1.5;
-        ctx.strokeStyle = selectedNow ? "#fff3c4" : "rgba(20,16,10,0.75)";
-        roundRect(x, y, w, h, 5);
-        ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "rgba(0,0,0,0.45)";
-        ctx.strokeText(label, sx, y + h / 2 + 0.5);
-        ctx.fillText(label, sx, y + h / 2 + 0.5);
-        ctx.restore();
-        return { x: x - 4, y: y - 4, w: w + 8, h: h + 14 };
-    }
-
     function drawNow() {
         needDraw = false;
         if (!G || !mapCanvas) {
@@ -750,22 +1125,41 @@
             return spotOn && owner !== spot.nation ? 0.45 : 1;
         };
         const zoomed = view.s >= 2.2;
-        const z = Math.min(2.8, Math.max(0.9, view.s / 2.6));
+        const z = Math.min(2.8, Math.max(0.8, view.s / 2.8));
 
         // Города и ресурсы
+        if (zoomed) {
+            // Города, посёлки и деревни (сначала дальние, потом ближние)
+            const vis = G.geo.subs.filter(function (sb) {
+                const s = toScreen(sb.x, sb.y);
+                return s[0] > -40 && s[1] > -40 && s[0] < cw + 40 && s[1] < ch + 40;
+            }).sort(function (a, b) { return a.y - b.y; });
+            vis.forEach(function (sb) {
+                const s = toScreen(sb.x, sb.y);
+                ctx.save();
+                ctx.globalAlpha = dim(G.provinces[sb.region].owner);
+                drawSettlement(sb, s[0], s[1], z);
+                ctx.restore();
+            });
+        } else if (view.s >= 1.1) {
+            // Издали: точки городов
+            G.provinces.forEach(function (p) {
+                const s = toScreen(p.x, p.y);
+                if (s[0] < -10 || s[1] < -10 || s[0] > cw + 10 || s[1] > ch + 10) {
+                    return;
+                }
+                ctx.fillStyle = "rgba(40,30,20,0.75)";
+                ctx.fillRect(s[0] - 2, s[1] - 2, 4, 4);
+            });
+        }
         G.provinces.forEach(function (p) {
             const s = toScreen(p.x, p.y);
-            if (s[0] < -40 || s[1] < -40 || s[0] > cw + 40 || s[1] > ch + 40) {
+            if (!p.res || view.s < 1.25 || s[0] < -40 || s[1] < -40 || s[0] > cw + 40 || s[1] > ch + 40) {
                 return;
             }
             ctx.save();
             ctx.globalAlpha = dim(p.owner);
-            if (zoomed) {
-                drawCity(p, s[0], s[1], z);
-            }
-            if (p.res && view.s >= 1.25) {
-                drawResource(p, s[0] + (zoomed ? 16 * z : 10), s[1] - (zoomed ? 10 * z : 8), zoomed ? z : 0.85);
-            }
+            drawResource(p, s[0] + (zoomed ? 20 * z : 10), s[1] - (zoomed ? 14 * z : 8), zoomed ? z : 0.85);
             ctx.restore();
         });
 
@@ -831,14 +1225,27 @@
                 return;
             }
             const s = toScreen(p.x, p.y);
-            const sy = s[1] + (zoomed ? 13 * z : 0);
+            const isSel = sel && sel.kind === "garrison" && sel.pid === p.id;
+            const ownerColor = p.owner >= 0 ? nation(p.owner).color : "#8b7d5a";
+            if (view.s >= 1.6) {
+                // Вблизи: фигурка гарнизона рядом с городом
+                const fx = s[0] - (zoomed ? 20 * z : 0);
+                const fy = s[1] + (zoomed ? 12 * z : 6);
+                if (fx < -30 || fy < -40 || fx > cw + 30 || fy > ch + 30) {
+                    return;
+                }
+                const k = Math.min(2, Math.max(0.8, view.s / 2.4));
+                const box = drawFigure(fx, fy, p.mix, ownerColor, p.army, k, isSel, dim(p.owner));
+                tokens.push({ kind: "garrison", pid: p.id, x: box.x, y: box.y, w: box.w, h: box.h });
+                return;
+            }
+            const sy = s[1];
             if (s[0] < -30 || sy < -30 || s[0] > cw + 30 || sy > ch + 30) {
                 return;
             }
             const isCap = p.owner >= 0 && nation(p.owner).capital === p.id;
-            const label = (isCap && !zoomed ? "★ " : "") + p.army;
-            const isSel = sel && sel.kind === "garrison" && sel.pid === p.id;
-            const color = isSel ? "#fff3c4" : (p.owner >= 0 ? nation(p.owner).color : "#8b7d5a");
+            const label = (isCap ? "★ " : "") + p.army;
+            const color = isSel ? "#fff3c4" : ownerColor;
             const w = drawBadge(s[0], sy, label, color, mine, dim(p.owner));
             tokens.push({ kind: "garrison", pid: p.id, x: s[0] - Math.max(w, 30) / 2, y: sy - 15, w: Math.max(w, 30), h: 30 });
         });
@@ -851,7 +1258,8 @@
                 return;
             }
             const isSel = sel && sel.kind === "army" && sel.id === a.id;
-            const box = drawBanner(s[0], s[1], a, isSel, dim(a.owner));
+            const k = Math.min(2, Math.max(0.85, view.s / 2.4));
+            const box = drawFigure(s[0], s[1], a.mix, nation(a.owner).color, a.units, k, isSel, dim(a.owner));
             tokens.push({ kind: "army", id: a.id, x: box.x, y: box.y, w: box.w, h: box.h });
         });
 
@@ -859,8 +1267,7 @@
         const now = performance.now();
         fx = fx.filter(function (f) { return now - f.t < 1800; });
         fx.forEach(function (f) {
-            const p = G.provinces[f.pid];
-            const s = toScreen(p.x, p.y);
+            const s = toScreen(f.x, f.y);
             const k = (now - f.t) / 1800;
             ctx.save();
             ctx.globalAlpha = 1 - k;
@@ -989,10 +1396,10 @@
         const x = Math.floor((clientX - rect.left - view.tx) / view.s);
         const y = Math.floor((clientY - rect.top - view.ty) / view.s);
         if (x < 0 || y < 0 || x >= G.geo.W || y >= G.geo.H) {
-            return { prov: -1, sea: -1 };
+            return { prov: -1, sea: -1, sub: -1 };
         }
         const i = y * G.geo.W + x;
-        return { prov: G.geo.provOf[i], sea: G.geo.seaOf[i] };
+        return { prov: G.geo.provOf[i], sea: G.geo.seaOf[i], sub: G.geo.subOf[i] };
     }
 
     function tokenAt(clientX, clientY) {
@@ -1118,42 +1525,51 @@
        ВЫБОР ВОЙСКА И ПОХОД
        ===================================================== */
 
+    // Путь, дни и шансы до мелкой провинции dest (для подсказки под курсором)
     function routeFor(dest) {
         if (!sel || dest < 0) {
             return null;
         }
-        const P = G.provinces;
+        const S = G.geo.subs;
         let from;
         let units;
+        let mix;
         let extra = 0;
         if (sel.kind === "garrison") {
-            from = sel.pid;
+            from = G.provinces[sel.pid].city;
             units = sel.count;
+            mix = G.provinces[sel.pid].mix;
         } else {
             const a = armyById(sel.id);
             if (!a) {
                 return null;
             }
-            from = a.path[0];
+            from = a.path.length ? a.path[0] : a.at;
             units = a.units;
-            extra = Math.max(0, Math.round(a.edge - a.prog));
+            mix = a.mix;
+            extra = a.path.length ? Math.max(0, Math.round(a.edge - a.prog)) : 0;
         }
         if (dest === from && sel.kind === "garrison") {
             return null;
         }
-        const r = from === dest ? { path: [], days: 0, sea: [] } : C.findPath(G, G.player, from, dest);
-        const t = P[dest];
+        const r = from === dest ? { path: [], days: 0, sea: [] } : C.findPath(G, G.player, from, dest, mix);
+        const sb = S[dest];
+        const t = G.provinces[sb.region];
         if (!r) {
             return { path: [], bad: true, label: t.owner >= 0 && t.owner !== G.player ? "Нет войны с ними" : "Не пройти" };
         }
         const gold = C.pathSeaCost(units, r);
         let label = daysText(r.days + extra);
         if (t.owner !== G.player) {
-            const o = C.oddsLabel(units * C.armyBonus(G, G.player) * (r.sea.length ? 0.7 : 1) / Math.max(0.5, C.defenseOf(G, t)));
-            label += " · шансы: " + o.text.toLowerCase();
+            if (sb.kind === "city") {
+                const o = C.oddsLabel(units * C.armyBonus(G, G.player) * C.mixAtk(mix) * C.counter(mix, t.mix) * (r.sea.length ? 0.7 : 1) / Math.max(0.5, C.defenseOf(G, t)));
+                label += " · штурм: " + o.text.toLowerCase();
+            } else {
+                label += " · занять";
+            }
         }
         if (gold) {
-            label += " · море " + gold;
+            label += " · море " + moneyShort(gold);
         }
         return { path: r.path, days: r.days + extra, gold: gold, label: label, bad: gold > me().gold };
     }
@@ -1169,7 +1585,7 @@
         }
         hoverThrottle = now;
         const tok = tokenAt(cx, cy);
-        const pid = tok ? (tok.kind === "garrison" ? tok.pid : -1) : provinceAt(cx, cy).prov;
+        const pid = tok ? (tok.kind === "garrison" ? G.provinces[tok.pid].city : -1) : provinceAt(cx, cy).sub;
         if (pid !== hoverPid) {
             hoverPid = pid;
             hoverRoute = pid >= 0 ? routeFor(pid) : null;
@@ -1230,10 +1646,11 @@
     }
 
     function orderTo(dest) {
-        const t = G.provinces[dest];
+        const sb = G.geo.subs[dest];
+        const t = G.provinces[sb.region];
         let res;
         if (sel.kind === "garrison") {
-            if (dest === sel.pid) {
+            if (dest === t.city && sb.region === sel.pid) {
                 return;
             }
             res = C.orderMarch(G, G.player, sel.pid, sel.count, dest);
@@ -1247,8 +1664,9 @@
             toast(res.why);
             return;
         }
-        const attack = t.owner !== G.player;
-        toast((attack ? "Поход на " : "Войско идёт в ") + t.name + ": " + daysText(res.days) + (res.gold ? ", перевозка " + res.gold + " монет" : "") + ".");
+        const own = t.owner === G.player;
+        const what = own ? "Войско идёт в " : sb.kind === "city" ? "Штурм города " : "Поход на ";
+        toast(what + sb.name + ": " + daysText(res.days) + (res.gold ? ", перевозка " + money(res.gold) : "") + ".");
         hoverRoute = null;
         hoverPid = -1;
         updateHud();
@@ -1295,7 +1713,7 @@
         }
         // Выбрано войско: идём туда
         if (sel) {
-            const dest = tok && tok.kind === "garrison" ? tok.pid : hit.prov;
+            const dest = tok && tok.kind === "garrison" ? G.provinces[tok.pid].city : hit.sub;
             if (dest >= 0) {
                 orderTo(dest);
             } else {
@@ -1309,6 +1727,7 @@
         }
         const pid = tok && tok.kind === "garrison" ? tok.pid : hit.prov;
         if (pid >= 0) {
+            selectedSub = tok && tok.kind === "garrison" ? G.provinces[pid].city : hit.sub;
             selectProvince(pid);
         } else if (hit.sea >= 0) {
             selected = -1;
@@ -1455,47 +1874,86 @@
             '<div class="g-bar"><span style="width:' + pct + '%"></span></div>';
     }
 
+    const KIND = { city: "Город", town: "Посёлок", village: "Деревня" };
+
+    function troopsText(mix, units) {
+        const parts = [];
+        C.TROOP_KEYS.forEach(function (k) {
+            const n = Math.round((mix[k] || 0) * units);
+            if (n > 0) {
+                parts.push(C.TROOPS[k].name.toLowerCase() + " " + n);
+            }
+        });
+        return parts.length ? parts.join(", ") : "нет";
+    }
+
     function showProvince(pid) {
         const p = G.provinces[pid];
         const T = C.TERRAIN[p.terrain];
         const owner = p.owner;
         const mine = owner === G.player;
+        const S = G.geo.subs;
+        const sub = selectedSub >= 0 && S[selectedSub] && S[selectedSub].region === pid ? S[selectedSub] : S[p.city];
         let html = "";
         html += '<div class="g-owner">' + flag(owner) + '<span>' + esc(nameOf(owner)) + "</span>" +
             (owner >= 0 && nation(owner).capital === pid ? '<span class="g-chip">Столица</span>' : "") + "</div>";
+        if (sub.kind !== "city") {
+            html += '<div class="g-place"><b>' + KIND[sub.kind] + " " + esc(sub.name) + "</b>" +
+                (sub.occ >= 0 ? '<span class="g-chip bad">Занята: ' + esc(nameOf(sub.occ)) + "</span>" : "") +
+                "<small>Входит в область с городом " + esc(p.name) + ". Область переходит к тому, кто возьмёт город.</small></div>";
+        }
+        const occ = p.subs.filter(function (sid) { return S[sid].occ >= 0; }).length;
+        html += row("Деревни и посёлки", (p.subs.length - 1) + (occ ? " (занято врагом: " + occ + ")" : ""));
         html += row("Рельеф", esc(T.name) + (T.def ? " (защита +" + Math.round(T.def * 100) + "%)" : ""));
+        html += row("Население", people(p.pop));
         html += row("Город", p.dev + " из 6");
         html += row("Стены", p.fort ? p.fort + " из 3" : "нет");
+        html += row("Фермы", (p.farm || 0) + " из 3");
         html += row("Ресурс", resText(p));
-        html += row("Войско", fmt(p.army));
+        html += row("Гарнизон", fmt(p.army) + " отр. (" + fmt(p.army * C.SOLDIERS) + " воинов)");
+        if (p.army > 0) {
+            html += '<p class="g-note">' + esc(troopsText(p.mix, p.army)) + "</p>";
+        }
         html += buildBar(p);
 
         if (mine) {
             const n = me();
-            const rc = C.recruitCost(G, G.player);
             const busy = Boolean(p.build);
             const dc = C.developCost(G, G.player, p);
             const fc = C.fortCost(p);
             const chosen = sel && sel.kind === "garrison" && sel.pid === pid;
             if (chosen) {
-                html += '<div class="g-send"><label class="g-range-label" for="sendRange">Отправить в поход: <b id="sendCount">' + sel.count + "</b> из " + p.army + "</label>" +
+                html += '<div class="g-send"><label class="g-range-label" for="sendRange">Отправить в поход: <b id="sendCount">' + sel.count + "</b> из " + p.army + " отр.</label>" +
                     '<input class="g-range" type="range" id="sendRange" min="1" max="' + p.army + '" value="' + sel.count + '">' +
-                    '<p class="g-note">Теперь нажмите на карту, куда идти. Путь и шансы видны заранее.</p></div>';
+                    '<p class="g-note">Нажмите на карту, куда идти. Деревни по пути занимаются сразу, город нужно штурмовать.</p></div>';
             }
             html += '<div class="g-actions">';
             if (!chosen) {
                 html += '<button class="g-btn g-primary" data-act="select" data-arg="' + pid + '"' + (p.army > 0 ? "" : " disabled") + ">Выбрать войско для похода</button>";
             }
-            html += '<button class="g-btn" data-act="recruit" data-arg="' + pid + '"' + (n.gold >= rc && n.manpower >= 1 ? "" : " disabled") + ">Нанять 5 воинов · " + (5 * rc) + " монет</button>";
-            html += '<button class="g-btn" data-act="develop" data-arg="' + pid + '"' + (!busy && p.dev < 6 && n.gold >= dc ? "" : " disabled") + ">Расширить город · " + dc + " монет · " + daysText(C.buildDays(G, G.player, "develop")) + "</button>";
-            html += '<button class="g-btn" data-act="fortify" data-arg="' + pid + '"' + (!busy && p.fort < 3 && n.gold >= fc ? "" : " disabled") + ">Строить стены · " + fc + " монет · " + daysText(C.buildDays(G, G.player, "fort")) + "</button>";
+            html += "</div>";
+            html += '<div class="g-group">Нанять 5 отрядов</div><div class="g-troops">';
+            const iron = C.minesOf(G, G.player).iron > 0;
+            C.TROOP_KEYS.forEach(function (k) {
+                const T2 = C.TROOPS[k];
+                const cost = C.recruitCost(G, G.player, k) * 5;
+                const can = n.gold >= C.recruitCost(G, G.player, k) && n.manpower >= 1 && (!T2.iron || iron);
+                html += '<button class="g-troop" data-act="recruit" data-arg="' + pid + ":" + k + '"' + (can ? "" : " disabled") + ' title="' + esc(T2.note) + '">' +
+                    troopIcon(k) + "<b>" + esc(T2.name) + "</b><small>" + moneyShort(cost) + "</small></button>";
+            });
+            html += "</div>";
+            html += '<div class="g-group">Стройки</div><div class="g-actions">';
+            html += '<button class="g-btn" data-act="develop" data-arg="' + pid + '"' + (!busy && p.dev < 6 && n.gold >= dc ? "" : " disabled") + ">Расширить город · " + moneyShort(dc) + " · " + daysText(C.buildDays(G, G.player, "develop")) + "</button>";
+            html += '<button class="g-btn" data-act="fortify" data-arg="' + pid + '"' + (!busy && p.fort < 3 && n.gold >= fc ? "" : " disabled") + ">Строить стены · " + moneyShort(fc) + " · " + daysText(C.buildDays(G, G.player, "fort")) + "</button>";
+            const ffc = C.farmCost(p);
+            html += '<button class="g-btn" data-act="farm" data-arg="' + pid + '"' + (!busy && (p.farm || 0) < 3 && n.gold >= ffc ? "" : " disabled") + ">Ферма · " + moneyShort(ffc) + " · " + daysText(C.buildDays(G, G.player, "farm")) + "</button>";
             if (p.res && !p.mine) {
                 const mc = C.mineCost(p);
-                html += '<button class="g-btn" data-act="mine" data-arg="' + pid + '"' + (!busy && n.gold >= mc ? "" : " disabled") + ">" + esc(C.RESOURCES[p.res].mine) + " · " + mc + " монет · " + daysText(C.buildDays(G, G.player, "mine")) + "</button>";
+                html += '<button class="g-btn" data-act="mine" data-arg="' + pid + '"' + (!busy && n.gold >= mc ? "" : " disabled") + ">" + esc(C.RESOURCES[p.res].mine) + " · " + moneyShort(mc) + " · " + daysText(C.buildDays(G, G.player, "mine")) + "</button>";
             }
             html += "</div>";
-            html += '<p class="g-note">Большой город даёт больше монет и людей. Стены помогают при обороне. ' +
-                (p.res ? "Рудник: " + esc(C.RESOURCES[p.res].note) + ". " : "") + "В одной провинции идёт одна стройка за раз.</p>";
+            html += '<p class="g-note">Большой город даёт больше монет и людей. Стены помогают при обороне. Фермы дают урожай осенью, чтобы народ и войско не голодали. ' +
+                (p.res ? "Рудник: " + esc(C.RESOURCES[p.res].note) + ". " : "") + "В области идёт одна стройка за раз.</p>";
         } else if (owner >= 0 && G.player >= 0) {
             html += row("Отношения с вами", relText(C.getRel(G, G.player, owner)));
             const chips = statusChips(G.player, owner);
@@ -1511,6 +1969,18 @@
         keepVisible(pid);
     }
 
+    // Маленький значок рода войск для кнопок
+    function troopIcon(k) {
+        const icons = {
+            sword: '<path d="M5 19 L17 7 M14 6 L18 10 M6 15 L9 18"/>',
+            spear: '<path d="M12 22 L12 6 M9 7 L12 2 L15 7 Z"/>',
+            bow: '<path d="M7 3 Q19 12 7 21 M7 3 L7 21"/>',
+            xbow: '<path d="M4 10 L20 10 M16 5 Q20 10 16 15 M10 10 L10 20"/>',
+            horse: '<path d="M5 18 L5 12 Q5 8 10 8 L15 8 L19 4 L20 8 L18 11 L18 18 M9 18 L9 13 M14 18 L14 13"/>'
+        };
+        return '<svg viewBox="0 0 24 24" aria-hidden="true">' + icons[k] + "</svg>";
+    }
+
     function showArmy(id) {
         const a = armyById(id);
         if (!a) {
@@ -1520,17 +1990,25 @@
             return;
         }
         const own = a.owner === G.player;
-        const dest = a.path.length ? G.provinces[a.path[a.path.length - 1]] : null;
+        const S = G.geo.subs;
+        const destSub = a.path.length ? S[a.path[a.path.length - 1]] : null;
+        const destOwner = destSub ? G.provinces[destSub.region].owner : -1;
+        const here = S[a.at];
         let html = '<div class="g-owner">' + flag(a.owner) + "<span>" + esc(nameOf(a.owner)) + "</span></div>";
-        html += row("Воинов", fmt(a.units));
-        html += row("Идёт в", dest ? esc(dest.name) + (dest.owner !== a.owner ? " (" + esc(nameOf(dest.owner)) + ")" : "") : "—");
-        html += row("Осталось", daysText(C.daysLeft(G, a)));
+        html += row("Отрядов", fmt(a.units) + " (" + fmt(a.units * C.SOLDIERS) + " воинов)");
+        html += '<p class="g-note">' + esc(troopsText(a.mix, a.units)) + "</p>";
+        if (destSub) {
+            html += row("Идёт в", esc(KIND[destSub.kind].toLowerCase() + " " + destSub.name) + (destOwner !== a.owner ? " (" + esc(nameOf(destOwner)) + ")" : ""));
+            html += row("Осталось", daysText(C.daysLeft(G, a)));
+        } else {
+            html += row("Стоит в", esc(KIND[here.kind].toLowerCase() + " " + here.name));
+        }
         if (own) {
             html += '<p class="g-note">Чтобы повернуть войско, нажмите на другую провинцию. Чужие земли по пути придётся брать с боем.</p>';
             if (nation(G.player).capital >= 0) {
                 html += '<div class="g-actions"><button class="g-btn" data-act="home" data-arg="' + id + '">Вернуть в столицу</button></div>';
             }
-        } else if (G.player >= 0 && dest && dest.owner === G.player) {
+        } else if (G.player >= 0 && destSub && destOwner === G.player) {
             html += '<p class="g-warn">Это войско идёт на вашу провинцию.</p>';
         }
         openSide("army", own ? "Ваше войско" : "Чужое войско", html, id);
@@ -1577,9 +2055,11 @@
     function economyBlock(id) {
         const eco = C.economy(G, id);
         const m = eco.mines;
-        let html = row("Доход в год", "+" + fmt(eco.income) + " монет");
-        html += row("Содержание войска", "−" + fmt(eco.upkeep) + " монет");
-        html += row("Итого за год", signed(eco.net) + " монет");
+        let html = row("Население", people(eco.pop));
+        html += row("Доход в год", "+" + money(eco.income));
+        html += row("Содержание войска", "−" + money(eco.upkeep));
+        html += row("Итого за год", signedMoney(eco.net));
+        html += row("Провизия", fmt(nation(id).food) + " (урожай " + fmt(eco.harvest) + ", едят " + fmt(eco.eat) + " в год)");
         const parts = [];
         if (m.iron) {
             parts.push("железо " + m.iron);
@@ -1604,8 +2084,11 @@
         html += row("Строй", esc(C.GOVS[n.gov].name));
         html += row("Провинции", C.ownedBy(G, id).length);
         html += row("Войско", fmt(C.strength(G, id)) + " (у вас " + fmt(C.strength(G, meId)) + ")");
-        html += row("Казна", fmt(n.gold) + " монет");
+        html += row("Казна", money(n.gold));
         html += economyBlock(id);
+        if (n.crisis > 0) {
+            html += '<div class="g-chips"><span class="g-chip bad">Кризис: ещё ' + daysText(n.crisis * 30) + "</span></div>";
+        }
         html += row("Порядок", Math.round(n.stability));
         html += row("Отношения с вами", relText(C.getRel(G, meId, id)));
         const chips = statusChips(meId, id);
@@ -1621,7 +2104,7 @@
         }
 
         html += '<div class="g-actions">';
-        html += '<button class="g-btn" data-act="gift" data-arg="' + id + '"' + (me().gold >= 25 ? "" : " disabled") + ">Подарок · 25 монет</button>";
+        html += '<button class="g-btn" data-act="gift" data-arg="' + id + '"' + (me().gold >= 25 ? "" : " disabled") + ">Подарок · " + money(25) + "</button>";
         if (war) {
             html += '<button class="g-btn g-primary" data-act="peace" data-arg="' + id + '">Предложить мир</button>';
         } else if (!ally) {
@@ -1710,9 +2193,16 @@
         html += rulerBlock(G.player);
         html += row("Строй", esc(C.GOVS[n.gov].name) + " · " + esc(C.GOVS[n.gov].note));
         html += row("Столица", n.capital >= 0 ? esc(G.provinces[n.capital].name) : "нет");
-        html += row("Провинции", C.ownedBy(G, G.player).length + " (размер городов " + C.economy(G, G.player).dev + ")");
-        html += row("Казна", fmt(n.gold) + " монет");
+        html += row("Области", C.ownedBy(G, G.player).length + " (размер городов " + C.economy(G, G.player).dev + ")");
+        html += row("Казна", money(n.gold));
         html += economyBlock(G.player);
+        if (n.crisis > 0) {
+            html += '<p class="g-warn">Кризис: доход меньше на четверть, наём дороже. Ещё ' + daysText(n.crisis * 30) + ".</p>";
+        }
+        if (G.worldCrisis > 0) {
+            html += '<p class="g-warn">В мире кризис из-за множества войн.</p>';
+        }
+        html += row("Богатство казны", "войско +" + Math.round(C.wealthOf(G, G.player) * 5) + "%, стройки быстрее на " + Math.round(C.wealthOf(G, G.player) * 12) + "%");
         html += row("Сила войска", "+" + Math.round((C.armyBonus(G, G.player) - 1) * 100) + "% от железа и полководца");
         html += row("Место в мире", pos + " из " + rank.length + " (очки " + C.score(G, G.player) + ")");
 
@@ -1832,13 +2322,21 @@
                 const cap = me().capital;
                 sel = { kind: "army", id: id };
                 if (cap >= 0) {
-                    orderTo(cap);
+                    orderTo(G.provinces[cap].city);
                 }
                 return;
             }
-            case "recruit":
-                res = C.recruit(G, G.player, id, 5);
-                toast(res.ok ? "Нанято воинов: " + res.count + "." : res.why);
+            case "recruit": {
+                const parts = String(arg).split(":");
+                const rp = Number(parts[0]);
+                res = C.recruit(G, G.player, rp, 5, parts[1]);
+                toast(res.ok ? "Нанято: " + C.TROOPS[res.type].name.toLowerCase() + ", " + res.count + " отр." : res.why);
+                afterAction();
+                showProvince(rp);
+                return;
+            }
+            case "farm":
+                buildToast(C.startBuild(G, G.player, id, "farm"), "Ферма строится");
                 afterAction();
                 showProvince(id);
                 return;
@@ -1982,9 +2480,11 @@
         els.hudFlag.style.background = n.color;
         els.hudName.textContent = n.name;
         els.hudYear.textContent = dateText();
-        els.hudGold.innerHTML = fmt(n.gold) + ' <small class="' + (eco.net >= 0 ? "pos" : "neg") + '">' + signed(eco.net) + "</small>";
+        els.hudGold.innerHTML = moneyShort(n.gold) + ' <small class="' + (eco.net >= 0 ? "pos" : "neg") + '">' + signedMoney(eco.net) + "</small>";
         els.hudArmy.textContent = fmt(C.strength(G, G.player));
-        els.hudMan.textContent = fmt(n.manpower);
+        els.hudMan.textContent = people(eco.pop);
+        els.hudFood.innerHTML = fmt(n.food) + (n.food <= 0 ? ' <small class="neg">голод</small>' : "");
+        els.hudCrisis.hidden = !(n.crisis > 0);
         els.hudStab.textContent = Math.round(n.stability);
         els.hudStab.className = n.stability < 25 ? "neg" : "";
         els.hud.classList.toggle("at-war", C.enemiesOf(G, G.player).length > 0);
@@ -2037,26 +2537,41 @@
         }
     });
 
-    // События из движка: сражения, стройки, правители
+    // События из движка: сражения, занятые деревни, стройки, урожай, правители
     function processEvents() {
         const ev = G.events.splice(0, G.events.length);
         const meId = G.player;
+        const S = G.geo.subs;
         ev.forEach(function (e) {
-            if (e.type === "battle") {
-                fx.push({ pid: e.pid, t: performance.now(), mine: e.attacker === meId || e.defender === meId });
+            if (e.type === "battle" || e.type === "field") {
+                const sb = S[e.sub];
+                fx.push({ x: sb.x, y: sb.y, t: performance.now(), mine: e.attacker === meId || e.defender === meId });
                 if (fx.length > 40) {
                     fx.shift();
                 }
-                const p = G.provinces[e.pid];
-                if (e.attacker === meId) {
-                    toast(e.won ? "Победа! " + p.name + " теперь ваша." : "Наше войско разбито у " + p.name + ".");
-                } else if (e.defender === meId) {
-                    toast(e.won ? "Мы потеряли " + p.name + "." : "Атака на " + p.name + " отбита.");
+                if (e.type === "battle") {
+                    const p = G.provinces[e.pid];
+                    if (e.attacker === meId) {
+                        toast(e.won ? "Город " + p.name + " взят, вся область теперь ваша." : "Штурм города " + p.name + " отбит, войско разбито.");
+                    } else if (e.defender === meId) {
+                        toast(e.won ? "Мы потеряли город " + p.name + " и всю его область." : "Штурм города " + p.name + " отбит.");
+                    }
+                } else if (e.attacker === meId || e.defender === meId) {
+                    const ours = (e.attacker === meId) === e.won;
+                    toast("Битва у " + sb.name + ": " + (ours ? "победа." : "наше войско разбито."));
                 }
+            } else if (e.type === "occupied" && e.victim === meId && e.victim >= 0) {
+                toast("Враг занял " + KIND[S[e.sub].kind].toLowerCase() + " " + S[e.sub].name + ".");
             } else if (e.type === "built" && e.owner === meId) {
                 const p = G.provinces[e.pid];
-                const what = e.what === "develop" ? "город вырос" : e.what === "fort" ? "стены построены" : "рудник построен";
+                const what = { develop: "город вырос", fort: "стены построены", mine: "рудник построен", farm: "ферма построена" }[e.what];
                 toast(p.name + ": " + what + ".");
+            } else if (e.type === "harvest") {
+                toast("Урожай собран: +" + fmt(e.amount) + " провизии.");
+            } else if (e.type === "crisis") {
+                toast("Кризис: рядом война, а казна слабая. Доход упал.");
+            } else if (e.type === "worldCrisis") {
+                toast("Мировой кризис: слишком много войн.");
             } else if (e.type === "ruler" && e.nation === meId) {
                 toast("Новый правитель: " + C.RULER_TITLE[me().gov] + " " + me().ruler.name + ".");
             }
@@ -2104,8 +2619,8 @@
             if (n) {
                 needDraw = true;
                 processEvents();
-                if (G.mapDirty) {
-                    paintMap();
+                if (G.mapDirty || (G.dirtySubs && G.dirtySubs.size) || (G.dirtyRegions && G.dirtyRegions.size)) {
+                    paintDirty();
                 }
                 updateHud();
                 if (G.month !== lastMonth) {
@@ -2216,11 +2731,14 @@
     function showHelp() {
         const html = "<h3>Как играть</h3>" +
             "<p><b>Время.</b> Оно идёт само. Кнопки наверху: пауза и скорость 1×, 2×, 3×, 5×. Пробел ставит паузу. Пока открыто окно, время стоит.</p>" +
-            "<p><b>Войска.</b> Нажмите на число своего войска на карте, а потом туда, куда идти (на ПК можно правой кнопкой мыши). Перед кликом видны путь, дни и шансы. Войско идёт несколько дней, его флажок видно на карте. Чужие войска тоже ходят.</p>" +
-            "<p><b>Войны.</b> Вольные земли можно занимать сразу. Чтобы напасть на страну, сначала объявите ей войну в «Дипломатии». Горы, холмы, лес и стены помогают защитникам.</p>" +
+            "<p><b>Карта.</b> Каждая область делится на мелкие провинции: город, посёлки и деревни. Приблизьте карту, чтобы увидеть их фигурками.</p>" +
+            "<p><b>Войска.</b> Нажмите на своё войско, а потом туда, куда идти (на ПК можно правой кнопкой мыши). Перед кликом видны путь, дни и шансы. Войско идёт по деревням, чужие деревни занимает сразу (они в штриховку), а город нужно штурмовать: кто взял город, тот получает всю область. Войска, стоящие в поле, бьются с подошедшим врагом.</p>" +
+            "<p><b>Рода войск.</b> Мечники надёжны везде, копейщики держат конницу, лучники сильны в обороне, арбалетчики пробивают латы (нужен железный рудник), конница быстрая и мощная, но боится копий.</p>" +
+            "<p><b>Войны.</b> Вольные земли можно занимать сразу. Чтобы напасть на страну, сначала объявите ей войну в «Дипломатии». Горы, холмы, лес и стены помогают защитникам. Война бьёт по слабым соседям: у них начинается кризис, а если войн много, приходит мировой кризис.</p>" +
+            "<p><b>Народ и еда.</b> Урожай собирают осенью, народ и войско едят каждый месяц. Если провизии нет, начинается голод. Фермы дают больше урожая.</p>" +
             "<p><b>Море не дорога.</b> Войско можно перевезти с берега на берег, но это стоит монет, а высадка слабее обычной атаки.</p>" +
             "<p><b>Города и стройки.</b> Нажмите на свою провинцию: можно нанять воинов, расширить город, построить стены или рудник. Стройка идёт несколько месяцев. Приблизьте карту, чтобы видеть дома, стены и леса строек.</p>" +
-            "<p><b>Ресурсы.</b> В некоторых провинциях есть железо (серый знак), золото (жёлтый) или алмазы (голубой). Рудник приносит монеты, а железо ещё и усиливает войско.</p>" +
+            "<p><b>Казна и ресурсы.</b> В некоторых областях есть железо (серый знак), золото (жёлтый) или алмазы (голубой). Рудник приносит монеты, железо ещё и усиливает войско. Богатая казна сама делает войско сильнее и стройки быстрее.</p>" +
             "<p><b>Дипломатия.</b> Выберите страну: она засветится, остальные потемнеют. Там видно правителя, строй и экономику. Подарки улучшают отношения, союзники защищают друг друга, пакт запрещает нападать.</p>" +
             "<p><b>Держава.</b> Порядок падает в войнах и в слишком большой стране. Если он ниже 25, провинции могут восстать. Правители стареют и сменяются, в республиках бывают выборы.</p>" +
             '<div class="g-dialog-buttons"><button class="g-btn g-primary" id="hClose">Понятно</button></div>';
