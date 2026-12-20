@@ -340,7 +340,7 @@ body.quiz-page {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    min-height: 168px;
+    min-height: 112px;
     padding: 18px;
     text-align: left;
     color: var(--text);
@@ -361,43 +361,8 @@ body.quiz-page {
 }
 
 .level-number {
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-}
-
-.level-title {
-    max-width: 100%;
-    font-size: 19px;
+    font-size: 22px;
     font-weight: 800;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-}
-
-.level-difficulty {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--accent-light);
-}
-
-/* Полоска сложности: чем выше уровень, тем больше заполненных делений */
-.level-bars {
-    display: flex;
-    gap: 3px;
-    margin: 8px 0 4px;
-}
-
-.level-bars i {
-    width: 12px;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--surface-3);
-}
-
-.level-bars i.on {
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
 }
 
 .level-best {
@@ -559,7 +524,7 @@ body.quiz-page {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     opacity: 0;
     transform: scale(1.03);
     transition: opacity 0.45s ease, transform 0.8s ease;
@@ -568,6 +533,21 @@ body.quiz-page {
 .photo-frame img.shown {
     opacity: 1;
     transform: none;
+}
+
+/* Размытая копия того же фото за ним, чтобы не было пустых полос */
+.photo-blur {
+    position: absolute;
+    inset: -30px;
+    background-position: center;
+    background-size: cover;
+    filter: blur(24px) brightness(0.7) saturate(1.2);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+}
+
+.photo-blur.shown {
+    opacity: 1;
 }
 
 /* Заглушка, пока фото грузится или если его нет */
@@ -707,7 +687,7 @@ body.quiz-page {
     }
 
     .photo-frame {
-        aspect-ratio: 16 / 9;
+        aspect-ratio: 4 / 3;
     }
 }
 
@@ -723,13 +703,10 @@ body.quiz-page {
     }
 
     .level-card {
-        min-height: 150px;
+        min-height: 100px;
         padding: 14px;
     }
 
-    .level-title {
-        font-size: 17px;
-    }
 
     .blob {
         filter: blur(60px);

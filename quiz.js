@@ -6,11 +6,22 @@
     2. Фото — поиск картинки к вопросу в Википедии.
     3. Экраны — разделы, список уровней, игра, результат.
 
-    Вопросы лежат в файле quiz-questions.js (массив QUIZ_LEVELS).
+    Вопросы лежат в файлах quiz-questions.js (общий квиз)
+    и quiz-anime.js (аниме квиз).
 */
 
-const PASS_SCORE = 20;              // сколько правильных ответов нужно, чтобы пройти уровень
-const PROGRESS_KEY = "quizLevelsProgress";
+const PASS_SCORE = 20;   // сколько правильных ответов нужно, чтобы пройти уровень
+
+/*
+    Список квизов. Чтобы добавить новый квиз, создайте файл с вопросами
+    по образцу quiz-anime.js, подключите его в quiz.html и добавьте сюда строку.
+*/
+const QUIZZES = [
+    { id: "general", title: "Общий квиз", text: "География, история, наука, искусство и литература.", levels: GENERAL_LEVELS },
+    { id: "anime", title: "Аниме квиз", text: "От «Астробоя» и Ghibli до «Магической битвы» и «Фрирен».", levels: ANIME_LEVELS }
+];
+
+let currentQuiz = QUIZZES[0];
 
 
 // ======================================================
@@ -18,15 +29,19 @@ const PROGRESS_KEY = "quizLevelsProgress";
 // ======================================================
 
 /*
-    Прогресс выглядит так: { "1": 27, "2": 18 }
-    Номер уровня и лучшее число правильных ответов.
+    Прогресс каждого квиза хранится отдельно, под ключом quizProgress_<id>.
+    Выглядит так: { "1": 27, "2": 18 } — номер уровня и лучший результат.
     try / catch нужен, потому что в некоторых браузерах
     (например, в режиме инкогнито) localStorage может не работать.
 */
 
-function loadProgress() {
+function progressKey(quiz) {
+    return "quizProgress_" + quiz.id;
+}
+
+function loadProgress(quiz) {
     try {
-        const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY));
+        const saved = JSON.parse(localStorage.getItem(progressKey(quiz || currentQuiz)));
         return saved && typeof saved === "object" ? saved : {};
     } catch (e) {
         return {};
@@ -34,13 +49,13 @@ function loadProgress() {
 }
 
 function saveBest(levelNumber, correct) {
-    const progress = loadProgress();
+    const progress = loadProgress(currentQuiz);
     const old = progress[levelNumber] || 0;
 
     if (correct > old) {
         progress[levelNumber] = correct;
         try {
-            localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+            localStorage.setItem(progressKey(currentQuiz), JSON.stringify(progress));
         } catch (e) {}
     }
 
@@ -171,49 +186,62 @@ function escapeHtml(text) {
 }
 
 
-// ---------- Разделы ----------
+// ---------- Выбор квиза ----------
 
-function renderHub() {
-    const progress = loadProgress();
-    const passed = QUIZ_LEVELS.filter(function (_, i) {
+function countPassed(quiz) {
+    const progress = loadProgress(quiz);
+    return quiz.levels.filter(function (_, i) {
         return (progress[i + 1] || 0) >= PASS_SCORE;
     }).length;
-
-    document.getElementById("hubProgress").textContent =
-        "Пройдено уровней: " + passed + " из " + QUIZ_LEVELS.length;
 }
 
-document.getElementById("openLevelsButton").addEventListener("click", function () {
-    renderLevels();
-    showScreen("levels");
-});
+function renderHub() {
+    const box = document.getElementById("quizCards");
+    box.innerHTML = "";
+
+    QUIZZES.forEach(function (quiz, index) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "section-card";
+        card.innerHTML =
+            '<span class="section-icon" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24">' +
+                    (index === 0
+                        ? '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>'
+                        : '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"></path>') +
+                '</svg>' +
+            '</span>' +
+            '<span class="section-name">' + escapeHtml(quiz.title) + '</span>' +
+            '<span class="section-text">' + escapeHtml(quiz.text) + '</span>' +
+            '<span class="section-progress">Пройдено: ' + countPassed(quiz) + ' из ' + quiz.levels.length + '</span>';
+
+        card.addEventListener("click", function () {
+            currentQuiz = quiz;
+            renderLevels();
+            showScreen("levels");
+        });
+
+        box.appendChild(card);
+    });
+}
 
 
 // ---------- Список уровней ----------
 
 function renderLevels() {
-    const progress = loadProgress();
+    const progress = loadProgress(currentQuiz);
     const grid = document.getElementById("levelsGrid");
     grid.innerHTML = "";
 
-    let passed = 0;
+    document.getElementById("levelsTitle").textContent = currentQuiz.title;
 
-    QUIZ_LEVELS.forEach(function (level, index) {
+    currentQuiz.levels.forEach(function (questions, index) {
         const number = index + 1;
         const best = progress[number] || 0;
-        const total = level.questions.length;
+        const total = questions.length;
         const isPassed = best >= PASS_SCORE;
 
-        if (isPassed) {
-            passed++;
-        }
-
-        let bars = "";
-        for (let i = 1; i <= QUIZ_LEVELS.length; i++) {
-            bars += '<i class="' + (i <= number ? "on" : "") + '"></i>';
-        }
-
-        let bestText = "Ещё не пройден";
+        let bestText = "Не пройден";
         if (best > 0) {
             bestText = (isPassed ? "Пройден · " : "Лучший: ") + best + " / " + total;
         }
@@ -223,9 +251,6 @@ function renderLevels() {
         card.className = "level-card" + (isPassed ? " passed" : "");
         card.innerHTML =
             '<span class="level-number">Уровень ' + number + "</span>" +
-            '<span class="level-title">' + escapeHtml(level.title) + "</span>" +
-            '<span class="level-difficulty">' + escapeHtml(level.difficulty) + "</span>" +
-            '<span class="level-bars" aria-hidden="true">' + bars + "</span>" +
             '<span class="level-best">' + bestText + "</span>";
 
         card.addEventListener("click", function () {
@@ -236,7 +261,7 @@ function renderLevels() {
     });
 
     document.getElementById("levelsSummary").textContent =
-        "Пройдено: " + passed + " из " + QUIZ_LEVELS.length;
+        "Пройдено: " + countPassed(currentQuiz) + " из " + currentQuiz.levels.length;
 }
 
 document.getElementById("levelsBackButton").addEventListener("click", function () {
@@ -262,18 +287,17 @@ const nextButton = document.getElementById("nextButton");
 const questionImage = document.getElementById("questionImage");
 const photoPlaceholder = document.getElementById("photoPlaceholder");
 const photoCaption = document.getElementById("photoCaption");
+const photoBlur = document.getElementById("photoBlur");
 
 function startLevel(index) {
-    const level = QUIZ_LEVELS[index];
-
     game.levelIndex = index;
-    game.questions = shuffle(level.questions);
+    game.questions = shuffle(currentQuiz.levels[index]);
     game.current = 0;
     game.correct = 0;
     game.mistakes = [];
 
     document.getElementById("gameLevel").textContent =
-        "Уровень " + (index + 1) + " · " + level.title;
+        currentQuiz.title + " · уровень " + (index + 1);
 
     showScreen("game");
     showQuestion();
@@ -330,6 +354,8 @@ function showQuestion() {
 function showPhoto(term) {
     questionImage.classList.remove("shown");
     questionImage.removeAttribute("src");
+    photoBlur.classList.remove("shown");
+    photoBlur.style.backgroundImage = "";
     photoPlaceholder.hidden = false;
     photoPlaceholder.classList.remove("still");
     photoCaption.textContent = "";
@@ -350,6 +376,8 @@ function showPhoto(term) {
 
         questionImage.onload = function () {
             questionImage.classList.add("shown");
+            photoBlur.style.backgroundImage = 'url("' + found.src.replace(/"/g, "%22") + '")';
+            photoBlur.classList.add("shown");
             photoPlaceholder.hidden = true;
         };
 
@@ -449,7 +477,7 @@ function finishLevel() {
 
     document.getElementById("progressLine").style.width = "100%";
     document.getElementById("resultLevel").textContent =
-        "Уровень " + number + " · " + QUIZ_LEVELS[game.levelIndex].title;
+        currentQuiz.title + " · уровень " + number;
     document.getElementById("resultNumber").textContent = game.correct + " / " + total;
 
     let text;
@@ -463,7 +491,7 @@ function finishLevel() {
     document.getElementById("resultText").textContent = text;
 
     // Кнопка «Следующий уровень» видна, если он есть
-    document.getElementById("nextLevelButton").hidden = number >= QUIZ_LEVELS.length;
+    document.getElementById("nextLevelButton").hidden = number >= currentQuiz.levels.length;
 
     // Список ошибок
     const box = document.getElementById("mistakesBox");
