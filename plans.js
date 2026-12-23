@@ -4,7 +4,11 @@
     Список аниме, фильмов, сериалов и игр. У каждой записи:
     название, тип, статус (хочу / смотрю или играю / готово),
     обложка (ссылка на картинку или своё фото), ссылка на страницу
-    с информацией и заметка.
+    с информацией и описание.
+
+    Части одной франшизы (сезоны, трилогии, продолжения) связаны
+    общим названием серии. На странице они стоят одним блоком
+    по порядку номеров: часть 1, часть 2 и так далее.
 
     Всё хранится в этом браузере (localStorage, ключ plansData).
     Свою картинку сайт уменьшает до 360 пикселей в ширину,
@@ -78,6 +82,164 @@
         }
     }
 
+    /* ---------- Пример: все «Мстители» по порядку ---------- */
+
+    // Добавляется один раз. Если удалить, сам больше не появится.
+    const EXAMPLE_KEY = "plansExampleAvengers";
+    const WIKI = "https://en.wikipedia.org/wiki/";
+    const POSTER = "https://upload.wikimedia.org/wikipedia/en/";
+
+    const AVENGERS = [
+        {
+            title: "Мстители",
+            year: 2012,
+            cover: POSTER + "8/8a/The_Avengers_%282012_film%29_poster.jpg",
+            link: WIKI + "The_Avengers_(2012_film)",
+            note: "Ник Фьюри собирает Железного человека, Капитана Америку, Тора, Халка, Чёрную вдову и Соколиного глаза в одну команду. Им нужно остановить Локи, который ведёт армию пришельцев на Нью-Йорк."
+        },
+        {
+            title: "Мстители: Эра Альтрона",
+            year: 2015,
+            cover: POSTER + "f/ff/Avengers_Age_of_Ultron_poster.jpg",
+            link: WIKI + "Avengers:_Age_of_Ultron",
+            note: "Тони Старк и Брюс Бэннер создают искусственный разум Альтрон, чтобы он защищал Землю. Альтрон решает, что главная угроза миру это сами люди, и команде приходится разгребать ошибку Старка."
+        },
+        {
+            title: "Мстители: Война бесконечности",
+            year: 2018,
+            cover: POSTER + "4/4d/Avengers_Infinity_War_poster.jpg",
+            link: WIKI + "Avengers:_Infinity_War",
+            note: "Танос собирает шесть Камней Бесконечности, чтобы одним щелчком стереть половину жизни во Вселенной. Мстители вместе со Стражами Галактики пытаются его остановить."
+        },
+        {
+            title: "Мстители: Финал",
+            year: 2019,
+            cover: POSTER + "0/0d/Avengers_Endgame_poster.jpg",
+            link: WIKI + "Avengers:_Endgame",
+            note: "Уцелевшие герои ищут способ вернуть всех, кого забрал щелчок Таноса. Последняя глава истории первых Мстителей."
+        },
+        {
+            title: "Мстители: Судный день",
+            year: 2026,
+            cover: POSTER + "e/ee/Avengers_Doomsday_poster.jpg",
+            link: WIKI + "Avengers:_Doomsday",
+            note: "Первая большая встреча героев после «Финала». Против всех выходит Доктор Дум, его играет Роберт Дауни-младший. В кино с 18 декабря 2026."
+        },
+        {
+            title: "Мстители: Секретные войны",
+            year: 2027,
+            cover: "",
+            link: WIKI + "Avengers:_Secret_Wars",
+            upcoming: true,
+            note: "Продолжение «Судного дня». Пока только анонс: выход назначен на 17 декабря 2027."
+        }
+    ];
+
+    function addExampleOnce() {
+        let done = false;
+        try {
+            done = localStorage.getItem(EXAMPLE_KEY) === "1";
+        } catch (e) {
+            return;
+        }
+        if (done) {
+            return;
+        }
+        const now = Date.now();
+        AVENGERS.forEach(function (film, i) {
+            data.items.push({
+                id: "pavengers" + (i + 1),
+                title: film.title,
+                type: "film",
+                status: "planned",
+                series: "Мстители",
+                part: i + 1,
+                year: film.year,
+                upcoming: !!film.upcoming,
+                cover: film.cover,
+                link: film.link,
+                note: film.note,
+                rating: 0,
+                added: now - (AVENGERS.length - i),
+                updated: now - (AVENGERS.length - i)
+            });
+        });
+        if (save()) {
+            try {
+                localStorage.setItem(EXAMPLE_KEY, "1");
+            } catch (e) {
+                // ничего: пример просто добавится ещё раз в следующий раз
+            }
+        }
+    }
+
+    addExampleOnce();
+
+    /* ---------- Серии ---------- */
+
+    function seriesKey(name) {
+        return (name || "").trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
+    // Для аниме и сериалов пишем «Сезон», для фильмов и игр «Часть»
+    function partWord(type) {
+        return type === "anime" || type === "series" ? "Сезон" : "Часть";
+    }
+
+    function plural(n, forms) {
+        const a = n % 100;
+        const b = n % 10;
+        if (a > 10 && a < 20) {
+            return forms[2];
+        }
+        if (b === 1) {
+            return forms[0];
+        }
+        if (b >= 2 && b <= 4) {
+            return forms[1];
+        }
+        return forms[2];
+    }
+
+    function partsInSeries(key) {
+        return data.items
+            .filter(function (x) { return x.series && seriesKey(x.series) === key; })
+            .sort(byPart);
+    }
+
+    // По номеру части, без номера в конце, потом по году
+    function byPart(a, b) {
+        const pa = a.part || 9999;
+        const pb = b.part || 9999;
+        return pa - pb || (a.year || 9999) - (b.year || 9999) || a.added - b.added;
+    }
+
+    function seriesNames() {
+        const seen = {};
+        const names = [];
+        data.items.forEach(function (x) {
+            const k = seriesKey(x.series);
+            if (k && !seen[k]) {
+                seen[k] = true;
+                names.push(x.series.trim());
+            }
+        });
+        return names.sort(function (a, b) { return a.localeCompare(b, "ru"); });
+    }
+
+    function isCollapsed(key) {
+        return Array.isArray(data.collapsed) && data.collapsed.indexOf(key) !== -1;
+    }
+
+    function setCollapsed(key, value) {
+        const list = Array.isArray(data.collapsed) ? data.collapsed : [];
+        data.collapsed = list.filter(function (k) { return k !== key; });
+        if (value) {
+            data.collapsed.push(key);
+        }
+        save();
+    }
+
     /* ---------- Фильтры ---------- */
 
     let typeFilter = "all";
@@ -144,12 +306,15 @@
         const list = data.items.filter(function (x) {
             return (typeFilter === "all" || x.type === typeFilter) &&
                 (statusFilter === "all" || x.status === statusFilter) &&
-                (!q || x.title.toLowerCase().indexOf(q) !== -1 || (x.note || "").toLowerCase().indexOf(q) !== -1);
+                (!q || x.title.toLowerCase().indexOf(q) !== -1 ||
+                    (x.series || "").toLowerCase().indexOf(q) !== -1 ||
+                    (x.note || "").toLowerCase().indexOf(q) !== -1);
         });
 
         list.sort(function (a, b) {
             if (sortMode === "title") {
-                return a.title.localeCompare(b.title, "ru");
+                // Серия стоит по своему названию, внутри по номерам частей
+                return (a.series || a.title).localeCompare(b.series || b.title, "ru") || byPart(a, b);
             }
             if (sortMode === "rating") {
                 return (b.rating || 0) - (a.rating || 0) || b.added - a.added;
@@ -189,6 +354,164 @@
         return img;
     }
 
+    function statusEl(item) {
+        const status = makeEl("span", "pl-status");
+        status.appendChild(makeEl("span", "pl-status-dot pl-dot-" + item.status));
+        status.appendChild(makeEl("span", "", statusName(item.status, item.type)));
+        return status;
+    }
+
+    function linkEl(item) {
+        const link = makeEl("a", "pl-link", "Инфо ↗");
+        link.href = item.link;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = "Открыть страницу о нём";
+        return link;
+    }
+
+    // Отдельная запись: обложка и подпись
+    function makeCard(item) {
+        const card = makeEl("article", "pl-card");
+
+        const open = makeEl("button", "pl-card-open");
+        open.type = "button";
+        open.setAttribute("aria-label", "Изменить: " + item.title);
+        open.addEventListener("click", function () {
+            openEditor(item.id);
+        });
+
+        // Внутри кнопки можно только строчные теги, поэтому span
+        const cover = makeEl("span", "pl-cover");
+        cover.appendChild(coverEl(item));
+        cover.appendChild(makeEl("span", "pl-badge pl-type-" + item.type, typeOf(item.type).name));
+        if (item.rating) {
+            cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
+        }
+        open.appendChild(cover);
+        card.appendChild(open);
+
+        const body = makeEl("div", "pl-card-body");
+        body.appendChild(makeEl("h3", "pl-title", item.title));
+
+        const meta = makeEl("div", "pl-meta");
+        meta.appendChild(item.upcoming ? makeEl("span", "pl-soon", "Ещё не вышло") : statusEl(item));
+        if (item.link) {
+            meta.appendChild(linkEl(item));
+        }
+        body.appendChild(meta);
+        card.appendChild(body);
+        return card;
+    }
+
+    // Одна часть внутри серии: маленькая обложка, номер, год, описание
+    function makePart(item) {
+        const row = makeEl("li", "pl-part" + (item.upcoming ? " is-upcoming" : ""));
+
+        const open = makeEl("button", "pl-part-open");
+        open.type = "button";
+        open.setAttribute("aria-label", "Изменить: " + item.title);
+        open.addEventListener("click", function () {
+            openEditor(item.id);
+        });
+        const cover = makeEl("span", "pl-cover");
+        cover.appendChild(coverEl(item));
+        if (item.rating) {
+            cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
+        }
+        open.appendChild(cover);
+        row.appendChild(open);
+
+        const text = makeEl("div", "pl-part-text");
+        const top = makeEl("div", "pl-part-top");
+        if (item.part) {
+            top.appendChild(makeEl("span", "pl-part-num", partWord(item.type) + " " + item.part));
+        }
+        if (item.year) {
+            top.appendChild(makeEl("span", "", String(item.year)));
+        }
+        if (item.upcoming) {
+            top.appendChild(makeEl("span", "pl-soon", "Ещё не вышло"));
+        }
+        text.appendChild(top);
+        text.appendChild(makeEl("h4", "pl-part-title", item.title));
+        if (item.note) {
+            text.appendChild(makeEl("p", "pl-part-note", item.note));
+        }
+        const meta = makeEl("div", "pl-meta pl-part-meta");
+        meta.appendChild(statusEl(item));
+        if (item.link) {
+            meta.appendChild(linkEl(item));
+        }
+        text.appendChild(meta);
+        row.appendChild(text);
+        return row;
+    }
+
+    // Блок серии: шапка с прогрессом и все части по порядку
+    function makeSeries(key, shown) {
+        const all = partsInSeries(key);
+        const first = all[0];
+        // Название берём у самой первой добавленной части
+        const name = all.slice().sort(function (x, y) { return x.added - y.added; })[0].series.trim();
+        const collapsed = isCollapsed(key);
+        const released = all.filter(function (x) { return !x.upcoming; });
+        const done = released.filter(function (x) { return x.status === "done"; }).length;
+        const sameType = all.every(function (x) { return x.type === first.type; });
+        const forms = sameType && partWord(first.type) === "Сезон"
+            ? ["сезон", "сезона", "сезонов"]
+            : ["часть", "части", "частей"];
+
+        const box = makeEl("section", "pl-series" + (collapsed ? " is-collapsed" : ""));
+
+        const head = makeEl("button", "pl-series-head");
+        head.type = "button";
+        head.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        head.addEventListener("click", function () {
+            setCollapsed(key, !collapsed);
+            renderGrid();
+        });
+
+        const thumb = makeEl("span", "pl-cover pl-series-thumb");
+        thumb.appendChild(coverEl(first));
+        head.appendChild(thumb);
+
+        const info = makeEl("span", "pl-series-info");
+        info.appendChild(makeEl("span", "pl-series-kind", sameType ? typeOf(first.type).name + " · серия" : "Серия"));
+        info.appendChild(makeEl("span", "pl-series-name", name));
+        let line = all.length + " " + plural(all.length, forms);
+        line += " · " + (first.type === "game" ? "пройдено " : "просмотрено ") + done + " из " + released.length;
+        if (shown.length < all.length) {
+            line += " · показано " + shown.length;
+        }
+        info.appendChild(makeEl("span", "pl-series-line", line));
+        const bar = makeEl("span", "pl-progress");
+        const fill = makeEl("span", "pl-progress-fill");
+        fill.style.width = (released.length ? Math.round(done / released.length * 100) : 0) + "%";
+        bar.appendChild(fill);
+        info.appendChild(bar);
+        head.appendChild(info);
+
+        head.appendChild(makeEl("span", "pl-chevron", collapsed ? "Показать" : "Свернуть"));
+        box.appendChild(head);
+
+        if (!collapsed) {
+            const list = makeEl("ol", "pl-parts");
+            shown.slice().sort(byPart).forEach(function (item) {
+                list.appendChild(makePart(item));
+            });
+            box.appendChild(list);
+
+            const add = makeEl("button", "secondary-button small-button pl-add-part", "Добавить " + (forms[0] === "сезон" ? "сезон" : "часть"));
+            add.type = "button";
+            add.addEventListener("click", function () {
+                openEditor(null, { series: name, type: first.type });
+            });
+            box.appendChild(add);
+        }
+        return box;
+    }
+
     function renderGrid() {
         const grid = document.getElementById("planGrid");
         grid.textContent = "";
@@ -199,46 +522,24 @@
             ? "Под эти фильтры ничего не подходит."
             : "Список пока пуст. Нажмите «Добавить», чтобы записать первое аниме, фильм, сериал или игру.";
 
+        // Серия встаёт туда, где в списке её первая часть
+        const groups = {};
+        const order = [];
         list.forEach(function (item) {
-            const card = makeEl("article", "pl-card");
-
-            const open = makeEl("button", "pl-card-open");
-            open.type = "button";
-            open.setAttribute("aria-label", "Изменить: " + item.title);
-            open.addEventListener("click", function () {
-                openEditor(item.id);
-            });
-
-            // Внутри кнопки можно только строчные теги, поэтому span
-            const cover = makeEl("span", "pl-cover");
-            cover.appendChild(coverEl(item));
-            cover.appendChild(makeEl("span", "pl-badge pl-type-" + item.type, typeOf(item.type).name));
-            if (item.rating) {
-                cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
+            const key = seriesKey(item.series);
+            if (!key) {
+                order.push({ item: item });
+                return;
             }
-            open.appendChild(cover);
-            card.appendChild(open);
-
-            const body = makeEl("div", "pl-card-body");
-            body.appendChild(makeEl("h3", "pl-title", item.title));
-
-            const meta = makeEl("div", "pl-meta");
-            const status = makeEl("span", "pl-status");
-            status.appendChild(makeEl("span", "pl-status-dot pl-dot-" + item.status));
-            status.appendChild(makeEl("span", "", statusName(item.status, item.type)));
-            meta.appendChild(status);
-
-            if (item.link) {
-                const link = makeEl("a", "pl-link", "Инфо ↗");
-                link.href = item.link;
-                link.target = "_blank";
-                link.rel = "noopener noreferrer";
-                link.title = "Открыть страницу о нём";
-                meta.appendChild(link);
+            if (!groups[key]) {
+                groups[key] = [];
+                order.push({ key: key });
             }
-            body.appendChild(meta);
-            card.appendChild(body);
-            grid.appendChild(card);
+            groups[key].push(item);
+        });
+
+        order.forEach(function (entry) {
+            grid.appendChild(entry.key ? makeSeries(entry.key, groups[entry.key]) : makeCard(entry.item));
         });
     }
 
@@ -257,6 +558,10 @@
     const fCoverFile = document.getElementById("planCoverFile");
     const fNote = document.getElementById("planNote");
     const fRating = document.getElementById("planRating");
+    const fSeries = document.getElementById("planSeries");
+    const fPart = document.getElementById("planPart");
+    const fYear = document.getElementById("planYear");
+    const fUpcoming = document.getElementById("planUpcoming");
     const preview = document.getElementById("planCoverPreview");
     const formError = document.getElementById("planFormError");
 
@@ -285,6 +590,7 @@
             refreshSegments();
             refreshPreview();
         });
+        document.getElementById("planPartLabel").textContent = "Номер " + (partWord(editType) === "Сезон" ? "сезона" : "части");
         renderSegment("planStatuses", STATUSES, editStatus, function (id) {
             editStatus = id;
             refreshSegments();
@@ -303,10 +609,11 @@
         document.getElementById("planCoverClear").hidden = !editCover;
     }
 
-    function openEditor(id) {
+    // preset: для кнопки «Добавить часть» внутри серии
+    function openEditor(id, preset) {
         const item = id ? data.items.find(function (x) { return x.id === id; }) : null;
         editingId = item ? item.id : null;
-        editType = item ? item.type : (typeFilter !== "all" ? typeFilter : "anime");
+        editType = item ? item.type : (preset && preset.type) || (typeFilter !== "all" ? typeFilter : "anime");
         editStatus = item ? item.status : "planned";
         editCover = item ? item.cover || "" : "";
 
@@ -317,6 +624,22 @@
         fCoverFile.value = "";
         fNote.value = item ? item.note || "" : "";
         fRating.value = item && item.rating ? String(item.rating) : "";
+        fSeries.value = item ? item.series || "" : (preset && preset.series) || "";
+        fPart.value = item && item.part ? String(item.part) : "";
+        fYear.value = item && item.year ? String(item.year) : "";
+        fUpcoming.checked = !!(item && item.upcoming);
+        if (!item && fSeries.value) {
+            fPart.value = String(nextPart(fSeries.value));
+        }
+
+        // Подсказки с уже знакомыми сериями
+        const names = document.getElementById("planSeriesList");
+        names.textContent = "";
+        seriesNames().forEach(function (n) {
+            const o = document.createElement("option");
+            o.value = n;
+            names.appendChild(o);
+        });
         formError.hidden = true;
         document.getElementById("planDelete").hidden = !item;
 
@@ -354,6 +677,34 @@
     }
 
     fTitle.addEventListener("input", refreshPreview);
+
+    // Следующий свободный номер в серии
+    function nextPart(name) {
+        const key = seriesKey(name);
+        let max = 0;
+        data.items.forEach(function (x) {
+            if (x.id !== editingId && seriesKey(x.series) === key && x.part > max) {
+                max = x.part;
+            }
+        });
+        return max + 1;
+    }
+
+    fSeries.addEventListener("change", function () {
+        if (fSeries.value.trim() && !fPart.value.trim()) {
+            fPart.value = String(nextPart(fSeries.value));
+        }
+    });
+
+    // В номер и год можно писать только цифры
+    [fPart, fYear].forEach(function (input) {
+        input.addEventListener("input", function () {
+            const clean = input.value.replace(/[^0-9]/g, "");
+            if (clean !== input.value) {
+                input.value = clean;
+            }
+        });
+    });
 
     fCoverUrl.addEventListener("change", function () {
         const url = cleanUrl(fCoverUrl.value);
@@ -439,6 +790,9 @@
             editCover = coverUrl;
         }
         const rating = parseInt(fRating.value, 10);
+        const series = fSeries.value.trim().replace(/\s+/g, " ").slice(0, 80);
+        const part = parseInt(fPart.value, 10);
+        const year = parseInt(fYear.value, 10);
 
         const now = Date.now();
         const values = {
@@ -449,6 +803,10 @@
             link: link,
             note: fNote.value.trim().slice(0, 500),
             rating: rating >= 1 && rating <= 10 ? rating : 0,
+            series: series,
+            part: series && part >= 1 && part <= 999 ? part : 0,
+            year: year >= 1900 && year <= 2100 ? year : 0,
+            upcoming: fUpcoming.checked,
             updated: now
         };
 

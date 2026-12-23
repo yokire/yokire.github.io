@@ -161,7 +161,22 @@
                     <input type="url" id="planLink" placeholder="https://… страница об аниме, фильме или игре">
                 </div>
 
+                <!-- Серия: части одной франшизы стоят вместе по порядку -->
+                <div class="form-group">
+                    <label for="planSeries">Серия или франшиза</label>
+                    <input type="text" id="planSeries" maxlength="80" list="planSeriesList" placeholder="Например: Мстители. Пусто, если часть одна">
+                    <datalist id="planSeriesList"></datalist>
+                </div>
+
                 <div class="pl-row">
+                    <div class="form-group">
+                        <label for="planPart" id="planPartLabel">Номер части</label>
+                        <input type="text" id="planPart" inputmode="numeric" maxlength="3" placeholder="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="planYear">Год</label>
+                        <input type="text" id="planYear" inputmode="numeric" maxlength="4" placeholder="2012">
+                    </div>
                     <div class="form-group">
                         <label for="planRating">Оценка</label>
                         <select id="planRating">
@@ -172,9 +187,14 @@
                     </div>
                 </div>
 
+                <label class="pl-check">
+                    <input type="checkbox" id="planUpcoming">
+                    <span>Ещё не вышло (анонс)</span>
+                </label>
+
                 <div class="form-group">
-                    <label for="planNote">Заметка</label>
-                    <textarea id="planNote" maxlength="500" placeholder="Например: посоветовал друг, 2 сезона"></textarea>
+                    <label for="planNote">Описание или заметка</label>
+                    <textarea id="planNote" maxlength="500" placeholder="Коротко, о чём это. Видно в списке частей серии"></textarea>
                 </div>
 
                 <p class="pl-form-error" id="planFormError" role="alert" hidden></p>
