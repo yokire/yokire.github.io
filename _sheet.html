@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>sheet</title>
+<style>body{margin:0;font:11px sans-serif;background:#fff;display:grid;grid-template-columns:repeat(10,1fr);gap:2px}div{text-align:center}img{width:100%;height:110px;object-fit:cover;display:block;background:#ccc}</style></head><body>
+<script src="cards-bank.js"></script>
+<script>
+var cs=CARD_BANK[0].cards,i=0;
+cs.forEach(function(c,k){var d=document.createElement('div');d.innerHTML='<img referrerpolicy="no-referrer"><span>'+k+' '+c.back.split(' — ')[0]+'</span>';document.body.appendChild(d);});
+var ims=document.querySelectorAll('img');
+function next(){if(i>=cs.length){document.title='done';return;}var im=ims[i],src=cs[i].frontImage;i++;var tries=0;
+ im.onload=function(){setTimeout(next,150)};im.onerror=function(){if(tries++<2){setTimeout(function(){im.src=src+(src.indexOf('?')<0?'?':'&')+'r='+tries},1500)}else{im.alt='FAIL';setTimeout(next,150)}};im.src=src;}
+next();
+</script></body></html>
