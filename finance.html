@@ -85,9 +85,49 @@
         Браузер не дал сохранить данные. Проверьте, не включён ли режим инкогнито.
     </p>
 
+    <!-- 0. PIN-КОД: раздел открывается только после него -->
+
+    <section class="screen active" id="lockScreen" aria-labelledby="lockTitle">
+        <form class="gh-box fin-lock" id="lockForm" autocomplete="off" novalidate>
+            <div class="fin-lock-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+            </div>
+            <h2 class="fin-lock-title" id="lockTitle">Введите PIN-код</h2>
+            <p class="fin-lock-text" id="lockText"></p>
+
+            <div class="form-group">
+                <label for="pinInput">PIN-код</label>
+                <input class="fin-pin" type="password" id="pinInput" inputmode="numeric" maxlength="8" autocomplete="off">
+            </div>
+
+            <div class="form-group" id="pinRepeatGroup" hidden>
+                <label for="pinRepeat">Повторите PIN-код</label>
+                <input class="fin-pin" type="password" id="pinRepeat" inputmode="numeric" maxlength="8" autocomplete="off">
+            </div>
+
+            <p class="fin-lock-error" id="lockError" role="alert" hidden></p>
+
+            <button class="primary-button fin-lock-submit" id="lockSubmit" type="submit">Открыть</button>
+            <button class="secondary-button fin-lock-submit" id="lockCancel" type="button" hidden>Отмена</button>
+            <button class="fin-link-button" id="forgotPinButton" type="button">Забыли PIN-код?</button>
+        </form>
+    </section>
+
+
     <!-- 1. СПИСОК МЕСЯЦЕВ -->
 
-    <section class="screen active" id="monthsScreen" aria-labelledby="monthsTitle">
+    <section class="screen" id="monthsScreen" aria-labelledby="monthsTitle">
+
+        <div class="top-buttons fin-nav">
+            <span class="fin-nav-spacer"></span>
+            <button class="secondary-button small-button" id="changePinButton" type="button">Сменить PIN-код</button>
+            <button class="secondary-button small-button" id="lockNowButton" type="button">Закрыть на PIN</button>
+        </div>
+
+        <p class="fin-warning" id="pinUnavailable" hidden>
+            PIN-код работает только по защищённому адресу, который начинается с https.
+            Откройте сайт по такому адресу, чтобы закрыть раздел.
+        </p>
 
         <div class="fin-summary">
             <div class="fin-total-box">
@@ -127,7 +167,7 @@
         <h2 class="page-title" id="monthTitle"></h2>
         <p class="page-description">
             Впишите в клетку, сколько потратили в этот день, в тенге.
-            Несколько покупок можно писать через плюс: 500+1200.
+            В клетках пишутся только цифры, несколько покупок можно писать через плюс: 500+1200.
             Enter переходит на следующий день.
         </p>
 
