@@ -323,16 +323,17 @@
     background: var(--gh-canvas-subtle);
 }
 
-/* Столбец с днями прилипает слева */
+/* Столбец с датами справа, прилипает к правому краю */
 .fin-table .fin-day-col {
     position: sticky;
-    left: 0;
+    right: 0;
     z-index: 1;
-    min-width: 64px;
+    min-width: 84px;
     padding: 0 10px;
     text-align: left;
     white-space: nowrap;
-    border-right: 1px solid var(--gh-border);
+    border-left: 1px solid var(--gh-border);
+    border-right: none;
     background: var(--gh-canvas-subtle);
 }
 
@@ -343,7 +344,7 @@
 
 .fin-day-num {
     display: inline-block;
-    min-width: 20px;
+    min-width: 46px;
     font-weight: 600;
 }
 
@@ -363,7 +364,7 @@
 }
 
 .fin-table tbody tr.is-today .fin-day-col {
-    box-shadow: inset 3px 0 0 var(--gh-accent);
+    box-shadow: inset -3px 0 0 var(--gh-accent);
 }
 
 .fin-table tbody tr.is-today td {
@@ -379,7 +380,7 @@
     height: 34px;
     padding: 0 10px;
     font-size: 14px;
-    text-align: right;
+    text-align: left;
     font-variant-numeric: tabular-nums;
     color: var(--gh-fg);
     border: none;
@@ -441,6 +442,11 @@
 
 .fin-table tfoot .fin-day-col {
     z-index: 3;
+    text-align: left;
+}
+
+/* Итоги по категориям стоят под суммами, тоже слева */
+.fin-table tfoot .fin-cat-total {
     text-align: left;
 }
 

@@ -304,16 +304,20 @@
         const table = document.getElementById("spendTable");
         table.textContent = "";
 
-        // Шапка таблицы
+        /*
+            Порядок столбцов: слева клетки для сумм в тенге,
+            потом «За день», справа дата. Названия категорий
+            стоят над клетками у правого края.
+        */
         const thead = makeEl("thead");
         const headRow = makeEl("tr");
-        headRow.appendChild(makeEl("th", "fin-day-col", "День"));
         data.categories.forEach(function (c) {
             const th = makeEl("th", "", c.name);
             th.scope = "col";
             headRow.appendChild(th);
         });
         headRow.appendChild(makeEl("th", "fin-sum-col", "За день"));
+        headRow.appendChild(makeEl("th", "fin-day-col", "Дата"));
         thead.appendChild(headRow);
         table.appendChild(thead);
 
@@ -333,9 +337,8 @@
 
             const dayCell = makeEl("th", "fin-day-col");
             dayCell.scope = "row";
-            dayCell.appendChild(makeEl("span", "fin-day-num", String(d)));
+            dayCell.appendChild(makeEl("span", "fin-day-num", d + " " + MONTH_SHORT[item.month]));
             dayCell.appendChild(makeEl("span", "fin-day-week", WEEKDAYS[weekday]));
-            tr.appendChild(dayCell);
 
             data.categories.forEach(function (c, colIndex) {
                 const td = makeEl("td");
@@ -354,6 +357,7 @@
             });
 
             tr.appendChild(makeEl("td", "fin-sum-col fin-row-total"));
+            tr.appendChild(dayCell);
             tbody.appendChild(tr);
         }
         table.appendChild(tbody);
@@ -363,13 +367,13 @@
         const footRow = makeEl("tr");
         const footLabel = makeEl("th", "fin-day-col", "Итого");
         footLabel.scope = "row";
-        footRow.appendChild(footLabel);
         data.categories.forEach(function (c) {
             const td = makeEl("td", "fin-cat-total");
             td.dataset.cat = c.id;
             footRow.appendChild(td);
         });
         footRow.appendChild(makeEl("td", "fin-sum-col fin-grand-cell"));
+        footRow.appendChild(footLabel);
         tfoot.appendChild(footRow);
         table.appendChild(tfoot);
 
