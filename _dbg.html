@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>dbg</title></head><body style="margin:0">
+<iframe id="f" src="cards.html" style="width:1400px;height:900px;border:0"></iframe>
+<pre id="o"></pre>
+<script>
+document.getElementById('f').onload=function(){setTimeout(function(){
+ var d=document.getElementById('f').contentDocument,W=d.documentElement.clientWidth,out=['clientWidth '+W+' scrollWidth '+d.documentElement.scrollWidth];
+ d.querySelectorAll('*').forEach(function(e){var r=e.getBoundingClientRect();if(r.right>W+1)out.push(e.tagName+'.'+(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className)+' right='+Math.round(r.right)+' w='+Math.round(r.width));});
+ document.getElementById('o').textContent=out.slice(0,25).join('\n');document.title='ok';},2500);};
+</script></body></html>
