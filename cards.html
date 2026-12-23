@@ -42,16 +42,16 @@
     </script>
 
     <!-- Стили лежат в отдельном файле -->
-    <link rel="stylesheet" href="cards.css">
+    <link rel="stylesheet" href="cards.css?v=20261223b">
 
     <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
-    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="theme.css?v=20261223b">
 
     <!-- Оформление в стиле GitHub. Подключается последним, поэтому главнее остальных -->
-    <link rel="stylesheet" href="github.css">
+    <link rel="stylesheet" href="github.css?v=20261223b">
 
     <!-- Движение и новогоднее настроение. Самый последний -->
-    <link rel="stylesheet" href="festive.css">
+    <link rel="stylesheet" href="festive.css?v=20261223b">
 </head>
 
 <body>
@@ -174,26 +174,39 @@
 
             <h3 id="editorTitle">Новая карточка</h3>
 
-            <div class="form-group">
-                <label for="frontInput">Лицевая сторона: слово, вопрос или картинка</label>
-                <textarea id="frontInput" placeholder="Например: fire extinguisher. Можно оставить пустым, если есть картинка"></textarea>
+            <div class="kind-switch" role="group" aria-label="Вид карточки">
+                <button type="button" class="kind-button" id="kindWordButton" aria-pressed="true">Слово</button>
+                <button type="button" class="kind-button" id="kindPictureButton" aria-pressed="false">Картинка</button>
+            </div>
+            <p class="hint kind-hint" id="kindHint">Слово на лицевой стороне, перевод на обороте.</p>
+
+            <div class="form-group" id="wordFields">
+                <label for="frontInput">Слово или вопрос</label>
+                <textarea id="frontInput" placeholder="Например: fire extinguisher"></textarea>
+            </div>
+
+            <div class="form-group" id="pictureFields" hidden>
+                <label>Картинка на лицевой стороне</label>
+                <div class="picture-box" id="pictureBox">
+                    <img class="picture-box-image" id="frontImagePreview" alt="Картинка карточки" referrerpolicy="no-referrer" hidden>
+                    <span class="picture-box-empty" id="pictureEmpty">Здесь будет картинка</span>
+                </div>
                 <div class="image-pick">
-                    <button class="secondary-button small-button" type="button" id="frontImageButton">Добавить картинку</button>
+                    <button class="secondary-button" type="button" id="frontImageButton">Фото из галереи или камеры</button>
                     <input type="file" id="frontImageInput" accept="image/*" hidden>
-                    <img class="image-preview" id="frontImagePreview" alt="Картинка лицевой стороны" hidden>
                     <button class="danger-button small-button" type="button" id="frontImageClear" hidden>Убрать картинку</button>
                 </div>
+                <label for="imageLinkInput" class="link-label">Или ссылка на картинку</label>
+                <div class="link-row">
+                    <input type="url" id="imageLinkInput" inputmode="url" autocomplete="off" placeholder="https://…">
+                    <button class="secondary-button" type="button" id="imageLinkButton">Вставить</button>
+                </div>
+                <p class="hint" id="linkHint">В поиске картинок подержи палец на картинке и выбери «Копировать адрес изображения», потом вставь сюда.</p>
             </div>
 
             <div class="form-group">
-                <label for="backInput">Обратная сторона: ответ или картинка</label>
+                <label for="backInput" id="backLabel">Перевод или ответ</label>
                 <textarea id="backInput" placeholder="Например: огнетушитель"></textarea>
-                <div class="image-pick">
-                    <button class="secondary-button small-button" type="button" id="backImageButton">Добавить картинку</button>
-                    <input type="file" id="backImageInput" accept="image/*" hidden>
-                    <img class="image-preview" id="backImagePreview" alt="Картинка обратной стороны" hidden>
-                    <button class="danger-button small-button" type="button" id="backImageClear" hidden>Убрать картинку</button>
-                </div>
             </div>
 
             <div class="top-buttons">
@@ -207,7 +220,7 @@
             </div>
 
             <p class="hint">
-                Подсказка: Ctrl + Enter в поле ответа тоже сохраняет карточку.
+                Подсказка: на компьютере Ctrl + Enter в поле ответа тоже сохраняет карточку.
             </p>
 
             <div class="card-list" id="cardList"></div>
@@ -336,15 +349,15 @@
 </footer>
 
 <!-- Вкладки и кнопка темы -->
-<script src="nav.js"></script>
-<script src="festive.js"></script>
-<script src="account.js"></script>
+<script src="nav.js?v=20261223b"></script>
+<script src="festive.js?v=20261223b"></script>
+<script src="account.js?v=20261223b"></script>
 
 <!-- Скрипт подключаем в конце, когда вся страница уже загружена -->
-<script src="cards-bank.js"></script>
-<script src="cards.js"></script>
-<script src="tests-bank.js"></script>
-<script src="tests.js"></script>
+<script src="cards-bank.js?v=20261223b"></script>
+<script src="cards.js?v=20261223b"></script>
+<script src="tests-bank.js?v=20261223b"></script>
+<script src="tests.js?v=20261223b"></script>
 
 </body>
 </html>
