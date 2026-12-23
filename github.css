@@ -1227,3 +1227,197 @@ kbd {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =========================================================
+   ТЕЛЕФОН: ВИД КАК В ПРИЛОЖЕНИИ
+   Работает только на узком экране (до 767px).
+   На компьютере всё остаётся как выше.
+   ========================================================= */
+
+/* Нижняя панель видна только на телефоне */
+.gh-bottom-nav {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    /* Место под нижнюю панель, с учётом полоски жестов на телефоне */
+    :root body {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Шапка прилипает сверху, вкладки уходят вниз в панель */
+    :root .gh-header {
+        position: sticky;
+        top: 0;
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .gh-header-row {
+        padding: 10px 16px;
+    }
+
+    .gh-tabs {
+        display: none;
+    }
+
+    :root .theme-toggle {
+        width: 40px;
+        height: 40px;
+    }
+
+    .gh-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1000;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: var(--gh-header);
+        border-top: 1px solid var(--gh-border-muted);
+    }
+
+    .gh-bottom-nav a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 60px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--gh-fg-muted);
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .gh-bottom-nav svg {
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* Открытый раздел: синий значок с подложкой */
+    .gh-bottom-nav a[aria-current="page"] {
+        color: var(--gh-accent);
+        font-weight: 600;
+    }
+
+    .gh-bottom-nav a[aria-current="page"] svg {
+        width: 52px;
+        height: 28px;
+        padding: 3px 14px;
+        box-sizing: border-box;
+        border-radius: 14px;
+        background: var(--gh-accent-subtle);
+    }
+
+    /* Подвал на телефоне не нужен: его заменяет нижняя панель */
+    :root footer {
+        display: none;
+    }
+
+    :root .page-hero {
+        padding-top: 16px;
+    }
+
+    :root .page-hero h1 {
+        font-size: 22px;
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    :root .page-hero p {
+        margin-top: 4px;
+        font-size: 13px;
+    }
+
+    /* Карточки и панели мягче, как в приложении */
+    :root .glass,
+    .gh-box,
+    .gh-card,
+    :root .deck-card,
+    :root .flashcard {
+        border-radius: 12px;
+    }
+
+    .gh-box-header {
+        border-radius: 12px 12px 0 0;
+    }
+
+    /* Кнопки под палец: не меньше 44px в высоту */
+    :root .primary-button,
+    :root .secondary-button,
+    :root .danger-button,
+    :root .link-button {
+        min-height: 44px;
+        padding: 10px 16px;
+        font-size: 15px;
+        border-radius: 10px;
+    }
+
+    :root .small-button {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+
+    :root .top-buttons > button,
+    :root .top-buttons > .link-button {
+        flex: 1 1 auto;
+    }
+
+    :root input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):not([type="range"]),
+    :root textarea {
+        min-height: 44px;
+        border-radius: 10px;
+    }
+
+    :root .gh-card {
+        padding: 16px;
+    }
+
+    /* Повторение карточек: крупная карточка и большие кнопки оценки */
+    :root .flashcard {
+        min-height: 220px;
+        padding: 24px 16px;
+    }
+
+    :root .flashcard .front {
+        font-size: 24px;
+    }
+
+    :root .flashcard .back {
+        font-size: 20px;
+    }
+
+    :root .rate-buttons button {
+        min-height: 60px;
+        border-radius: 10px;
+    }
+
+    :root .study-actions .primary-button {
+        width: 100%;
+        min-height: 52px;
+    }
+
+    :root .keys-hint {
+        display: none;
+    }
+
+    /* Полка: обложки поменьше, по две-три в ряд */
+    :root .book-shelf {
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 20px 14px;
+    }
+
+    :root .books-head .primary-button {
+        width: 100%;
+    }
+}

@@ -17,7 +17,7 @@
         page = page + ".html";
     }
 
-    document.querySelectorAll(".gh-tabs a").forEach(function (link) {
+    document.querySelectorAll(".gh-tabs a, .gh-bottom-nav a").forEach(function (link) {
         if (link.getAttribute("href") === page) {
             link.setAttribute("aria-current", "page");
         }
