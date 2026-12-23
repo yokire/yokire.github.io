@@ -176,6 +176,89 @@
 
     addExampleOnce();
 
+    /* ---------- Большой список аниме (anime-list.js) ---------- */
+
+    // Каждый этап добавляется один раз. Сезоны одной франшизы
+    // становятся одной серией, серия сразу свёрнута, чтобы
+    // страница не растягивалась на километр.
+    const STAGES_KEY = "plansAnimeStages";
+    const MAL_SEARCH = "https://myanimelist.net/anime.php?q=";
+
+    function slug(text) {
+        return text.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, "-").replace(/^-|-$/g, "").slice(0, 40);
+    }
+
+    function importAnimeStages() {
+        const stages = window.ANIME_STAGES;
+        if (!Array.isArray(stages) || !stages.length) {
+            return;
+        }
+        let done = [];
+        try {
+            done = JSON.parse(localStorage.getItem(STAGES_KEY)) || [];
+        } catch (e) {
+            done = [];
+        }
+        const ids = {};
+        data.items.forEach(function (x) { ids[x.id] = true; });
+        if (!Array.isArray(data.collapsed)) {
+            data.collapsed = [];
+        }
+        const newStages = [];
+        let now = Date.now();
+
+        stages.forEach(function (stage) {
+            if (done.indexOf(stage.id) !== -1) {
+                return;
+            }
+            newStages.push(stage.id);
+            stage.list.forEach(function (fr) {
+                const ru = fr[0];
+                const en = fr[1];
+                const series = ru + " (" + en + ")";
+                const key = seriesKey(series);
+                fr[2].forEach(function (s, i) {
+                    const id = "anime-" + slug(en) + "-" + (i + 1);
+                    if (ids[id]) {
+                        return;
+                    }
+                    ids[id] = true;
+                    const eps = s[2] ? s[2] + " " + plural(s[2], ["серия", "серии", "серий"]) + ". " : "";
+                    now += 1;
+                    data.items.push({
+                        id: id,
+                        title: ru + ": " + s[0],
+                        type: "anime",
+                        status: "planned",
+                        series: series,
+                        part: i + 1,
+                        year: s[1] || null,
+                        upcoming: !!s[4],
+                        cover: "",
+                        link: MAL_SEARCH + encodeURIComponent(en + (i ? " " + s[0] : "")),
+                        note: eps + s[3],
+                        rating: 0,
+                        added: now,
+                        updated: now
+                    });
+                });
+                if (data.collapsed.indexOf(key) === -1) {
+                    data.collapsed.push(key);
+                }
+            });
+        });
+
+        if (newStages.length && save()) {
+            try {
+                localStorage.setItem(STAGES_KEY, JSON.stringify(done.concat(newStages)));
+            } catch (e) {
+                // этап добавится ещё раз, но записи с теми же id пропустятся
+            }
+        }
+    }
+
+    importAnimeStages();
+
     /* ---------- Серии ---------- */
 
     function seriesKey(name) {
@@ -245,7 +328,7 @@
 
     let typeFilter = "all";
     let searchText = "";
-    let sortMode = "new";
+    let sortMode = "title";
 
     function makeEl(tag, className, text) {
         const el = document.createElement(tag);
