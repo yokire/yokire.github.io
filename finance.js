@@ -294,7 +294,7 @@
         renderMonth();
     }
 
-    function renderMonth() {
+    function renderMonth(keepDay) {
         const item = MONTHS[currentIndex];
         const key = monthKey(item);
         const days = daysInMonth(item);
@@ -382,7 +382,12 @@
         tfoot.appendChild(footRow);
         table.appendChild(tfoot);
 
-        updateTotals();
+        // Вид для телефона: лента дней и список категорий выбранного дня
+        renderDayStrip();
+        if (!keepDay) {
+            selectedDay = defaultDay(item);
+        }
+        selectDay(selectedDay);
     }
 
     // Пересчитать все итоги и графики, не трогая клетки
@@ -426,14 +431,142 @@
         });
 
         renderCategoryBars(t);
+        updateMobileTotals(t);
     }
+
+    /* ---------- Вид для телефона: один день за раз ---------- */
+
+    /*
+        На телефоне вместо широкой таблицы показывается лента дней
+        и список категорий выбранного дня: слева сумма в тенге,
+        справа название категории. Данные те же, что и в таблице.
+    */
+    let selectedDay = 1;
+
+    function defaultDay(item) {
+        const now = new Date();
+        return isCurrentMonth(item) ? now.getDate() : 1;
+    }
+
+    function renderDayStrip() {
+        const item = MONTHS[currentIndex];
+        const strip = document.getElementById("dayStrip");
+        strip.textContent = "";
+
+        for (let d = 1; d <= daysInMonth(item); d++) {
+            const weekday = new Date(item.year, item.month, d).getDay();
+            const chip = makeEl("button", "fin-day-chip");
+            chip.type = "button";
+            chip.dataset.day = String(d);
+            if (weekday === 0 || weekday === 6) {
+                chip.classList.add("is-weekend");
+            }
+            chip.appendChild(makeEl("span", "fin-day-chip-week", WEEKDAYS[weekday]));
+            chip.appendChild(makeEl("span", "fin-day-chip-num", String(d)));
+            chip.appendChild(makeEl("span", "fin-day-chip-dot"));
+            chip.setAttribute("aria-label", d + " " + MONTH_GENITIVE[item.month]);
+            chip.addEventListener("click", function () {
+                selectDay(d);
+            });
+            strip.appendChild(chip);
+        }
+    }
+
+    function selectDay(day) {
+        const item = MONTHS[currentIndex];
+        selectedDay = Math.min(Math.max(1, day), daysInMonth(item));
+
+        document.querySelectorAll(".fin-day-chip").forEach(function (chip) {
+            const on = Number(chip.dataset.day) === selectedDay;
+            chip.classList.toggle("is-selected", on);
+            chip.setAttribute("aria-pressed", on ? "true" : "false");
+            if (on && chip.scrollIntoView) {
+                chip.scrollIntoView({ block: "nearest", inline: "center" });
+            }
+        });
+
+        renderMobileDay();
+        updateTotals();
+    }
+
+    function renderMobileDay() {
+        const item = MONTHS[currentIndex];
+        const key = monthKey(item);
+        const weekday = new Date(item.year, item.month, selectedDay).getDay();
+        const full = ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"];
+
+        document.getElementById("mobileDayTitle").textContent =
+            selectedDay + " " + MONTH_GENITIVE[item.month] + ", " + full[weekday];
+        document.getElementById("prevDayButton").disabled = selectedDay === 1;
+        document.getElementById("nextDayButton").disabled = selectedDay === daysInMonth(item);
+
+        const list = document.getElementById("mobileDayList");
+        list.textContent = "";
+
+        data.categories.forEach(function (c, index) {
+            const row = makeEl("label", "fin-m-row");
+
+            const field = makeEl("span", "fin-m-field");
+            const input = makeEl("input", "fin-cell fin-m-cell");
+            input.type = "text";
+            input.inputMode = "tel";
+            input.autocomplete = "off";
+            input.dataset.day = String(selectedDay);
+            input.dataset.cat = c.id;
+            input.dataset.mcol = String(index);
+            input.placeholder = "0";
+            const value = getAmount(key, selectedDay, c.id);
+            input.value = value ? numberFormat.format(value) : "";
+            field.appendChild(input);
+            field.appendChild(makeEl("span", "fin-m-currency", "₸"));
+            row.appendChild(field);
+
+            row.appendChild(makeEl("span", "fin-m-name", c.name));
+            list.appendChild(row);
+        });
+    }
+
+    function updateMobileTotals(t) {
+        document.getElementById("mobileDayTotal").textContent = money(t.byDay[selectedDay - 1] || 0);
+        document.getElementById("mobileMonthTotal").textContent = money(t.total);
+
+        document.querySelectorAll(".fin-day-chip").forEach(function (chip) {
+            chip.classList.toggle("has-spend", (t.byDay[Number(chip.dataset.day) - 1] || 0) > 0);
+        });
+    }
+
+    // Enter в списке дня переходит к следующей категории
+    document.getElementById("mobileDayList").addEventListener("keydown", function (event) {
+        const input = event.target;
+        if (!input.classList.contains("fin-m-cell") || event.key !== "Enter") {
+            return;
+        }
+        event.preventDefault();
+        const next = document.querySelector('.fin-m-cell[data-mcol="' + (Number(input.dataset.mcol) + 1) + '"]');
+        if (next) {
+            next.focus();
+        } else {
+            input.blur();
+        }
+    });
+
+    document.getElementById("prevDayButton").addEventListener("click", function () {
+        selectDay(selectedDay - 1);
+    });
+
+    document.getElementById("nextDayButton").addEventListener("click", function () {
+        selectDay(selectedDay + 1);
+    });
 
     /* ---------- Ввод в клетки ---------- */
 
     const table = document.getElementById("spendTable");
 
+    // Поля для сумм есть и в таблице (ПК), и в списке дня (телефон)
+    const editArea = document.getElementById("monthScreen");
+
     // В клетку можно вписать только цифры и плюс, остальное сразу убирается
-    table.addEventListener("input", function (event) {
+    editArea.addEventListener("input", function (event) {
         const input = event.target;
         if (!input.classList.contains("fin-cell")) {
             return;
@@ -449,7 +582,7 @@
         input.classList.remove("is-invalid");
     });
 
-    table.addEventListener("focusin", function (event) {
+    editArea.addEventListener("focusin", function (event) {
         const input = event.target;
         if (!input.classList.contains("fin-cell")) {
             return;
@@ -462,7 +595,7 @@
         input.select();
     });
 
-    table.addEventListener("focusout", function (event) {
+    editArea.addEventListener("focusout", function (event) {
         commitCell(event.target);
     });
 
@@ -514,6 +647,15 @@
         input.removeAttribute("title");
         setAmount(monthKey(MONTHS[currentIndex]), Number(input.dataset.day), input.dataset.cat, value);
         input.value = value ? numberFormat.format(value) : "";
+
+        // То же поле в другом виде (таблица или список дня) получает новую сумму
+        editArea.querySelectorAll(
+            '.fin-cell[data-day="' + input.dataset.day + '"][data-cat="' + input.dataset.cat + '"]'
+        ).forEach(function (other) {
+            if (other !== input) {
+                other.value = input.value;
+            }
+        });
         updateTotals();
     }
 
@@ -579,7 +721,7 @@
             });
         });
         save();
-        renderMonth();
+        renderMonth(true);
     }
 
     function addCategory() {
@@ -599,7 +741,7 @@
         data.categories.push({ id: "c" + Date.now().toString(36), name: name.slice(0, 40) });
         save();
         input.value = "";
-        renderMonth();
+        renderMonth(true);
     }
 
     document.getElementById("addCategoryButton").addEventListener("click", addCategory);

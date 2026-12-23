@@ -722,3 +722,226 @@
         padding: 8px 8px 4px;
     }
 }
+
+
+/* =========================================================
+   ТЕЛЕФОН: ЛЕНТА ДНЕЙ ВМЕСТО ШИРОКОЙ ТАБЛИЦЫ
+   На компьютере этот блок скрыт, там остаётся таблица.
+   ========================================================= */
+
+.fin-mobile {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fin-table-wrap {
+        display: none;
+    }
+
+    .fin-mobile {
+        display: block;
+        margin: 8px 0 16px;
+    }
+
+    /* Лента дней листается пальцем вбок */
+    .fin-day-strip {
+        display: flex;
+        gap: 6px;
+        margin: 0 -16px 12px;
+        padding: 4px 16px 8px;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+    }
+
+    .fin-day-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    :root .fin-day-chip {
+        flex: 0 0 auto;
+        width: 48px;
+        min-height: 0;
+        padding: 6px 0 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        font: inherit;
+        color: var(--gh-fg);
+        scroll-snap-align: center;
+        border: 1px solid var(--gh-border);
+        border-radius: 12px;
+        background: var(--gh-canvas);
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .fin-day-chip-week {
+        font-size: 11px;
+        color: var(--gh-fg-muted);
+    }
+
+    .fin-day-chip.is-weekend .fin-day-chip-week {
+        color: var(--gh-danger);
+    }
+
+    .fin-day-chip-num {
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    /* Точка под днём, в который уже есть расходы */
+    .fin-day-chip-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: transparent;
+    }
+
+    .fin-day-chip.has-spend .fin-day-chip-dot {
+        background: var(--gh-success);
+    }
+
+    :root .fin-day-chip.is-selected {
+        color: #ffffff;
+        border-color: var(--gh-accent);
+        background: var(--gh-accent);
+    }
+
+    .fin-day-chip.is-selected .fin-day-chip-week {
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .fin-day-chip.is-selected.has-spend .fin-day-chip-dot {
+        background: #ffffff;
+    }
+
+    .fin-m-card {
+        margin-top: 0;
+        overflow: hidden;
+    }
+
+    .fin-m-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--gh-border);
+        background: var(--gh-canvas-subtle);
+    }
+
+    :root .fin-m-arrow {
+        flex: 0 0 auto;
+        width: 44px;
+        padding: 0;
+    }
+
+    .fin-m-head-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .fin-m-title {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .fin-m-sub {
+        font-size: 13px;
+        color: var(--gh-fg-muted);
+    }
+
+    .fin-m-sub b {
+        color: var(--gh-fg);
+    }
+
+    /* Строка категории: слева сумма, справа название */
+    .fin-m-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        padding: 8px 12px;
+        font-weight: 400;
+        border-bottom: 1px solid var(--gh-border-muted);
+    }
+
+    .fin-m-row:last-child {
+        border-bottom: none;
+    }
+
+    .fin-m-field {
+        position: relative;
+        flex: 0 0 58%;
+    }
+
+    #mobileDay .fin-m-cell {
+        width: 100%;
+        height: 48px;
+        min-height: 48px;
+        padding: 0 32px 0 12px;
+        font-size: 18px;
+        font-weight: 600;
+        text-align: left;
+        font-variant-numeric: tabular-nums;
+        border: 1px solid var(--gh-border);
+        border-radius: 10px;
+        background: var(--gh-canvas);
+    }
+
+    #mobileDay .fin-m-cell:focus {
+        border-color: var(--gh-accent);
+        box-shadow: inset 0 0 0 1px var(--gh-accent);
+    }
+
+    #mobileDay .fin-m-cell.is-invalid {
+        border-color: var(--gh-danger);
+        box-shadow: inset 0 0 0 1px var(--gh-danger);
+    }
+
+    #mobileDay .fin-m-cell::placeholder {
+        color: var(--gh-fg-muted);
+        font-weight: 400;
+    }
+
+    .fin-m-currency {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 15px;
+        color: var(--gh-fg-muted);
+        pointer-events: none;
+    }
+
+    .fin-m-name {
+        flex: 1;
+        min-width: 0;
+        font-size: 15px;
+        text-align: right;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .fin-m-month {
+        margin: 10px 2px 0;
+        font-size: 14px;
+        color: var(--gh-fg-muted);
+        text-align: right;
+    }
+
+    .fin-m-month b {
+        color: var(--gh-fg);
+    }
+
+    /* Список месяцев: строки повыше, под палец */
+    :root .fin-month-row {
+        min-height: 60px;
+    }
+}
