@@ -110,6 +110,15 @@
                 <input type="file" id="importInput" accept=".json,application/json" hidden>
             </div>
 
+            <h2 class="page-title">Готовые колоды</h2>
+
+            <p class="page-description">
+                На лицевой стороне картинка. Сначала попробуй вспомнить слово сам, потом переверни карточку.
+                Колода добавляется к твоим, и дальше повторяется по расписанию, как обычные карточки.
+            </p>
+
+            <div id="readyDecks"></div>
+
             <h2 class="page-title">Мои колоды</h2>
 
             <p class="page-description">
@@ -151,13 +160,25 @@
             <h3 id="editorTitle">Новая карточка</h3>
 
             <div class="form-group">
-                <label for="frontInput">Лицевая сторона (вопрос)</label>
-                <textarea id="frontInput" placeholder="Например: fire extinguisher"></textarea>
+                <label for="frontInput">Лицевая сторона: слово, вопрос или картинка</label>
+                <textarea id="frontInput" placeholder="Например: fire extinguisher. Можно оставить пустым, если есть картинка"></textarea>
+                <div class="image-pick">
+                    <button class="secondary-button small-button" type="button" id="frontImageButton">Добавить картинку</button>
+                    <input type="file" id="frontImageInput" accept="image/*" hidden>
+                    <img class="image-preview" id="frontImagePreview" alt="Картинка лицевой стороны" hidden>
+                    <button class="danger-button small-button" type="button" id="frontImageClear" hidden>Убрать картинку</button>
+                </div>
             </div>
 
             <div class="form-group">
-                <label for="backInput">Обратная сторона (ответ)</label>
+                <label for="backInput">Обратная сторона: ответ или картинка</label>
                 <textarea id="backInput" placeholder="Например: огнетушитель"></textarea>
+                <div class="image-pick">
+                    <button class="secondary-button small-button" type="button" id="backImageButton">Добавить картинку</button>
+                    <input type="file" id="backImageInput" accept="image/*" hidden>
+                    <img class="image-preview" id="backImagePreview" alt="Картинка обратной стороны" hidden>
+                    <button class="danger-button small-button" type="button" id="backImageClear" hidden>Убрать картинку</button>
+                </div>
             </div>
 
             <div class="top-buttons">
@@ -304,6 +325,7 @@
 <script src="account.js"></script>
 
 <!-- Скрипт подключаем в конце, когда вся страница уже загружена -->
+<script src="cards-bank.js"></script>
 <script src="cards.js"></script>
 <script src="tests-bank.js"></script>
 <script src="tests.js"></script>
