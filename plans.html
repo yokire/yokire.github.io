@@ -25,6 +25,18 @@
                 if (t === "light") {
                     document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f8fa");
                 }
+                // Новогоднее оформление: с 1 декабря по 14 января, или как выбрано кнопкой
+                var now = new Date(), mo = now.getMonth(), da = now.getDate();
+                var fx = localStorage.getItem("siteFestive");
+                if (fx !== "on" && fx !== "off") {
+                    fx = (mo === 11 && da >= 1) || (mo === 0 && da <= 14) ? "on" : "off";
+                }
+                document.documentElement.setAttribute("data-festive", fx);
+                // Заставка один раз за визит, если на устройстве не выключена анимация
+                if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("introSeen")) {
+                    document.documentElement.classList.add("fx-intro");
+                    sessionStorage.setItem("introSeen", "1");
+                }
             } catch (e) {}
         })();
     </script>
@@ -37,6 +49,9 @@
 
     <!-- Оформление в стиле GitHub. Подключается последним, поэтому главнее остальных -->
     <link rel="stylesheet" href="github.css">
+
+    <!-- Движение и новогоднее настроение. Самый последний -->
+    <link rel="stylesheet" href="festive.css">
 
     <!-- Планы: сетка обложек и окно записи -->
     <link rel="stylesheet" href="plans.css">
@@ -263,6 +278,7 @@
 
 <!-- Вкладки и кнопка темы -->
 <script src="nav.js"></script>
+<script src="festive.js"></script>
 <script src="account.js"></script>
 
 <!-- Список планов -->
