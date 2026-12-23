@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Читать книгу</title>
-    <meta name="theme-color" content="#0a0b10">
+    <meta name="theme-color" content="#010409">
     <!-- Тема ставится до показа страницы, чтобы не мигал другой цвет -->
     <script>
         (function () {
@@ -16,7 +16,7 @@
                 }
                 document.documentElement.setAttribute("data-theme", t);
                 if (t === "light") {
-                    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f5f6fb");
+                    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f8fa");
                 }
             } catch (e) {}
         })();
@@ -25,37 +25,48 @@
     <!-- Базовые стили (общие с карточками) -->
     <link rel="stylesheet" href="cards.css">
 
-    <!-- Шрифт Inter от Google Fonts. Если он не загрузится, будет системный шрифт -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-
     <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
     <link rel="stylesheet" href="theme.css">
 
     <!-- Полка и читалка книг -->
     <link rel="stylesheet" href="books.css">
+
+    <!-- Оформление в стиле GitHub. Подключается последним, поэтому главнее остальных -->
+    <link rel="stylesheet" href="github.css">
 </head>
 
 <body>
 
-<!-- Меню в правом верхнем углу. Одинаковое на всех страницах -->
-<header class="topbar">
-    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включить светлую тему" title="Светлая / тёмная тема">
-        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
-    </button>
-    <nav class="site-menu" id="siteMenu" aria-label="Меню сайта">
-        <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="menuList">
-            <span class="menu-toggle-text">Меню</span>
-            <svg class="menu-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
-        </button>
+<!-- Верхняя полоса в стиле GitHub: название сайта, кнопка темы и вкладки -->
+<header class="gh-header">
+    <div class="gh-header-row">
+        <a class="gh-logo" href="index.html" aria-label="На главную">Y</a>
+        <div class="gh-breadcrumb">
+            <a class="gh-owner" href="index.html">yokire</a>
+            <span class="gh-slash">/</span>
+            <a class="gh-repo" href="index.html">Экспериментальный сайт</a>
+        </div>
+        <div class="gh-header-actions">
+            <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включить светлую тему" title="Светлая / тёмная тема">
+                <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+        </div>
+    </div>
 
-        <ul class="menu-list" id="menuList">
-            <li><a href="index.html">Главная</a></li>
-            <li><a href="books.html">Читать книгу</a></li>
-            <li><a href="cards.html">Карточки</a></li>
-        </ul>
+    <nav class="gh-tabs" id="siteTabs" aria-label="Разделы сайта">
+        <a href="index.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+            <span>Главная</span>
+        </a>
+        <a href="books.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
+            <span>Читать книгу</span>
+        </a>
+        <a href="cards.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
+            <span>Карточки</span>
+        </a>
     </nav>
 </header>
 
@@ -69,9 +80,6 @@
     <!-- ЧИТАТЬ КНИГУ: полка с книгами и загрузка файлов ePub и PDF -->
     <section class="glass books-section" id="booksSection" aria-labelledby="booksTitle">
 
-        <div class="top-buttons">
-            <a class="link-button secondary-button" href="index.html">На главную</a>
-        </div>
 
         <div class="books-head">
             <div>
@@ -105,12 +113,17 @@
 </main>
 
 <footer>
-    © 2026 Экспериментальный сайт
     <!-- Звёздочка Claude. Подпись видна при наведении мышкой -->
     <svg class="claude-star" viewBox="0 0 24 24" role="img" aria-label="Claude">
         <title>Claude</title>
         <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
     </svg>
+    <span>© 2026 Экспериментальный сайт</span>
+    <nav class="gh-footer-links" aria-label="Ссылки внизу страницы">
+        <a href="index.html">Главная</a>
+        <a href="books.html">Читать книгу</a>
+        <a href="cards.html">Карточки</a>
+    </nav>
 </footer>
 
 <!-- Читалка: окно на весь экран, открывается при нажатии на книгу -->
