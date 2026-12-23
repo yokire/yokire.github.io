@@ -36,6 +36,7 @@ const DAY = 24 * 60 * MINUTE;
 // ======================================================
 
 let decks = loadDecks();
+upgradeReadyDecks();
 
 // Колода, которую сейчас открыли или повторяют
 let currentDeck = null;
@@ -63,6 +64,35 @@ function loadDecks() {
         return Array.isArray(saved) ? saved : [];
     } catch (error) {
         return [];
+    }
+}
+
+
+// Готовые колоды, добавленные раньше со смайликами, получают фото.
+// Совпадение ищем по обратной стороне, поэтому прогресс повторения
+// остаётся как был. Свои карточки и свои картинки не трогаем.
+function upgradeReadyDecks() {
+    const bank = Array.isArray(window.CARD_BANK) ? window.CARD_BANK : [];
+    let changed = false;
+    decks.forEach(function(deck) {
+        const ready = bank.find(function(r) { return r.id === deck.sourceId; });
+        if (!ready || !Array.isArray(deck.cards)) {
+            return;
+        }
+        deck.cards.forEach(function(card) {
+            if (card.frontImage || !isEmojiOnly(card.front)) {
+                return;
+            }
+            const match = ready.cards.find(function(c) { return c.back === card.back && c.frontImage; });
+            if (match) {
+                card.front = match.front || "";
+                card.frontImage = match.frontImage;
+                changed = true;
+            }
+        });
+    });
+    if (changed) {
+        saveDecks();
     }
 }
 
@@ -215,15 +245,11 @@ function isEmojiOnly(text) {
 
 
 // Сторона карточки: картинка и/или текст
-function fillSide(element, text, image) {
+function fillSide(element, text, image, lazy) {
     element.textContent = "";
     element.classList.toggle("emoji-only", !image && isEmojiOnly(text));
     if (image) {
-        const img = document.createElement("img");
-        img.className = "side-image";
-        img.alt = "";
-        img.src = image;
-        element.appendChild(img);
+        element.appendChild(makePicture(image, lazy));
     }
     if (text) {
         element.appendChild(createElement("div", "side-text", text));
@@ -231,8 +257,52 @@ function fillSide(element, text, image) {
 }
 
 
+// Картинка карточки. Фото с Викисклада грузятся из интернета:
+// если не загрузились с первого раза, пробуем ещё раз через пару секунд,
+// а если снова не вышло, пишем об этом вместо пустого места.
+function makePicture(src, lazy) {
+    const img = document.createElement("img");
+    img.className = "side-image";
+    img.alt = "";
+    img.decoding = "async";
+    if (lazy) {
+        img.loading = "lazy";
+    }
+    if (isWebPicture(src)) {
+        img.referrerPolicy = "no-referrer";
+        let tries = 0;
+        img.onerror = function() {
+            tries += 1;
+            if (tries === 1) {
+                setTimeout(function() {
+                    img.src = src + (src.indexOf("?") === -1 ? "?" : "&") + "retry=1";
+                }, 2000);
+                return;
+            }
+            img.onerror = null;
+            const note = createElement("div", "side-image-missing", "Картинка не загрузилась. Проверь интернет и открой карточку ещё раз.");
+            img.replaceWith(note);
+        };
+    }
+    img.src = src;
+    return img;
+}
+
+
+// Фото с Викисклада: только этот адрес, без кавычек и пробелов
+function isWebPicture(value) {
+    return typeof value === "string" && /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[^\s"'<>\\]+$/.test(value);
+}
+
+
 function cleanImage(value) {
-    return typeof value === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(value) ? value : "";
+    if (typeof value !== "string") {
+        return "";
+    }
+    if (/^data:image\/(png|jpe?g|webp|gif);base64,/.test(value) || isWebPicture(value)) {
+        return value;
+    }
+    return "";
 }
 
 
@@ -319,7 +389,17 @@ function renderReadyDecks() {
     bank.forEach(function(ready) {
         const mine = decks.find(function(deck) { return deck.sourceId === ready.id; });
         const card = createElement("div", "deck-card ready-deck");
-        const preview = createElement("div", "ready-preview", ready.cards.slice(0, 6).map(function(c) { return c.front; }).join(" "));
+        const preview = createElement("div", "ready-preview");
+        ready.cards.slice(0, 6).forEach(function(c) {
+            const image = cleanImage(c.frontImage);
+            if (image) {
+                const img = makePicture(image, false);
+                img.className = "ready-thumb";
+                preview.appendChild(img);
+            } else if (c.front) {
+                preview.appendChild(createElement("span", "ready-emoji", c.front));
+            }
+        });
         card.appendChild(preview);
         card.appendChild(createElement("h3", "", ready.name));
         if (ready.description) {
@@ -341,9 +421,42 @@ function renderReadyDecks() {
             buttons.append(addButton);
         }
         card.appendChild(buttons);
+        const credits = renderCredits(ready);
+        if (credits) {
+            card.appendChild(credits);
+        }
         grid.appendChild(card);
     });
     container.appendChild(grid);
+}
+
+
+// Список авторов фото под готовой колодой. Свободные лицензии
+// просят указывать автора и лицензию, поэтому они видны здесь.
+function renderCredits(ready) {
+    const list = ready.cards.filter(function(c) { return c.credit && c.credit.page; });
+    if (!list.length) {
+        return null;
+    }
+    const details = createElement("details", "ready-credits");
+    details.appendChild(createElement("summary", "", "Авторы фото (Викисклад)"));
+    const ul = document.createElement("ul");
+    list.forEach(function(c) {
+        const li = document.createElement("li");
+        const word = (c.back || "").split(" — ")[0];
+        li.appendChild(createElement("strong", "", word + ": "));
+        const link = createElement("a", "", c.credit.author || "автор не указан");
+        if (/^https:\/\/commons\.wikimedia\.org\/wiki\//.test(c.credit.page)) {
+            link.href = c.credit.page;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+        }
+        li.appendChild(link);
+        li.appendChild(document.createTextNode(", " + (c.credit.license || "")));
+        ul.appendChild(li);
+    });
+    details.appendChild(ul);
+    return details;
 }
 
 
@@ -688,9 +801,9 @@ function renderCardList() {
         const row = createElement("div", "card-row");
 
         const frontSide = createElement("div", "side");
-        fillSide(frontSide, card.front, cleanImage(card.frontImage));
+        fillSide(frontSide, card.front, cleanImage(card.frontImage), true);
         const backSide = createElement("div", "side back");
-        fillSide(backSide, card.back, cleanImage(card.backImage));
+        fillSide(backSide, card.back, cleanImage(card.backImage), true);
         row.appendChild(frontSide);
         row.appendChild(backSide);
 

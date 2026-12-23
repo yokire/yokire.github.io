@@ -842,9 +842,11 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     animation: fxBob 5s ease-in-out infinite;
 }
 
-.mini-card b {
-    font-size: 42px;
-    line-height: 1;
+.mini-card img {
+    width: 76px;
+    height: 76px;
+    object-fit: cover;
+    border-radius: 10px;
 }
 
 .mini-card:nth-child(2) {
@@ -1355,8 +1357,9 @@ html.fx-reveal-ready .fx-reveal.is-shown {
         font-size: 11px;
     }
 
-    .mini-card b {
-        font-size: 30px;
+    .mini-card img {
+        width: 56px;
+        height: 56px;
     }
 
     .lp-steps {
