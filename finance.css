@@ -31,6 +31,97 @@
     background: var(--gh-danger-subtle);
 }
 
+/* ---------- PIN-код ---------- */
+
+.fin-lock {
+    max-width: 340px;
+    margin: 24px auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+}
+
+.fin-lock-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--gh-canvas-subtle);
+    border: 1px solid var(--gh-border);
+}
+
+.fin-lock-icon svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--gh-fg-muted);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fin-lock-title {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.fin-lock-text {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--gh-fg-muted);
+}
+
+.fin-lock .form-group {
+    text-align: left;
+}
+
+/* Поле PIN-кода: крупные точки по центру */
+#lockScreen .fin-pin {
+    width: 100%;
+    height: 44px;
+    font-size: 22px;
+    letter-spacing: 0.4em;
+    text-align: center;
+}
+
+.fin-lock-error {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    font-size: 14px;
+    text-align: left;
+    border: 1px solid var(--gh-danger);
+    border-radius: 6px;
+    background: var(--gh-danger-subtle);
+}
+
+:root .fin-lock-submit {
+    width: 100%;
+    margin-top: 4px;
+}
+
+:root .fin-link-button {
+    margin-top: 16px;
+    padding: 0;
+    min-height: 0;
+    font: inherit;
+    font-size: 12px;
+    color: var(--gh-accent);
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+:root .fin-link-button:hover:not(:disabled) {
+    text-decoration: underline;
+    background: none;
+}
+
 /* ---------- Крупный итог ---------- */
 
 .fin-summary {

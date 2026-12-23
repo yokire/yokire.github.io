@@ -8,8 +8,12 @@
     ниже графики: расходы по дням и по категориям.
 
     Всё хранится в этом браузере (localStorage, ключ financeData).
-    В клетку можно писать сразу несколько покупок через плюс:
-    «500+1200» превратится в 1700.
+    В клетки можно писать только цифры и плюс: «500+1200»
+    превратится в 1700. Буквы и другие знаки не вводятся.
+
+    Раздел закрыт PIN-кодом (ключ financePin). Хранится не сам код,
+    а его отпечаток SHA-256 с солью. Открытый раздел остаётся открытым,
+    пока не закроют вкладку или не нажмут «Закрыть на PIN».
 */
 
 (function () {
@@ -176,7 +180,7 @@
         Если написано что-то другое, возвращает null.
     */
     function parseAmount(text) {
-        const clean = text.replace(/[\s\u00a0\u202f₸]/g, "").replace(/,/g, ".");
+        const clean = text.replace(/[\s\u00a0\u202f₸]/g, "").replace(/,/g, ".").replace(/\+$/, "");
         if (clean === "") {
             return 0;
         }
@@ -344,7 +348,8 @@
                 const td = makeEl("td");
                 const input = makeEl("input", "fin-cell");
                 input.type = "text";
-                input.inputMode = "decimal";
+                // Клавиатура с цифрами и плюсом (на телефоне)
+                input.inputMode = "tel";
                 input.autocomplete = "off";
                 input.dataset.day = String(d);
                 input.dataset.cat = c.id;
@@ -427,6 +432,23 @@
 
     const table = document.getElementById("spendTable");
 
+    // В клетку можно вписать только цифры и плюс, остальное сразу убирается
+    table.addEventListener("input", function (event) {
+        const input = event.target;
+        if (!input.classList.contains("fin-cell")) {
+            return;
+        }
+        const clean = input.value.replace(/[^0-9+]/g, "").replace(/\+{2,}/g, "+").replace(/^\+/, "");
+        if (clean !== input.value) {
+            const pos = Math.max(0, (input.selectionStart || 0) - (input.value.length - clean.length));
+            input.value = clean;
+            try {
+                input.setSelectionRange(pos, pos);
+            } catch (e) {}
+        }
+        input.classList.remove("is-invalid");
+    });
+
     table.addEventListener("focusin", function (event) {
         const input = event.target;
         if (!input.classList.contains("fin-cell")) {
@@ -435,7 +457,7 @@
         // При редактировании показываем число без пробелов, чтобы было проще править
         const value = getAmount(monthKey(MONTHS[currentIndex]), Number(input.dataset.day), input.dataset.cat);
         if (value && !input.classList.contains("is-invalid")) {
-            input.value = String(value).replace(".", ",");
+            input.value = String(value);
         }
         input.select();
     });
@@ -458,7 +480,7 @@
         } else if (event.key === "Escape") {
             input.classList.remove("is-invalid");
             const value = getAmount(monthKey(MONTHS[currentIndex]), Number(input.dataset.day), input.dataset.cat);
-            input.value = value ? String(value).replace(".", ",") : "";
+            input.value = value ? String(value) : "";
             return;
         } else {
             return;
@@ -484,7 +506,7 @@
 
         if (value === null) {
             input.classList.add("is-invalid");
-            input.title = "Пишите только числа, например 1500 или 500+300";
+            input.title = "Только цифры, например 1500 или 500+300";
             return;
         }
 
@@ -805,6 +827,9 @@
     window.addEventListener("resize", function () {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
+            if (document.getElementById("lockScreen").classList.contains("active")) {
+                return;
+            }
             if (document.getElementById("monthScreen").classList.contains("active")) {
                 updateTotals();
             } else {
@@ -825,5 +850,240 @@
         }
     });
 
-    renderMonths();
+    /* ---------- PIN-код на раздел ---------- */
+
+    const PIN_KEY = "financePin";
+    const UNLOCK_KEY = "financeUnlocked";
+    const lockForm = document.getElementById("lockForm");
+    const pinInput = document.getElementById("pinInput");
+    const pinRepeat = document.getElementById("pinRepeat");
+    const pinRepeatGroup = document.getElementById("pinRepeatGroup");
+    const lockTitle = document.getElementById("lockTitle");
+    const lockText = document.getElementById("lockText");
+    const lockError = document.getElementById("lockError");
+    const lockSubmit = document.getElementById("lockSubmit");
+    const lockCancel = document.getElementById("lockCancel");
+    const forgotButton = document.getElementById("forgotPinButton");
+
+    let lockMode = "unlock"; // unlock — ввести код, setup — придумать новый
+    let wrongTries = 0;
+    let waitUntil = 0;
+
+    function readPin() {
+        try {
+            const p = JSON.parse(localStorage.getItem(PIN_KEY));
+            return p && p.salt && p.hash ? p : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function isUnlocked() {
+        try {
+            return sessionStorage.getItem(UNLOCK_KEY) === "1";
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function setUnlocked(value) {
+        try {
+            if (value) {
+                sessionStorage.setItem(UNLOCK_KEY, "1");
+            } else {
+                sessionStorage.removeItem(UNLOCK_KEY);
+            }
+        } catch (e) {}
+    }
+
+    function randomSalt() {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+
+    // Отпечаток кода: SHA-256 от «соль:код». Сам код нигде не хранится
+    function hashPin(pin, salt) {
+        const bytes = new TextEncoder().encode(salt + ":" + pin);
+        return crypto.subtle.digest("SHA-256", bytes).then(function (buf) {
+            return Array.from(new Uint8Array(buf), function (b) {
+                return b.toString(16).padStart(2, "0");
+            }).join("");
+        });
+    }
+
+    function showLock(mode) {
+        lockMode = mode;
+        const hasPin = !!readPin();
+        lockError.hidden = true;
+        pinInput.value = "";
+        pinRepeat.value = "";
+
+        if (mode === "setup") {
+            lockTitle.textContent = hasPin ? "Новый PIN-код" : "Придумайте PIN-код";
+            lockText.textContent = "От 4 до 8 цифр. Его будут спрашивать каждый раз, когда открывают этот раздел.";
+            pinRepeatGroup.hidden = false;
+            lockSubmit.textContent = "Сохранить PIN-код";
+            lockCancel.hidden = !(hasPin && isUnlocked());
+            forgotButton.hidden = true;
+            pinInput.autocomplete = "new-password";
+        } else {
+            lockTitle.textContent = "Введите PIN-код";
+            lockText.textContent = "Раздел «Финансовый расчёт» закрыт PIN-кодом.";
+            pinRepeatGroup.hidden = true;
+            lockSubmit.textContent = "Открыть";
+            lockCancel.hidden = true;
+            forgotButton.hidden = false;
+            pinInput.autocomplete = "off";
+        }
+
+        showScreen("lockScreen");
+        pinInput.focus();
+    }
+
+    function showLockError(text) {
+        lockError.textContent = text;
+        lockError.hidden = false;
+    }
+
+    function openSection() {
+        setUnlocked(true);
+        showScreen("monthsScreen");
+        renderMonths();
+    }
+
+    // В поля PIN-кода тоже можно вписать только цифры
+    [pinInput, pinRepeat].forEach(function (field) {
+        field.addEventListener("input", function () {
+            const clean = field.value.replace(/[^0-9]/g, "").slice(0, 8);
+            if (clean !== field.value) {
+                field.value = clean;
+            }
+            lockError.hidden = true;
+
+            // Когда введены все цифры кода, раздел открывается сам, без кнопки
+            const saved = readPin();
+            if (lockMode === "unlock" && field === pinInput && saved && clean.length === saved.length) {
+                tryUnlock();
+            }
+        });
+    });
+
+    function tryUnlock() {
+        const saved = readPin();
+        if (!saved) {
+            showLock("setup");
+            return;
+        }
+        if (Date.now() < waitUntil) {
+            showLockError("Слишком много неверных попыток. Подождите " + Math.ceil((waitUntil - Date.now()) / 1000) + " с.");
+            return;
+        }
+        const pin = pinInput.value;
+        hashPin(pin, saved.salt).then(function (hash) {
+            if (hash === saved.hash) {
+                wrongTries = 0;
+                pinInput.value = "";
+                openSection();
+            } else {
+                wrongTries++;
+                pinInput.value = "";
+                if (wrongTries >= 5) {
+                    wrongTries = 0;
+                    waitUntil = Date.now() + 30000;
+                    showLockError("Неверный PIN-код. Следующая попытка через 30 секунд.");
+                } else {
+                    showLockError("Неверный PIN-код.");
+                }
+                pinInput.focus();
+            }
+        });
+    }
+
+    function saveNewPin() {
+        const pin = pinInput.value;
+        if (!/^\d{4,8}$/.test(pin)) {
+            showLockError("PIN-код должен быть от 4 до 8 цифр.");
+            pinInput.focus();
+            return;
+        }
+        if (pinRepeat.value !== pin) {
+            showLockError("Коды не совпадают. Введите одинаковый код в оба поля.");
+            pinRepeat.value = "";
+            pinRepeat.focus();
+            return;
+        }
+        const salt = randomSalt();
+        hashPin(pin, salt).then(function (hash) {
+            try {
+                localStorage.setItem(PIN_KEY, JSON.stringify({ salt: salt, hash: hash, length: pin.length }));
+            } catch (e) {
+                showLockError("Браузер не дал сохранить PIN-код. Проверьте, не включён ли режим инкогнито.");
+                return;
+            }
+            pinInput.value = "";
+            pinRepeat.value = "";
+            openSection();
+        });
+    }
+
+    lockForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (lockMode === "setup") {
+            saveNewPin();
+        } else {
+            tryUnlock();
+        }
+    });
+
+    lockCancel.addEventListener("click", function () {
+        openSection();
+    });
+
+    // Забыли код: открыть раздел без него нельзя, можно только всё стереть
+    forgotButton.addEventListener("click", function () {
+        const sure = confirm(
+            "Без PIN-кода открыть раздел нельзя. Можно стереть PIN-код вместе со всеми " +
+            "записанными расходами и категориями и начать заново. Стереть всё?"
+        );
+        if (!sure) {
+            return;
+        }
+        try {
+            localStorage.removeItem(PIN_KEY);
+            localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+        const fresh = load();
+        data.categories = fresh.categories;
+        data.months = fresh.months;
+        showLock("setup");
+    });
+
+    document.getElementById("lockNowButton").addEventListener("click", function () {
+        setUnlocked(false);
+        showLock("unlock");
+    });
+
+    document.getElementById("changePinButton").addEventListener("click", function () {
+        showLock("setup");
+    });
+
+    function start() {
+        if (!window.crypto || !crypto.subtle) {
+            // Без защищённого соединения (https) браузер не даёт считать отпечаток кода
+            showScreen("monthsScreen");
+            renderMonths();
+            document.getElementById("pinUnavailable").hidden = false;
+            return;
+        }
+        if (!readPin()) {
+            showLock("setup");
+        } else if (isUnlocked()) {
+            openSection();
+        } else {
+            showLock("unlock");
+        }
+    }
+
+    start();
 })();
