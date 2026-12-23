@@ -952,6 +952,10 @@ button:disabled {
     background: #2ea043;
 }
 
+.gh-dot-plans {
+    background: #8250df;
+}
+
 /* Коробка «Как пользоваться», как README в репозитории */
 .gh-box {
     margin-top: 24px;
@@ -1273,7 +1277,7 @@ kbd {
         bottom: 0;
         z-index: 1000;
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         padding-bottom: env(safe-area-inset-bottom, 0px);
         background: var(--gh-header);
         border-top: 1px solid var(--gh-border-muted);

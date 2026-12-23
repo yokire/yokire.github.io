@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+    <title>Планы</title>
+    <meta name="theme-color" content="#010409">
+    <!-- Тема ставится до показа страницы, чтобы не мигал другой цвет -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem("siteTheme");
+                if (t !== "light" && t !== "dark") {
+                    t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+                }
+                document.documentElement.setAttribute("data-theme", t);
+                if (t === "light") {
+                    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f8fa");
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- Стили лежат в отдельном файле -->
+    <link rel="stylesheet" href="cards.css">
+
+    <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
+    <link rel="stylesheet" href="theme.css">
+
+    <!-- Оформление в стиле GitHub. Подключается последним, поэтому главнее остальных -->
+    <link rel="stylesheet" href="github.css">
+
+    <!-- Планы: сетка обложек и окно записи -->
+    <link rel="stylesheet" href="plans.css">
+</head>
+
+<body>
+
+<!-- Верхняя полоса в стиле GitHub: название сайта, кнопка темы и вкладки -->
+<header class="gh-header">
+    <div class="gh-header-row">
+        <a class="gh-logo" href="index.html" aria-label="На главную">Y</a>
+        <div class="gh-breadcrumb">
+            <a class="gh-owner" href="index.html">yokire</a>
+            <span class="gh-slash">/</span>
+            <a class="gh-repo" href="index.html">Экспериментальный сайт</a>
+        </div>
+        <div class="gh-header-actions">
+            <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включить светлую тему" title="Светлая / тёмная тема">
+                <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+        </div>
+    </div>
+
+    <nav class="gh-tabs" id="siteTabs" aria-label="Разделы сайта">
+        <a href="index.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+            <span>Главная</span>
+        </a>
+        <a href="books.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
+            <span>Читать книгу</span>
+        </a>
+        <a href="cards.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
+            <span>Карточки</span>
+        </a>
+        <a href="finance.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+            <span>Финансовый расчёт</span>
+        </a>
+        <a href="plans.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
+            <span>Планы</span>
+        </a>
+    </nav>
+</header>
+
+<section class="page-hero">
+    <h1>Планы</h1>
+    <p>Аниме, фильмы, сериалы и игры: что хочу посмотреть или пройти</p>
+</section>
+
+<main>
+
+    <!-- Панель: добавить, поиск, сортировка -->
+    <div class="pl-toolbar">
+        <input type="search" id="planSearch" placeholder="Найти по названию" aria-label="Найти по названию">
+        <select id="planSort" aria-label="Сортировка">
+            <option value="new">Сначала новые</option>
+            <option value="title">По названию</option>
+            <option value="rating">По оценке</option>
+        </select>
+        <button class="primary-button" id="addPlanButton" type="button">Добавить</button>
+    </div>
+
+    <!-- Тип: все, аниме, фильмы, сериалы, игры -->
+    <div class="pl-chips" id="typeFilters" aria-label="Тип"></div>
+
+    <div class="gh-box pl-box">
+        <!-- Статус: хочу, смотрю, готово, брошено -->
+        <div class="gh-box-header pl-status-tabs" id="statusTabs" aria-label="Статус"></div>
+
+        <div class="pl-grid" id="planGrid"></div>
+
+        <div class="pl-empty" id="planEmpty" hidden>
+            <p id="planEmptyText"></p>
+        </div>
+    </div>
+
+    <p class="books-note">
+        Записи и свои картинки хранятся только в этом браузере на этом устройстве.
+        Если очистить данные сайта в браузере, список станет пустым.
+    </p>
+
+</main>
+
+<!-- Окно: новая запись или изменение -->
+<dialog class="pl-dialog" id="planDialog" aria-labelledby="planDialogTitle">
+    <form id="planForm" novalidate>
+        <div class="pl-dialog-head">
+            <h2 id="planDialogTitle">Новая запись</h2>
+            <button class="pl-close" id="planCancel" type="button" aria-label="Закрыть">×</button>
+        </div>
+
+        <div class="pl-dialog-body">
+            <div class="pl-cover-edit">
+                <div class="pl-cover pl-cover-preview" id="planCoverPreview"></div>
+                <div class="pl-cover-buttons">
+                    <button class="secondary-button small-button" id="planCoverUpload" type="button">Своя картинка</button>
+                    <button class="danger-button small-button" id="planCoverClear" type="button" hidden>Убрать</button>
+                    <input type="file" id="planCoverFile" accept="image/*" hidden>
+                </div>
+            </div>
+
+            <div class="pl-fields">
+                <div class="form-group">
+                    <label for="planTitle">Название</label>
+                    <input type="text" id="planTitle" maxlength="120" placeholder="Например: Frieren">
+                </div>
+
+                <div class="form-group">
+                    <span class="pl-label">Тип</span>
+                    <div class="pl-segments" id="planTypes"></div>
+                </div>
+
+                <div class="form-group">
+                    <span class="pl-label">Статус</span>
+                    <div class="pl-segments" id="planStatuses"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="planCoverUrl">Ссылка на обложку</label>
+                    <input type="url" id="planCoverUrl" placeholder="https://… картинка .jpg или .png">
+                </div>
+
+                <div class="form-group">
+                    <label for="planLink">Ссылка на информацию</label>
+                    <input type="url" id="planLink" placeholder="https://… страница об аниме, фильме или игре">
+                </div>
+
+                <div class="pl-row">
+                    <div class="form-group">
+                        <label for="planRating">Оценка</label>
+                        <select id="planRating">
+                            <option value="">Без оценки</option>
+                            <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
+                            <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="planNote">Заметка</label>
+                    <textarea id="planNote" maxlength="500" placeholder="Например: посоветовал друг, 2 сезона"></textarea>
+                </div>
+
+                <p class="pl-form-error" id="planFormError" role="alert" hidden></p>
+            </div>
+        </div>
+
+        <div class="pl-dialog-foot">
+            <button class="danger-button" id="planDelete" type="button" hidden>Удалить</button>
+            <span class="pl-spacer"></span>
+            <button class="primary-button" type="submit">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Нижняя панель как в приложении. Видна только на телефоне -->
+<nav class="gh-bottom-nav" aria-label="Разделы сайта на телефоне">
+    <a href="index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+        <span>Главная</span>
+    </a>
+    <a href="books.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
+        <span>Книги</span>
+    </a>
+    <a href="cards.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
+        <span>Карточки</span>
+    </a>
+    <a href="finance.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+        <span>Финансы</span>
+    </a>
+    <a href="plans.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
+        <span>Планы</span>
+    </a>
+</nav>
+
+<footer>
+    <!-- Звёздочка Claude. Подпись видна при наведении мышкой -->
+    <svg class="claude-star" viewBox="0 0 24 24" role="img" aria-label="Claude">
+        <title>Claude</title>
+        <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
+    </svg>
+    <span>© 2026 Экспериментальный сайт</span>
+    <nav class="gh-footer-links" aria-label="Ссылки внизу страницы">
+        <a href="index.html">Главная</a>
+        <a href="books.html">Читать книгу</a>
+        <a href="cards.html">Карточки</a>
+        <a href="finance.html">Финансовый расчёт</a>
+        <a href="plans.html">Планы</a>
+    </nav>
+</footer>
+
+<!-- Вкладки и кнопка темы -->
+<script src="nav.js"></script>
+
+<!-- Список планов -->
+<script src="plans.js"></script>
+
+</body>
+</html>
