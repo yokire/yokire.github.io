@@ -778,6 +778,89 @@
     width: 100%;
 }
 
+/* ---------- Отметка «просмотрено»: яркая и светится ---------- */
+
+.pl-status-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 16px;
+}
+
+.pl-total {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gh-fg-muted);
+}
+
+.pl-watched-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gh-fg-muted);
+    border: 1px solid var(--gh-border);
+    border-radius: 2em;
+    white-space: nowrap;
+}
+
+.pl-watched-count.is-lit {
+    color: #ffffff;
+    border-color: #3fb950;
+    background: #2ea043;
+    box-shadow: 0 0 0 1px rgba(63, 185, 80, 0.35), 0 0 14px rgba(63, 185, 80, 0.65);
+}
+
+.pl-watched {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 22px;
+    color: #ffffff;
+    border-radius: 2em;
+    background: #2ea043;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 12px rgba(63, 185, 80, 0.9);
+    white-space: nowrap;
+    animation: pl-glow 2.4s ease-in-out infinite;
+}
+
+.pl-watched-inline {
+    position: static;
+    line-height: 20px;
+}
+
+/* Обложка просмотренного обведена зелёным светом */
+.pl-card.is-watched .pl-cover,
+.pl-part.is-watched .pl-cover {
+    box-shadow: 0 0 0 2px #3fb950, 0 0 16px rgba(63, 185, 80, 0.55);
+}
+
+.pl-part.is-watched {
+    background: rgba(46, 160, 67, 0.06);
+}
+
+.pl-progress-fill {
+    box-shadow: 0 0 8px rgba(63, 185, 80, 0.8);
+}
+
+@keyframes pl-glow {
+    0%, 100% { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 8px rgba(63, 185, 80, 0.7); }
+    50% { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 16px rgba(63, 185, 80, 1); }
+}
+
+/* Кому мешает движение: свет без пульсации */
+@media (prefers-reduced-motion: reduce) {
+    .pl-watched {
+        animation: none;
+    }
+}
+
 /* ---------- Телефон ---------- */
 
 @media (max-width: 767px) {
