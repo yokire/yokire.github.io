@@ -4,9 +4,10 @@
     Как это устроено, коротко:
     1. Все колоды лежат в одном массиве decks.
        Каждая колода: { id, name, cards: [...] }.
-       Каждая карточка: { id, front, back, interval, due, reviews }.
-         front    — лицевая сторона (вопрос)
+       Каждая карточка: { id, front, back, frontImage, backImage, interval, due, reviews }.
+         front    — лицевая сторона (вопрос), может быть пустой, если есть картинка
          back     — обратная сторона (ответ)
+         frontImage, backImage — картинка стороны (data:image/…), необязательно
          interval — через сколько дней показывать снова
          due      — момент (в миллисекундах), когда карточку пора повторить
          reviews  — сколько раз карточку уже повторяли
@@ -42,6 +43,10 @@ let currentDeck = null;
 // id карточки, которую сейчас редактируем (null — создаём новую)
 let editingCardId = null;
 
+// Картинки сторон в форме карточки (data:image/… или пусто)
+let editFrontImage = "";
+let editBackImage = "";
+
 // Очередь карточек на повторение в текущем занятии
 let studyQueue = [];
 
@@ -64,7 +69,11 @@ function loadDecks() {
 
 // Записываем колоды в браузер. Вызываем после каждого изменения.
 function saveDecks() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
+    } catch (error) {
+        alert("Память браузера заполнена, последнее изменение не сохранилось. Уберите часть картинок.");
+    }
 }
 
 
@@ -199,12 +208,41 @@ function createElement(tag, className, text) {
 }
 
 
+// Только эмодзи без текста: рисуем крупно, как картинку
+function isEmojiOnly(text) {
+    return /^(\p{Extended_Pictographic}|\uFE0F|\u200D|\s)+$/u.test(text || "");
+}
+
+
+// Сторона карточки: картинка и/или текст
+function fillSide(element, text, image) {
+    element.textContent = "";
+    element.classList.toggle("emoji-only", !image && isEmojiOnly(text));
+    if (image) {
+        const img = document.createElement("img");
+        img.className = "side-image";
+        img.alt = "";
+        img.src = image;
+        element.appendChild(img);
+    }
+    if (text) {
+        element.appendChild(createElement("div", "side-text", text));
+    }
+}
+
+
+function cleanImage(value) {
+    return typeof value === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(value) ? value : "";
+}
+
+
 // ======================================================
 // ЭКРАН 1: СПИСОК КОЛОД
 // ======================================================
 
 function openDecks() {
     currentDeck = null;
+    renderReadyDecks();
     renderDecks();
     showScreen("decksScreen");
 }
@@ -265,6 +303,76 @@ function renderDecks() {
 }
 
 
+// Готовые колоды из cards-bank.js: добавляются к своим одной кнопкой
+function renderReadyDecks() {
+    const container = document.getElementById("readyDecks");
+    if (!container) {
+        return;
+    }
+    container.innerHTML = "";
+    const bank = Array.isArray(window.CARD_BANK) ? window.CARD_BANK : [];
+    if (!bank.length) {
+        container.appendChild(createElement("div", "empty-message", "Готовых колод пока нет."));
+        return;
+    }
+    const grid = createElement("div", "decks-grid");
+    bank.forEach(function(ready) {
+        const mine = decks.find(function(deck) { return deck.sourceId === ready.id; });
+        const card = createElement("div", "deck-card ready-deck");
+        const preview = createElement("div", "ready-preview", ready.cards.slice(0, 6).map(function(c) { return c.front; }).join(" "));
+        card.appendChild(preview);
+        card.appendChild(createElement("h3", "", ready.name));
+        if (ready.description) {
+            card.appendChild(createElement("p", "", ready.description));
+        }
+        card.appendChild(createElement("p", "", "Карточек: " + ready.cards.length));
+        const buttons = createElement("div", "deck-buttons");
+        if (mine) {
+            const studyButton = createElement("button", "primary-button small-button", "Повторять");
+            studyButton.disabled = countDue(mine) === 0;
+            studyButton.onclick = function() { startStudy(mine); };
+            const openButton = createElement("button", "secondary-button small-button", "Карточки");
+            openButton.onclick = function() { openDeck(mine); };
+            buttons.append(studyButton, openButton);
+            card.appendChild(createElement("p", "ready-note", "Уже в твоих колодах. К повторению сейчас: " + countDue(mine)));
+        } else {
+            const addButton = createElement("button", "primary-button small-button", "Добавить к себе");
+            addButton.onclick = function() { addReadyDeck(ready); };
+            buttons.append(addButton);
+        }
+        card.appendChild(buttons);
+        grid.appendChild(card);
+    });
+    container.appendChild(grid);
+}
+
+
+function addReadyDeck(ready) {
+    const now = Date.now();
+    const deck = {
+        id: makeId(),
+        sourceId: ready.id,
+        name: uniqueDeckName(ready.name),
+        cards: ready.cards.map(function(c, i) {
+            return {
+                id: makeId() + i,
+                front: c.front || "",
+                back: c.back || "",
+                frontImage: cleanImage(c.frontImage),
+                backImage: cleanImage(c.backImage),
+                interval: 0,
+                due: now,
+                reviews: 0
+            };
+        })
+    };
+    decks.push(deck);
+    saveDecks();
+    renderReadyDecks();
+    renderDecks();
+}
+
+
 function createDeck() {
     const input = document.getElementById("newDeckName");
     const name = input.value.trim();
@@ -300,6 +408,7 @@ function deleteDeck(deck) {
     });
 
     saveDecks();
+    renderReadyDecks();
     renderDecks();
 }
 
@@ -319,6 +428,8 @@ function exportDeck(deck) {
             return {
                 front: card.front,
                 back: card.back,
+                frontImage: card.frontImage || undefined,
+                backImage: card.backImage || undefined,
                 interval: card.interval,
                 due: card.due,
                 reviews: card.reviews || 0
@@ -368,13 +479,16 @@ function importDeck(file) {
         // Берём только карточки, где обе стороны — текст
         const cards = data.cards
             .filter(function(card) {
-                return card && typeof card.front === "string" && typeof card.back === "string";
+                return card && typeof card.front === "string" && typeof card.back === "string" &&
+                    (card.front.trim() || cleanImage(card.frontImage)) && (card.back.trim() || cleanImage(card.backImage));
             })
             .map(function(card) {
                 return {
                     id: makeId(),
                     front: card.front,
                     back: card.back,
+                    frontImage: cleanImage(card.frontImage),
+                    backImage: cleanImage(card.backImage),
                     interval: Number(card.interval) >= 0 ? Number(card.interval) : 0,
                     due: Number(card.due) > 0 ? Number(card.due) : Date.now(),
                     reviews: Number(card.reviews) >= 0 ? Number(card.reviews) : 0
@@ -439,6 +553,9 @@ function resetCardForm() {
 
     document.getElementById("frontInput").value = "";
     document.getElementById("backInput").value = "";
+    editFrontImage = "";
+    editBackImage = "";
+    refreshImagePreviews();
     document.getElementById("editorTitle").textContent = "Новая карточка";
     document.getElementById("saveCardButton").textContent = "Добавить карточку";
     document.getElementById("cancelEditButton").hidden = true;
@@ -449,8 +566,8 @@ function saveCard() {
     const front = document.getElementById("frontInput").value.trim();
     const back = document.getElementById("backInput").value.trim();
 
-    if (front === "" || back === "") {
-        alert("Заполните обе стороны карточки.");
+    if ((front === "" && !editFrontImage) || (back === "" && !editBackImage)) {
+        alert("На каждой стороне нужен текст или картинка.");
         return;
     }
 
@@ -460,6 +577,8 @@ function saveCard() {
             id: makeId(),
             front: front,
             back: back,
+            frontImage: editFrontImage,
+            backImage: editBackImage,
             interval: 0,
             due: Date.now(),
             reviews: 0
@@ -473,6 +592,8 @@ function saveCard() {
         if (card) {
             card.front = front;
             card.back = back;
+            card.frontImage = editFrontImage;
+            card.backImage = editBackImage;
         }
     }
 
@@ -490,6 +611,9 @@ function startEditCard(card) {
 
     document.getElementById("frontInput").value = card.front;
     document.getElementById("backInput").value = card.back;
+    editFrontImage = cleanImage(card.frontImage);
+    editBackImage = cleanImage(card.backImage);
+    refreshImagePreviews();
     document.getElementById("editorTitle").textContent = "Изменение карточки";
     document.getElementById("saveCardButton").textContent = "Сохранить изменения";
     document.getElementById("cancelEditButton").hidden = false;
@@ -563,8 +687,12 @@ function renderCardList() {
     cards.forEach(function(card) {
         const row = createElement("div", "card-row");
 
-        row.appendChild(createElement("div", "side", card.front));
-        row.appendChild(createElement("div", "side back", card.back));
+        const frontSide = createElement("div", "side");
+        fillSide(frontSide, card.front, cleanImage(card.frontImage));
+        const backSide = createElement("div", "side back");
+        fillSide(backSide, card.back, cleanImage(card.backImage));
+        row.appendChild(frontSide);
+        row.appendChild(backSide);
 
         const buttons = createElement("div", "row-buttons");
 
@@ -628,8 +756,8 @@ function showCard() {
 
     const card = studyQueue[0];
 
-    document.getElementById("cardFront").textContent = card.front;
-    document.getElementById("cardBack").textContent = card.back;
+    fillSide(document.getElementById("cardFront"), card.front, cleanImage(card.frontImage));
+    fillSide(document.getElementById("cardBack"), card.back, cleanImage(card.backImage));
     document.getElementById("studyLeft").textContent = "Осталось: " + studyQueue.length;
 
     // Переворачиваем обратно: ответ спрятан, видна кнопка «Показать ответ»
@@ -774,5 +902,93 @@ document.addEventListener("keydown", function(event) {
 });
 
 
+// ---------- Картинки на карточках ----------
+
+function refreshImagePreviews() {
+    [["front", editFrontImage], ["back", editBackImage]].forEach(function(pair) {
+        const preview = document.getElementById(pair[0] + "ImagePreview");
+        const clear = document.getElementById(pair[0] + "ImageClear");
+        const button = document.getElementById(pair[0] + "ImageButton");
+        if (!preview) {
+            return;
+        }
+        preview.hidden = !pair[1];
+        if (pair[1]) {
+            preview.src = pair[1];
+        } else {
+            preview.removeAttribute("src");
+        }
+        clear.hidden = !pair[1];
+        button.textContent = pair[1] ? "Заменить картинку" : "Добавить картинку";
+    });
+}
+
+
+// Уменьшаем картинку до 360 точек по ширине, чтобы влезала в память браузера
+function shrinkPicture(file, done) {
+    if (!/^image\//.test(file.type)) {
+        alert("Это не картинка. Выберите файл JPG, PNG или WebP.");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function() {
+        const img = new Image();
+        img.onload = function() {
+            const scale = Math.min(1, 360 / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            done(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = function() {
+            alert("Не получилось открыть эту картинку.");
+        };
+        img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+
+["front", "back"].forEach(function(side) {
+    const button = document.getElementById(side + "ImageButton");
+    const input = document.getElementById(side + "ImageInput");
+    const clear = document.getElementById(side + "ImageClear");
+    if (!button) {
+        return;
+    }
+    button.onclick = function() {
+        input.click();
+    };
+    input.addEventListener("change", function() {
+        const file = input.files[0];
+        input.value = "";
+        if (!file) {
+            return;
+        }
+        shrinkPicture(file, function(url) {
+            if (side === "front") {
+                editFrontImage = url;
+            } else {
+                editBackImage = url;
+            }
+            refreshImagePreviews();
+        });
+    });
+    clear.onclick = function() {
+        if (side === "front") {
+            editFrontImage = "";
+        } else {
+            editBackImage = "";
+        }
+        refreshImagePreviews();
+    };
+});
+
+
 // Первый показ страницы
+renderReadyDecks();
 renderDecks();

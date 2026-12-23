@@ -801,3 +801,73 @@ footer {
         font-size: 32px;
     }
 }
+
+/* ---------- Картинки на карточках ---------- */
+
+.image-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.image-preview {
+    max-width: 120px;
+    max-height: 120px;
+    border-radius: 10px;
+    border: 1px solid var(--gh-border, #3d444d);
+    object-fit: contain;
+    background: #fff;
+}
+
+.side-image {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    margin: 0 auto 10px;
+    border-radius: 10px;
+    object-fit: contain;
+}
+
+.card-row .side-image {
+    max-height: 80px;
+    margin: 0 0 6px;
+}
+
+.flashcard .front.emoji-only,
+.flashcard .back.emoji-only {
+    font-size: 96px;
+    line-height: 1.1;
+}
+
+.card-row .side.emoji-only {
+    font-size: 34px;
+    line-height: 1.1;
+}
+
+.ready-preview {
+    font-size: 28px;
+    letter-spacing: 4px;
+    line-height: 1.2;
+}
+
+.ready-note {
+    color: var(--gh-fg-muted, #9198a1);
+    font-size: 13px;
+}
+
+#readyDecks {
+    margin-bottom: 28px;
+}
+
+@media (max-width: 640px) {
+    .flashcard .front.emoji-only,
+    .flashcard .back.emoji-only {
+        font-size: 80px;
+    }
+
+    .side-image {
+        max-height: 180px;
+    }
+}
