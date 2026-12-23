@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-    <title>Планы</title>
+    <title>План ТВ</title>
     <meta name="theme-color" content="#010409">
     <!-- Тема ставится до показа страницы, чтобы не мигал другой цвет -->
     <script>
@@ -73,13 +73,13 @@
         </a>
         <a href="plans.html">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
-            <span>Планы</span>
+            <span>План ТВ</span>
         </a>
     </nav>
 </header>
 
 <section class="page-hero">
-    <h1>Планы</h1>
+    <h1>План ТВ</h1>
     <p>Аниме, фильмы, сериалы и игры: что хочу посмотреть или пройти</p>
 </section>
 
@@ -100,7 +100,7 @@
     <div class="pl-chips" id="typeFilters" aria-label="Тип"></div>
 
     <div class="gh-box pl-box">
-        <!-- Статус: хочу, смотрю, готово, брошено -->
+        <!-- Два списка: планы и просмотренные -->
         <div class="gh-box-header pl-status-tabs" id="statusTabs" aria-label="Статус"></div>
 
         <div class="pl-grid" id="planGrid"></div>
@@ -147,11 +147,6 @@
                 </div>
 
                 <div class="form-group">
-                    <span class="pl-label">Статус</span>
-                    <div class="pl-segments" id="planStatuses"></div>
-                </div>
-
-                <div class="form-group">
                     <label for="planCoverUrl">Ссылка на обложку</label>
                     <input type="url" id="planCoverUrl" placeholder="https://… картинка .jpg или .png">
                 </div>
@@ -177,14 +172,6 @@
                         <label for="planYear">Год</label>
                         <input type="text" id="planYear" inputmode="numeric" maxlength="4" placeholder="2012">
                     </div>
-                    <div class="form-group">
-                        <label for="planRating">Оценка</label>
-                        <select id="planRating">
-                            <option value="">Без оценки</option>
-                            <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
-                            <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
-                        </select>
-                    </div>
                 </div>
 
                 <label class="pl-check">
@@ -197,12 +184,29 @@
                     <textarea id="planNote" maxlength="500" placeholder="Коротко, о чём это. Видно в списке частей серии"></textarea>
                 </div>
 
+                <!-- Только у просмотренных: оценка и своё мнение -->
+                <div class="pl-review-box" id="planReviewBox" hidden>
+                    <div class="form-group">
+                        <label for="planRating">Оценка</label>
+                        <select id="planRating">
+                            <option value="">Без оценки</option>
+                            <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
+                            <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="planReview">Моё мнение</label>
+                        <textarea id="planReview" maxlength="1000" placeholder="Что понравилось, что нет, стоит ли пересмотреть"></textarea>
+                    </div>
+                </div>
+
                 <p class="pl-form-error" id="planFormError" role="alert" hidden></p>
             </div>
         </div>
 
         <div class="pl-dialog-foot">
             <button class="danger-button" id="planDelete" type="button" hidden>Удалить</button>
+            <button class="secondary-button" id="planMove" type="button" hidden></button>
             <span class="pl-spacer"></span>
             <button class="primary-button" type="submit">Сохранить</button>
         </div>
@@ -229,7 +233,7 @@
     </a>
     <a href="plans.html">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
-        <span>Планы</span>
+        <span>План ТВ</span>
     </a>
 </nav>
 
@@ -245,7 +249,7 @@
         <a href="books.html">Читать книгу</a>
         <a href="cards.html">Карточки</a>
         <a href="finance.html">Финансовый расчёт</a>
-        <a href="plans.html">Планы</a>
+        <a href="plans.html">План ТВ</a>
     </nav>
 </footer>
 

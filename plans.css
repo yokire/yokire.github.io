@@ -300,7 +300,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
     margin-top: 4px;
     font-size: 12px;
     color: var(--gh-fg-muted);
@@ -681,7 +682,7 @@
 /* Номер, год и оценка в одну строку */
 .pl-row {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 
@@ -707,6 +708,74 @@
     height: 18px;
     margin: 0;
     accent-color: var(--gh-accent);
+}
+
+/* Кнопка «Посмотрел» / «Прошёл» и «Оценить» */
+:root .pl-move {
+    flex: 0 0 auto;
+    min-height: 26px;
+    padding: 2px 10px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gh-fg);
+    border: 1px solid var(--gh-btn-border);
+    border-radius: 2em;
+    background: var(--gh-btn-bg);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+:root .pl-move:hover:not(:disabled) {
+    color: #ffffff;
+    border-color: #2ea043;
+    background: #2ea043;
+}
+
+.pl-score {
+    font-weight: 600;
+    color: #d29922;
+    white-space: nowrap;
+}
+
+[data-theme="light"] .pl-score {
+    color: #9a6700;
+}
+
+/* Своё мнение под названием у просмотренных */
+.pl-review {
+    margin: 6px 0 0;
+    padding-left: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--gh-fg-muted);
+    border-left: 2px solid var(--gh-border);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.pl-part-text .pl-review {
+    max-width: 72ch;
+    -webkit-line-clamp: 4;
+}
+
+.pl-review-box {
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid var(--gh-border);
+    border-radius: 6px;
+    background: var(--gh-canvas-subtle);
+}
+
+.pl-review-box[hidden] {
+    display: none;
+}
+
+:root .pl-review-box select {
+    width: 100%;
 }
 
 /* ---------- Телефон ---------- */
@@ -783,6 +852,12 @@
 
     :root .pl-row input {
         min-height: 44px;
+    }
+
+    :root .pl-move {
+        min-height: 34px;
+        padding: 4px 12px;
+        font-size: 13px;
     }
 
     /* Окно записи выезжает снизу на весь экран */

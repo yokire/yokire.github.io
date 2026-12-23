@@ -1,5 +1,10 @@
 /*
-    ПЛАНЫ: что посмотреть и во что поиграть
+    ПЛАН ТВ: что посмотреть и во что поиграть
+
+    Внутри два списка. «Планы» открываются сразу: там просто то,
+    что хочется посмотреть или пройти, без оценок. Кнопка
+    «Посмотрел» (у игр «Прошёл») переносит запись в «Просмотренные»,
+    и только там ставится оценка и пишется своё мнение.
 
     Список аниме, фильмов, сериалов и игр. У каждой записи:
     название, тип, статус (хочу / смотрю или играю / готово),
@@ -33,23 +38,19 @@
         { id: "game", name: "Игры" }
     ];
 
-    // Слово «смотрю» для игры звучит странно, поэтому у игр «играю»
-    const STATUSES = [
-        { id: "planned", name: "Хочу" },
-        { id: "progress", name: "Смотрю / играю" },
-        { id: "done", name: "Готово" },
-        { id: "dropped", name: "Брошено" }
+    // Два списка внутри раздела. Старые статусы из прошлой версии
+    // («смотрю», «брошено») попадают в ближайший по смыслу список.
+    const TABS = [
+        { id: "planned", name: "Планы" },
+        { id: "done", name: "Просмотренные" }
     ];
 
-    function statusName(statusId, typeId) {
-        if (statusId === "progress") {
-            return typeId === "game" ? "Играю" : "Смотрю";
-        }
-        if (statusId === "done") {
-            return typeId === "game" ? "Пройдено" : "Просмотрено";
-        }
-        const s = STATUSES.find(function (x) { return x.id === statusId; });
-        return s ? s.name : "";
+    function listOf(item) {
+        return item.status === "done" || item.status === "dropped" ? "done" : "planned";
+    }
+
+    function watchedWord(type) {
+        return type === "game" ? "Прошёл" : "Посмотрел";
     }
 
     function typeOf(id) {
@@ -243,7 +244,7 @@
     /* ---------- Фильтры ---------- */
 
     let typeFilter = "all";
-    let statusFilter = "all";
+    let tab = "planned";
     let searchText = "";
     let sortMode = "new";
 
@@ -262,9 +263,10 @@
         const typeBox = document.getElementById("typeFilters");
         typeBox.textContent = "";
         TYPE_FILTERS.forEach(function (f) {
+            const inTab = data.items.filter(function (x) { return listOf(x) === tab; });
             const count = f.id === "all"
-                ? data.items.length
-                : data.items.filter(function (x) { return x.type === f.id; }).length;
+                ? inTab.length
+                : inTab.filter(function (x) { return x.type === f.id; }).length;
             const b = makeEl("button", "pl-chip" + (typeFilter === f.id ? " is-active" : ""));
             b.type = "button";
             b.setAttribute("aria-pressed", typeFilter === f.id ? "true" : "false");
@@ -277,38 +279,43 @@
             typeBox.appendChild(b);
         });
 
-        // Вкладки статусов, как на GitHub: открытые / закрытые
-        const statusBox = document.getElementById("statusTabs");
-        statusBox.textContent = "";
-        const inType = data.items.filter(function (x) {
-            return typeFilter === "all" || x.type === typeFilter;
-        });
-        [{ id: "all", name: "Все" }].concat(STATUSES).forEach(function (s) {
-            const count = s.id === "all"
-                ? inType.length
-                : inType.filter(function (x) { return x.status === s.id; }).length;
-            const b = makeEl("button", "pl-status-tab" + (statusFilter === s.id ? " is-active" : ""));
+        // Два списка, как вкладки на GitHub
+        const tabBox = document.getElementById("statusTabs");
+        tabBox.textContent = "";
+        TABS.forEach(function (t) {
+            const count = data.items.filter(function (x) {
+                return listOf(x) === t.id && (typeFilter === "all" || x.type === typeFilter);
+            }).length;
+            const b = makeEl("button", "pl-status-tab" + (tab === t.id ? " is-active" : ""));
             b.type = "button";
-            b.setAttribute("aria-pressed", statusFilter === s.id ? "true" : "false");
-            b.appendChild(makeEl("span", "pl-status-dot pl-dot-" + s.id));
-            b.appendChild(makeEl("span", "", s.name));
+            b.setAttribute("aria-pressed", tab === t.id ? "true" : "false");
+            b.appendChild(makeEl("span", "", t.name));
             b.appendChild(makeEl("span", "pl-count", String(count)));
             b.addEventListener("click", function () {
-                statusFilter = s.id;
+                tab = t.id;
                 render();
             });
-            statusBox.appendChild(b);
+            tabBox.appendChild(b);
         });
+
+        // Сортировка по оценке есть только у просмотренных
+        const sortBox = document.getElementById("planSort");
+        sortBox.querySelector('option[value="rating"]').hidden = tab !== "done";
+        if (tab !== "done" && sortMode === "rating") {
+            sortMode = "new";
+            sortBox.value = "new";
+        }
     }
 
     function visibleItems() {
         const q = searchText.trim().toLowerCase();
         const list = data.items.filter(function (x) {
             return (typeFilter === "all" || x.type === typeFilter) &&
-                (statusFilter === "all" || x.status === statusFilter) &&
+                listOf(x) === tab &&
                 (!q || x.title.toLowerCase().indexOf(q) !== -1 ||
                     (x.series || "").toLowerCase().indexOf(q) !== -1 ||
-                    (x.note || "").toLowerCase().indexOf(q) !== -1);
+                    (x.note || "").toLowerCase().indexOf(q) !== -1 ||
+                    (x.review || "").toLowerCase().indexOf(q) !== -1);
         });
 
         list.sort(function (a, b) {
@@ -354,11 +361,41 @@
         return img;
     }
 
-    function statusEl(item) {
-        const status = makeEl("span", "pl-status");
-        status.appendChild(makeEl("span", "pl-status-dot pl-dot-" + item.status));
-        status.appendChild(makeEl("span", "", statusName(item.status, item.type)));
-        return status;
+    // В «Планах» кнопка переноса, в «Просмотренных» оценка
+    function actionEl(item, inPart) {
+        if (listOf(item) === "done") {
+            if (item.rating) {
+                return makeEl("span", "pl-score", "★ " + item.rating + " из 10");
+            }
+            const rate = makeEl("button", "pl-move", "Оценить");
+            rate.type = "button";
+            rate.addEventListener("click", function () {
+                openEditor(item.id);
+            });
+            return rate;
+        }
+        if (item.upcoming) {
+            return inPart ? null : makeEl("span", "pl-soon", "Ещё не вышло");
+        }
+        const move = makeEl("button", "pl-move", "✓ " + watchedWord(item.type));
+        move.type = "button";
+        move.title = "Перенести в «Просмотренные»";
+        move.addEventListener("click", function () {
+            moveTo(item.id, "done");
+        });
+        return move;
+    }
+
+    function reviewEl(item) {
+        return listOf(item) === "done" && item.review
+            ? makeEl("p", "pl-review", item.review)
+            : null;
+    }
+
+    function addIf(parent, child) {
+        if (child) {
+            parent.appendChild(child);
+        }
     }
 
     function linkEl(item) {
@@ -385,7 +422,7 @@
         const cover = makeEl("span", "pl-cover");
         cover.appendChild(coverEl(item));
         cover.appendChild(makeEl("span", "pl-badge pl-type-" + item.type, typeOf(item.type).name));
-        if (item.rating) {
+        if (item.rating && listOf(item) === "done") {
             cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
         }
         open.appendChild(cover);
@@ -395,11 +432,12 @@
         body.appendChild(makeEl("h3", "pl-title", item.title));
 
         const meta = makeEl("div", "pl-meta");
-        meta.appendChild(item.upcoming ? makeEl("span", "pl-soon", "Ещё не вышло") : statusEl(item));
+        meta.appendChild(actionEl(item, false));
         if (item.link) {
             meta.appendChild(linkEl(item));
         }
         body.appendChild(meta);
+        addIf(body, reviewEl(item));
         card.appendChild(body);
         return card;
     }
@@ -416,7 +454,7 @@
         });
         const cover = makeEl("span", "pl-cover");
         cover.appendChild(coverEl(item));
-        if (item.rating) {
+        if (item.rating && listOf(item) === "done") {
             cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
         }
         open.appendChild(cover);
@@ -438,8 +476,9 @@
         if (item.note) {
             text.appendChild(makeEl("p", "pl-part-note", item.note));
         }
+        addIf(text, reviewEl(item));
         const meta = makeEl("div", "pl-meta pl-part-meta");
-        meta.appendChild(statusEl(item));
+        addIf(meta, actionEl(item, true));
         if (item.link) {
             meta.appendChild(linkEl(item));
         }
@@ -501,6 +540,10 @@
                 list.appendChild(makePart(item));
             });
             box.appendChild(list);
+        }
+
+        // Новая часть добавляется только в «Планы»
+        if (!collapsed && tab === "planned") {
 
             const add = makeEl("button", "secondary-button small-button pl-add-part", "Добавить " + (forms[0] === "сезон" ? "сезон" : "часть"));
             add.type = "button";
@@ -562,6 +605,9 @@
     const fPart = document.getElementById("planPart");
     const fYear = document.getElementById("planYear");
     const fUpcoming = document.getElementById("planUpcoming");
+    const fReview = document.getElementById("planReview");
+    const reviewBox = document.getElementById("planReviewBox");
+    const moveButton = document.getElementById("planMove");
     const preview = document.getElementById("planCoverPreview");
     const formError = document.getElementById("planFormError");
 
@@ -569,6 +615,7 @@
     let editType = "anime";
     let editStatus = "planned";
     let editCover = "";
+    let lastSaveOk = false;
 
     function renderSegment(boxId, options, current, onPick, nameFn) {
         const box = document.getElementById(boxId);
@@ -591,12 +638,16 @@
             refreshPreview();
         });
         document.getElementById("planPartLabel").textContent = "Номер " + (partWord(editType) === "Сезон" ? "сезона" : "части");
-        renderSegment("planStatuses", STATUSES, editStatus, function (id) {
-            editStatus = id;
-            refreshSegments();
-        }, function (o) {
-            return statusName(o.id, editType);
-        });
+        refreshListParts();
+    }
+
+    // Оценка и мнение есть только у просмотренных
+    function refreshListParts() {
+        reviewBox.hidden = editStatus !== "done";
+        moveButton.hidden = !editingId || (editStatus === "planned" && fUpcoming.checked);
+        moveButton.textContent = editStatus === "done"
+            ? "Вернуть в планы"
+            : "✓ " + watchedWord(editType);
     }
 
     function refreshPreview() {
@@ -609,15 +660,19 @@
         document.getElementById("planCoverClear").hidden = !editCover;
     }
 
-    // preset: для кнопки «Добавить часть» внутри серии
+    // preset.series и preset.type: для кнопки «Добавить часть» в серии
+    // preset.rate: сразу после переноса в «Просмотренные»
     function openEditor(id, preset) {
         const item = id ? data.items.find(function (x) { return x.id === id; }) : null;
         editingId = item ? item.id : null;
         editType = item ? item.type : (preset && preset.type) || (typeFilter !== "all" ? typeFilter : "anime");
-        editStatus = item ? item.status : "planned";
+        editStatus = item ? listOf(item) : tab;
         editCover = item ? item.cover || "" : "";
 
-        document.getElementById("planDialogTitle").textContent = item ? "Изменить запись" : "Новая запись";
+        const rateMode = !!(item && preset && preset.rate);
+        document.getElementById("planDialogTitle").textContent = rateMode
+            ? "Оценка и мнение"
+            : item ? "Изменить запись" : "Новая запись";
         fTitle.value = item ? item.title : "";
         fLink.value = item ? item.link || "" : "";
         fCoverUrl.value = item && item.cover && item.cover.indexOf("data:") !== 0 ? item.cover : "";
@@ -628,6 +683,7 @@
         fPart.value = item && item.part ? String(item.part) : "";
         fYear.value = item && item.year ? String(item.year) : "";
         fUpcoming.checked = !!(item && item.upcoming);
+        fReview.value = item ? item.review || "" : "";
         if (!item && fSeries.value) {
             fPart.value = String(nextPart(fSeries.value));
         }
@@ -651,7 +707,11 @@
         } else {
             dialog.setAttribute("open", "");
         }
-        fTitle.focus();
+        if (rateMode) {
+            fRating.focus();
+        } else {
+            fTitle.focus();
+        }
     }
 
     function closeEditor() {
@@ -799,14 +859,15 @@
             title: title.slice(0, 120),
             type: editType,
             status: editStatus,
+            review: editStatus === "done" ? fReview.value.trim().slice(0, 1000) : "",
             cover: editCover,
             link: link,
             note: fNote.value.trim().slice(0, 500),
-            rating: rating >= 1 && rating <= 10 ? rating : 0,
+            rating: editStatus === "done" && rating >= 1 && rating <= 10 ? rating : 0,
             series: series,
             part: series && part >= 1 && part <= 999 ? part : 0,
             year: year >= 1900 && year <= 2100 ? year : 0,
-            upcoming: fUpcoming.checked,
+            upcoming: editStatus === "done" ? false : fUpcoming.checked,
             updated: now
         };
 
@@ -827,11 +888,49 @@
             return;
         }
 
+        lastSaveOk = true;
         closeEditor();
         render();
     });
 
     document.getElementById("planCancel").addEventListener("click", closeEditor);
+
+    fUpcoming.addEventListener("change", refreshListParts);
+
+    // Перенос между «Планами» и «Просмотренными»
+    function moveTo(id, list) {
+        const item = data.items.find(function (x) { return x.id === id; });
+        if (!item) {
+            return;
+        }
+        item.status = list;
+        item.updated = Date.now();
+        if (list === "done") {
+            item.upcoming = false;
+        }
+        save();
+        render();
+        if (list === "done") {
+            openEditor(id, { rate: true });
+        }
+    }
+
+    // Кнопка в окне сохраняет вписанное и переносит запись
+    moveButton.addEventListener("click", function () {
+        const id = editingId;
+        const target = editStatus === "done" ? "planned" : "done";
+        editStatus = target;
+        lastSaveOk = false;
+        form.dispatchEvent(new Event("submit", { cancelable: true }));
+        if (!lastSaveOk) {
+            editStatus = target === "done" ? "planned" : "done";
+            refreshListParts();
+            return;
+        }
+        if (target === "done") {
+            openEditor(id, { rate: true });
+        }
+    });
 
     document.getElementById("planDelete").addEventListener("click", function () {
         const item = data.items.find(function (x) { return x.id === editingId; });
