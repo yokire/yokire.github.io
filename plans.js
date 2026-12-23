@@ -1,10 +1,10 @@
 /*
     ПЛАН ТВ: что посмотреть и во что поиграть
 
-    Внутри два списка. «Планы» открываются сразу: там просто то,
-    что хочется посмотреть или пройти, без оценок. Кнопка
-    «Посмотрел» (у игр «Прошёл») переносит запись в «Просмотренные»,
-    и только там ставится оценка и пишется своё мнение.
+    Один общий список. Кнопка «Посмотрел» (у игр «Прошёл») ставит
+    на запись яркую светящуюся отметку «Просмотрено», запись остаётся
+    на своём месте. Сверху видно, сколько уже просмотрено.
+    Оценка и своё мнение есть только у отмеченных записей.
 
     Список аниме, фильмов, сериалов и игр. У каждой записи:
     название, тип, статус (хочу / смотрю или играю / готово),
@@ -38,19 +38,18 @@
         { id: "game", name: "Игры" }
     ];
 
-    // Два списка внутри раздела. Старые статусы из прошлой версии
-    // («смотрю», «брошено») попадают в ближайший по смыслу список.
-    const TABS = [
-        { id: "planned", name: "Планы" },
-        { id: "done", name: "Просмотренные" }
-    ];
-
+    // Отметка «просмотрено». Старые статусы из прошлых версий:
+    // «готово» и «брошено» считаются просмотренными, остальное нет.
     function listOf(item) {
         return item.status === "done" || item.status === "dropped" ? "done" : "planned";
     }
 
     function watchedWord(type) {
         return type === "game" ? "Прошёл" : "Посмотрел";
+    }
+
+    function watchedBadge(type) {
+        return type === "game" ? "Пройдено" : "Просмотрено";
     }
 
     function typeOf(id) {
@@ -244,7 +243,6 @@
     /* ---------- Фильтры ---------- */
 
     let typeFilter = "all";
-    let tab = "planned";
     let searchText = "";
     let sortMode = "new";
 
@@ -263,10 +261,9 @@
         const typeBox = document.getElementById("typeFilters");
         typeBox.textContent = "";
         TYPE_FILTERS.forEach(function (f) {
-            const inTab = data.items.filter(function (x) { return listOf(x) === tab; });
             const count = f.id === "all"
-                ? inTab.length
-                : inTab.filter(function (x) { return x.type === f.id; }).length;
+                ? data.items.length
+                : data.items.filter(function (x) { return x.type === f.id; }).length;
             const b = makeEl("button", "pl-chip" + (typeFilter === f.id ? " is-active" : ""));
             b.type = "button";
             b.setAttribute("aria-pressed", typeFilter === f.id ? "true" : "false");
@@ -279,39 +276,24 @@
             typeBox.appendChild(b);
         });
 
-        // Два списка, как вкладки на GitHub
-        const tabBox = document.getElementById("statusTabs");
-        tabBox.textContent = "";
-        TABS.forEach(function (t) {
-            const count = data.items.filter(function (x) {
-                return listOf(x) === t.id && (typeFilter === "all" || x.type === typeFilter);
-            }).length;
-            const b = makeEl("button", "pl-status-tab" + (tab === t.id ? " is-active" : ""));
-            b.type = "button";
-            b.setAttribute("aria-pressed", tab === t.id ? "true" : "false");
-            b.appendChild(makeEl("span", "", t.name));
-            b.appendChild(makeEl("span", "pl-count", String(count)));
-            b.addEventListener("click", function () {
-                tab = t.id;
-                render();
-            });
-            tabBox.appendChild(b);
+        // Сверху счётчик: сколько всего и сколько уже просмотрено
+        const box = document.getElementById("statusTabs");
+        box.textContent = "";
+        const inType = data.items.filter(function (x) {
+            return typeFilter === "all" || x.type === typeFilter;
         });
-
-        // Сортировка по оценке есть только у просмотренных
-        const sortBox = document.getElementById("planSort");
-        sortBox.querySelector('option[value="rating"]').hidden = tab !== "done";
-        if (tab !== "done" && sortMode === "rating") {
-            sortMode = "new";
-            sortBox.value = "new";
-        }
+        const done = inType.filter(function (x) { return listOf(x) === "done"; }).length;
+        box.appendChild(makeEl("span", "pl-total", "Всего " + inType.length));
+        const badge = makeEl("span", "pl-watched-count" + (done ? " is-lit" : ""));
+        badge.appendChild(makeEl("span", "", "✓ " + (typeFilter === "game" ? "Пройдено" : "Просмотрено")));
+        badge.appendChild(makeEl("strong", "", done + " из " + inType.length));
+        box.appendChild(badge);
     }
 
     function visibleItems() {
         const q = searchText.trim().toLowerCase();
         const list = data.items.filter(function (x) {
             return (typeFilter === "all" || x.type === typeFilter) &&
-                listOf(x) === tab &&
                 (!q || x.title.toLowerCase().indexOf(q) !== -1 ||
                     (x.series || "").toLowerCase().indexOf(q) !== -1 ||
                     (x.note || "").toLowerCase().indexOf(q) !== -1 ||
@@ -361,7 +343,7 @@
         return img;
     }
 
-    // В «Планах» кнопка переноса, в «Просмотренных» оценка
+    // У непросмотренного кнопка «Посмотрел», у просмотренного оценка
     function actionEl(item, inPart) {
         if (listOf(item) === "done") {
             if (item.rating) {
@@ -379,7 +361,7 @@
         }
         const move = makeEl("button", "pl-move", "✓ " + watchedWord(item.type));
         move.type = "button";
-        move.title = "Перенести в «Просмотренные»";
+        move.title = "Отметить как просмотренное";
         move.addEventListener("click", function () {
             moveTo(item.id, "done");
         });
@@ -409,7 +391,7 @@
 
     // Отдельная запись: обложка и подпись
     function makeCard(item) {
-        const card = makeEl("article", "pl-card");
+        const card = makeEl("article", "pl-card" + (listOf(item) === "done" ? " is-watched" : ""));
 
         const open = makeEl("button", "pl-card-open");
         open.type = "button";
@@ -422,6 +404,9 @@
         const cover = makeEl("span", "pl-cover");
         cover.appendChild(coverEl(item));
         cover.appendChild(makeEl("span", "pl-badge pl-type-" + item.type, typeOf(item.type).name));
+        if (listOf(item) === "done") {
+            cover.appendChild(makeEl("span", "pl-watched", "✓ " + watchedBadge(item.type)));
+        }
         if (item.rating && listOf(item) === "done") {
             cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
         }
@@ -444,7 +429,8 @@
 
     // Одна часть внутри серии: маленькая обложка, номер, год, описание
     function makePart(item) {
-        const row = makeEl("li", "pl-part" + (item.upcoming ? " is-upcoming" : ""));
+        const watched = listOf(item) === "done";
+        const row = makeEl("li", "pl-part" + (item.upcoming ? " is-upcoming" : "") + (watched ? " is-watched" : ""));
 
         const open = makeEl("button", "pl-part-open");
         open.type = "button";
@@ -470,6 +456,9 @@
         }
         if (item.upcoming) {
             top.appendChild(makeEl("span", "pl-soon", "Ещё не вышло"));
+        }
+        if (watched) {
+            top.appendChild(makeEl("span", "pl-watched pl-watched-inline", "✓ " + watchedBadge(item.type)));
         }
         text.appendChild(top);
         text.appendChild(makeEl("h4", "pl-part-title", item.title));
@@ -542,8 +531,7 @@
             box.appendChild(list);
         }
 
-        // Новая часть добавляется только в «Планы»
-        if (!collapsed && tab === "planned") {
+        if (!collapsed) {
 
             const add = makeEl("button", "secondary-button small-button pl-add-part", "Добавить " + (forms[0] === "сезон" ? "сезон" : "часть"));
             add.type = "button";
@@ -646,7 +634,7 @@
         reviewBox.hidden = editStatus !== "done";
         moveButton.hidden = !editingId || (editStatus === "planned" && fUpcoming.checked);
         moveButton.textContent = editStatus === "done"
-            ? "Вернуть в планы"
+            ? "Снять отметку"
             : "✓ " + watchedWord(editType);
     }
 
@@ -661,12 +649,12 @@
     }
 
     // preset.series и preset.type: для кнопки «Добавить часть» в серии
-    // preset.rate: сразу после переноса в «Просмотренные»
+    // preset.rate: сразу после отметки «просмотрено»
     function openEditor(id, preset) {
         const item = id ? data.items.find(function (x) { return x.id === id; }) : null;
         editingId = item ? item.id : null;
         editType = item ? item.type : (preset && preset.type) || (typeFilter !== "all" ? typeFilter : "anime");
-        editStatus = item ? listOf(item) : tab;
+        editStatus = item ? listOf(item) : "planned";
         editCover = item ? item.cover || "" : "";
 
         const rateMode = !!(item && preset && preset.rate);
@@ -897,7 +885,7 @@
 
     fUpcoming.addEventListener("change", refreshListParts);
 
-    // Перенос между «Планами» и «Просмотренными»
+    // Поставить или снять отметку «просмотрено»
     function moveTo(id, list) {
         const item = data.items.find(function (x) { return x.id === id; });
         if (!item) {
@@ -915,7 +903,7 @@
         }
     }
 
-    // Кнопка в окне сохраняет вписанное и переносит запись
+    // Кнопка в окне сохраняет вписанное и ставит или снимает отметку
     moveButton.addEventListener("click", function () {
         const id = editingId;
         const target = editStatus === "done" ? "planned" : "done";
