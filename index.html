@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Экспериментальный сайт</title>
-    <meta name="theme-color" content="#0a0b10">
+    <meta name="theme-color" content="#010409">
     <!-- Тема ставится до показа страницы, чтобы не мигал другой цвет -->
     <script>
         (function () {
@@ -16,7 +16,7 @@
                 }
                 document.documentElement.setAttribute("data-theme", t);
                 if (t === "light") {
-                    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f5f6fb");
+                    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f8fa");
                 }
             } catch (e) {}
         })();
@@ -25,77 +25,150 @@
     <!-- Базовые стили (общие с карточками) -->
     <link rel="stylesheet" href="cards.css">
 
-    <!-- Шрифт Inter от Google Fonts. Если он не загрузится, будет системный шрифт -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-
     <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
     <link rel="stylesheet" href="theme.css">
+
+    <!-- Оформление в стиле GitHub. Подключается последним, поэтому главнее остальных -->
+    <link rel="stylesheet" href="github.css">
 </head>
 
 <body>
 
-<!-- Меню в правом верхнем углу. Одинаковое на всех страницах -->
-<header class="topbar">
-    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включить светлую тему" title="Светлая / тёмная тема">
-        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
-    </button>
-    <nav class="site-menu" id="siteMenu" aria-label="Меню сайта">
-        <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="menuList">
-            <span class="menu-toggle-text">Меню</span>
-            <svg class="menu-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
-        </button>
+<!-- Верхняя полоса в стиле GitHub: название сайта, кнопка темы и вкладки -->
+<header class="gh-header">
+    <div class="gh-header-row">
+        <a class="gh-logo" href="index.html" aria-label="На главную">Y</a>
+        <div class="gh-breadcrumb">
+            <a class="gh-owner" href="index.html">yokire</a>
+            <span class="gh-slash">/</span>
+            <a class="gh-repo" href="index.html">Экспериментальный сайт</a>
+        </div>
+        <div class="gh-header-actions">
+            <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включить светлую тему" title="Светлая / тёмная тема">
+                <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+        </div>
+    </div>
 
-        <ul class="menu-list" id="menuList">
-            <li><a href="index.html">Главная</a></li>
-            <li><a href="books.html">Читать книгу</a></li>
-            <li><a href="cards.html">Карточки</a></li>
-        </ul>
+    <nav class="gh-tabs" id="siteTabs" aria-label="Разделы сайта">
+        <a href="index.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+            <span>Главная</span>
+        </a>
+        <a href="books.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
+            <span>Читать книгу</span>
+        </a>
+        <a href="cards.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
+            <span>Карточки</span>
+        </a>
     </nav>
 </header>
 
-<main class="home">
+<main>
+    <div class="gh-layout">
 
-    <section class="home-hero">
+        <!-- Левая колонка: разделы и короткая инструкция -->
+        <div class="gh-main">
+            <h2 class="gh-section-title">Разделы</h2>
 
-        <div class="home-left">
-            <h1 class="home-title">Экспериментальный сайт</h1>
+            <div class="gh-pinned">
+                <a class="gh-card" href="books.html">
+                    <div class="gh-card-top">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
+                        <span class="gh-card-name">Читать книгу</span>
+                        <span class="gh-label">ePub · PDF</span>
+                    </div>
+                    <p>Полка и читалка для ваших книг ePub и PDF.</p>
+                    <div class="gh-card-meta">
+                        <span><span class="gh-dot gh-dot-books"></span>Закладки и оглавление</span>
+                    </div>
+                </a>
 
-            <div class="home-sections">
-            <a class="menu-card" href="books.html">
-                <div class="menu-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
-                </div>
-                <h2>Читать книгу</h2>
-                <p>Полка и читалка для ваших книг ePub и PDF.</p>
-                <span class="card-link">Открыть →</span>
-            </a>
-
-            <a class="menu-card" href="cards.html">
-                <div class="menu-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
-                </div>
-                <h2>Карточки</h2>
-                <p>Колоды карточек: учите новое и повторяйте.</p>
-                <span class="card-link">Открыть →</span>
-            </a>
-
+                <a class="gh-card" href="cards.html">
+                    <div class="gh-card-top">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
+                        <span class="gh-card-name">Карточки</span>
+                        <span class="gh-label">Колоды</span>
+                    </div>
+                    <p>Колоды карточек: учите новое и повторяйте.</p>
+                    <div class="gh-card-meta">
+                        <span><span class="gh-dot gh-dot-cards"></span>Повторение по расписанию</span>
+                    </div>
+                </a>
             </div>
+
+            <!-- Коробка как README в репозитории -->
+            <article class="gh-box">
+                <div class="gh-box-header">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path></svg>
+                    Как пользоваться
+                </div>
+                <div class="gh-box-body">
+                    <h2>Экспериментальный сайт</h2>
+                    <p>Здесь два раздела: читалка для своих книг и карточки для запоминания слов и терминов.</p>
+
+                    <h3>Читать книгу</h3>
+                    <ul>
+                        <li>Нажмите «Загрузить книгу» и выберите файл ePub или PDF, до 150 МБ.</li>
+                        <li>Нажмите на обложку, чтобы читать. Сайт запомнит, где вы остановились.</li>
+                        <li>В читалке есть оглавление, закладки, настройки шрифта и режим во весь экран.</li>
+                    </ul>
+
+                    <h3>Карточки</h3>
+                    <ul>
+                        <li>Создайте колоду и добавьте карточки: вопрос на лицевой стороне, ответ на обратной.</li>
+                        <li>Нажмите «Повторять» и оценивайте себя: <kbd>1</kbd> не знаю, <kbd>2</kbd> нормально, <kbd>3</kbd> знаю. <kbd>Пробел</kbd> показывает ответ.</li>
+                        <li>Кнопка «Сохранить в файл» сохраняет колоду, чтобы перенести её на другое устройство.</li>
+                    </ul>
+                </div>
+            </article>
         </div>
 
-    </section>
+        <!-- Правая колонка «О сайте» -->
+        <aside class="gh-sidebar" aria-label="О сайте">
+            <div class="gh-sidebar-block">
+                <h2>О сайте</h2>
+                <p>Личный сайт с читалкой книг и карточками для запоминания.</p>
 
+                <div class="gh-topics">
+                    <span class="gh-topic">книги</span>
+                    <span class="gh-topic">epub</span>
+                    <span class="gh-topic">pdf</span>
+                    <span class="gh-topic">карточки</span>
+                    <span class="gh-topic">английский</span>
+                </div>
+
+                <ul class="gh-sidebar-list">
+                    <li>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+                        Данные хранятся только в этом браузере
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg>
+                        Светлая и тёмная тема
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+    </div>
 </main>
 
 <footer>
-    © 2026 Экспериментальный сайт
     <!-- Звёздочка Claude. Подпись видна при наведении мышкой -->
     <svg class="claude-star" viewBox="0 0 24 24" role="img" aria-label="Claude">
         <title>Claude</title>
         <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
     </svg>
+    <span>© 2026 Экспериментальный сайт</span>
+    <nav class="gh-footer-links" aria-label="Ссылки внизу страницы">
+        <a href="index.html">Главная</a>
+        <a href="books.html">Читать книгу</a>
+        <a href="cards.html">Карточки</a>
+    </nav>
 </footer>
 
 <script src="nav.js"></script>
