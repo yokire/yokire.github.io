@@ -173,7 +173,7 @@
         });
     }
 
-    const db = {
+    const localDb = {
         all: function () {
             return dbRequest("readonly", function (s) { return s.getAll(); });
         },
@@ -187,6 +187,9 @@
             return dbRequest("readwrite", function (s) { return s.delete(id); });
         }
     };
+
+    // С reader-cloud.js каждое сохранение книги уходит ещё и в облако
+    const db = window.ReaderCloud ? window.ReaderCloud.wrap(localDb) : localDb;
 
     /* =====================================================
        СООБЩЕНИЯ ПОД КНОПКОЙ
@@ -295,7 +298,8 @@
         del.title = "Удалить книгу";
         del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>';
         del.addEventListener("click", function () {
-            if (!window.confirm("Удалить книгу «" + book.title + "» с этого устройства?")) {
+            const everywhere = window.ReaderCloud && window.ReaderCloud.active();
+            if (!window.confirm("Удалить книгу «" + book.title + "» " + (everywhere ? "со всех устройств?" : "с этого устройства?"))) {
                 return;
             }
             db.remove(book.id).then(function () {
@@ -2798,5 +2802,12 @@
         }, 300);
     });
 
-    renderShelf();
+    if (window.ReaderCloud) {
+        // сначала PIN и книги из облака, потом полка
+        window.ReaderCloud.start(localDb, renderShelf, function (text) {
+            showMessage(text, "");
+        });
+    } else {
+        renderShelf();
+    }
 })();
