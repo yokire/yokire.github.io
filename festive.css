@@ -1080,6 +1080,8 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     position: absolute;
     left: 0;
     right: 0;
+    /* Ширина по шапке, иначе гирлянда шире экрана и появляется прокрутка вбок */
+    width: 100%;
     bottom: -13px;
     height: 22px;
     pointer-events: none;
