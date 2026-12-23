@@ -259,6 +259,107 @@
 
     importAnimeStages();
 
+    /* ---------- Обложки для списка аниме ---------- */
+
+    // У записей из anime-list.js обложку сайт находит сам: ищет сезон
+    // по английскому названию и году на MyAnimeList (через Jikan),
+    // а если там пусто, то на AniList. Найденная ссылка сохраняется,
+    // поэтому поиск идёт один раз. Свою обложку можно поставить
+    // в окне «Изменить», её сайт не трогает.
+    const coverQuery = {};
+
+    (window.ANIME_STAGES || []).forEach(function (stage) {
+        stage.list.forEach(function (fr) {
+            fr[2].forEach(function (s, i) {
+                let q = s[5] || fr[1];
+                if (!s[5] && i > 0) {
+                    const m = /^Сезон (\d+)$/.exec(s[0]);
+                    if (m) {
+                        q += " Season " + m[1];
+                    } else if (/^[\x20-\x7e]+$/.test(s[0])) {
+                        q += " " + s[0];
+                    }
+                }
+                coverQuery["anime-" + slug(fr[1]) + "-" + (i + 1)] = { q: q, year: s[1] || 0 };
+            });
+        });
+    });
+
+    function wait(ms) {
+        return new Promise(function (ok) { setTimeout(ok, ms); });
+    }
+
+    function fromJikan(q, year) {
+        let url = "https://api.jikan.moe/v4/anime?limit=3&q=" + encodeURIComponent(q);
+        if (year) {
+            url += "&start_date=" + year + "-01-01&end_date=" + year + "-12-31";
+        }
+        return fetch(url).then(function (r) {
+            if (r.status === 429) {
+                throw new Error("limit");
+            }
+            return r.json();
+        }).then(function (j) {
+            const hit = j && j.data && j.data[0];
+            const img = hit && hit.images && (hit.images.jpg || hit.images.webp);
+            return img ? (img.large_image_url || img.image_url) : "";
+        });
+    }
+
+    function fromAniList(q, year) {
+        const query = "query($s:String,$y:Int){Media(search:$s,type:ANIME,seasonYear:$y){coverImage{large}}}";
+        return fetch("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ query: query, variables: { s: q, y: year || undefined } })
+        }).then(function (r) {
+            return r.json();
+        }).then(function (j) {
+            const m = j && j.data && j.data.Media;
+            return m && m.coverImage ? m.coverImage.large : "";
+        });
+    }
+
+    let coverTimer = null;
+
+    function redrawSoon() {
+        clearTimeout(coverTimer);
+        coverTimer = setTimeout(renderGrid, 700);
+    }
+
+    async function fillCovers() {
+        // Сначала первые сезоны: их обложки видны на свёрнутых сериях
+        const todo = data.items
+            .filter(function (x) { return !x.cover && !x.coverMiss && coverQuery[x.id]; })
+            .sort(function (a, b) { return (a.part || 1) - (b.part || 1); });
+
+        for (const item of todo) {
+            const c = coverQuery[item.id];
+            let url = "";
+            try {
+                url = await fromJikan(c.q, c.year);
+            } catch (e) {
+                url = "";
+            }
+            if (!url) {
+                try {
+                    url = await fromAniList(c.q, c.year);
+                } catch (e) {
+                    // нет сети: попробуем при следующем открытии страницы
+                    return;
+                }
+            }
+            if (url) {
+                item.cover = url;
+            } else {
+                item.coverMiss = true;
+            }
+            save();
+            redrawSoon();
+            await wait(1200);
+        }
+    }
+
     /* ---------- Серии ---------- */
 
     function seriesKey(name) {
@@ -1052,4 +1153,5 @@
     });
 
     render();
+    fillCovers();
 })();
