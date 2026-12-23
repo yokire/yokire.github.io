@@ -1,8 +1,9 @@
 /*
     ПЛАН ТВ: что посмотреть и во что поиграть
 
-    Один общий список. Кнопка «Посмотрел» (у игр «Прошёл») ставит
-    на запись яркую светящуюся отметку «Просмотрено», запись остаётся
+    Один общий список. На каждой обложке галочка: серая значит
+    «буду смотреть», яркая зелёная со свечением значит «просмотрено»
+    (у игр «пройдено»). Одно нажатие переключает её, запись остаётся
     на своём месте. Сверху видно, сколько уже просмотрено.
     Оценка и своё мнение есть только у отмеченных записей.
 
@@ -359,13 +360,35 @@
         if (item.upcoming) {
             return inPart ? null : makeEl("span", "pl-soon", "Ещё не вышло");
         }
-        const move = makeEl("button", "pl-move", "✓ " + watchedWord(item.type));
-        move.type = "button";
-        move.title = "Отметить как просмотренное";
-        move.addEventListener("click", function () {
-            moveTo(item.id, "done");
+        return makeEl("span", "pl-later", item.type === "game" ? "Буду играть" : "Буду смотреть");
+    }
+
+    // Галочка на обложке: серая «буду смотреть», зелёная «просмотрено»
+    function checkEl(item) {
+        if (item.upcoming) {
+            return null;
+        }
+        const watched = listOf(item) === "done";
+        const label = watched
+            ? watchedBadge(item.type) + ". Нажмите, чтобы снять"
+            : (item.type === "game" ? "Отметить как пройденное" : "Отметить как просмотренное");
+        const b = makeEl("button", "pl-check-toggle" + (watched ? " is-on" : ""), "✓");
+        b.type = "button";
+        b.title = label;
+        b.setAttribute("aria-label", item.title + ": " + label);
+        b.setAttribute("aria-pressed", watched ? "true" : "false");
+        b.addEventListener("click", function () {
+            moveTo(item.id, watched ? "planned" : "done", true);
         });
-        return move;
+        return b;
+    }
+
+    // Обложка-кнопка и галочка рядом (кнопку в кнопку класть нельзя)
+    function coverWrap(open, item, className) {
+        const wrap = makeEl("div", "pl-cover-wrap " + className);
+        wrap.appendChild(open);
+        addIf(wrap, checkEl(item));
+        return wrap;
     }
 
     function reviewEl(item) {
@@ -404,14 +427,11 @@
         const cover = makeEl("span", "pl-cover");
         cover.appendChild(coverEl(item));
         cover.appendChild(makeEl("span", "pl-badge pl-type-" + item.type, typeOf(item.type).name));
-        if (listOf(item) === "done") {
-            cover.appendChild(makeEl("span", "pl-watched", "✓ " + watchedBadge(item.type)));
-        }
         if (item.rating && listOf(item) === "done") {
             cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
         }
         open.appendChild(cover);
-        card.appendChild(open);
+        card.appendChild(coverWrap(open, item, "pl-card-cover"));
 
         const body = makeEl("div", "pl-card-body");
         body.appendChild(makeEl("h3", "pl-title", item.title));
@@ -444,7 +464,7 @@
             cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
         }
         open.appendChild(cover);
-        row.appendChild(open);
+        row.appendChild(coverWrap(open, item, "pl-part-cover"));
 
         const text = makeEl("div", "pl-part-text");
         const top = makeEl("div", "pl-part-top");
@@ -886,7 +906,8 @@
     fUpcoming.addEventListener("change", refreshListParts);
 
     // Поставить или снять отметку «просмотрено»
-    function moveTo(id, list) {
+    // quiet: с галочки на обложке, без окна оценки
+    function moveTo(id, list, quiet) {
         const item = data.items.find(function (x) { return x.id === id; });
         if (!item) {
             return;
@@ -898,7 +919,7 @@
         }
         save();
         render();
-        if (list === "done") {
+        if (list === "done" && !quiet) {
             openEditor(id, { rate: true });
         }
     }

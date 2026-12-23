@@ -591,9 +591,13 @@
     border-bottom: 1px solid var(--gh-border-muted);
 }
 
-:root .pl-part-open {
+.pl-part-cover {
     flex: 0 0 96px;
+}
+
+:root .pl-part-open {
     display: block;
+    width: 100%;
     min-height: 0;
     padding: 0;
     border: none;
@@ -861,6 +865,73 @@
     }
 }
 
+/* Галочка на обложке: серая «буду смотреть», зелёная «просмотрено» */
+.pl-cover-wrap {
+    position: relative;
+}
+
+:root .pl-check-toggle {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    color: #8b949e;
+    border: 2px solid rgba(139, 148, 158, 0.7);
+    border-radius: 50%;
+    background: rgba(1, 4, 9, 0.6);
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+}
+
+:root .pl-check-toggle:hover:not(:disabled) {
+    color: #c9d1d9;
+    border-color: #c9d1d9;
+    background: rgba(1, 4, 9, 0.75);
+}
+
+:root .pl-check-toggle:active {
+    transform: scale(0.9);
+}
+
+:root .pl-check-toggle.is-on,
+:root .pl-check-toggle.is-on:hover:not(:disabled) {
+    color: #ffffff;
+    border-color: #56d364;
+    background: #2ea043;
+    animation: pl-glow 2.4s ease-in-out infinite;
+}
+
+:root .pl-part-cover .pl-check-toggle {
+    top: 4px;
+    right: 4px;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+}
+
+.pl-later {
+    color: var(--gh-fg-muted);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root .pl-check-toggle.is-on {
+        animation: none;
+        box-shadow: 0 0 12px rgba(63, 185, 80, 0.9);
+    }
+}
+
 /* ---------- Телефон ---------- */
 
 @media (max-width: 767px) {
@@ -916,8 +987,20 @@
         padding: 12px;
     }
 
-    :root .pl-part-open {
+    .pl-part-cover {
         flex-basis: 76px;
+    }
+
+    :root .pl-check-toggle {
+        width: 40px;
+        height: 40px;
+        font-size: 20px;
+    }
+
+    :root .pl-part-cover .pl-check-toggle {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
     }
 
     .pl-part-note {
