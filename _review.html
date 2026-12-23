@@ -17,14 +17,21 @@ async function one(i,w){
   try{const s=await j('https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srlimit=9&format=json&origin=*&srsearch='+encodeURIComponent(q+' filetype:bitmap'));
     s.query.search.forEach(function(x){if(cands.indexOf(x.title)<0)cands.push(x.title);});}catch(e){}
   const list=cands.slice(0,10);
-  const info=await j('https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=330&format=json&formatversion=2&origin=*&titles='+encodeURIComponent(list.join('|')));
+  const info=await j('https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=120&format=json&formatversion=2&origin=*&titles='+encodeURIComponent(list.join('|')));
   const by={};(info.query.pages||[]).forEach(function(p){by[p.title]=p;});
   if(info.query.normalized)info.query.normalized.forEach(function(n){by[n.from]=by[n.to];});
   all[en]=[];
   list.forEach(function(t,k){const p=by[t];if(!p||!p.imageinfo)return;const ii=p.imageinfo[0],m=ii.extmetadata||{};
     const lic=(m.LicenseShortName||{}).value||'?';
     all[en].push({k:k,t:p.title,thumb:ii.thumburl,page:ii.descriptionurl,lic:lic,artist:((m.Artist||{}).value||'').replace(/<[^>]+>/g,'').trim().slice(0,80)});
-    const d=document.createElement('div');d.className='c';d.innerHTML='<img src="'+ii.thumburl+'"><span>'+k+' '+lic+'</span>';row.appendChild(d);});
+    const d=document.createElement('div');d.className='c';d.innerHTML='<img data-src="'+ii.thumburl+'"><span>'+k+' '+lic+'</span>';row.appendChild(d);});
 }
-(async function(){for(let i=START;i<Math.min(END,W.length);i++){try{await one(i,W[i]);}catch(e){}}document.getElementById('data').value=JSON.stringify(all);document.title='done';})();
+function loadImg(img){return new Promise(function(res){img.onload=img.onerror=function(){setTimeout(res,120)};img.src=img.getAttribute('data-src');});}
+(async function(){for(let i=START;i<Math.min(END,W.length);i++){try{await one(i,W[i]);}catch(e){}}
+document.title='meta';
+const imgs=[].slice.call(document.querySelectorAll('img[data-src]'));
+for(const im of imgs){await loadImg(im);if(!im.naturalWidth){await new Promise(r=>setTimeout(r,1500));im.removeAttribute('src');await loadImg(im);}}
+const pick=new URLSearchParams(location.search).get('pick');
+if(pick){const out={};pick.split(',').forEach(function(p){const a=p.split(':');const en=W[+a[0]][0];const c=(all[en]||[]).find(x=>x.k==+a[1]);if(c)out[en]={t:c.t,page:c.page,lic:c.lic,artist:c.artist,thumb:c.thumb};});document.getElementById('data').value=JSON.stringify(out);}
+document.title='done';})();
 </script></body></html>
