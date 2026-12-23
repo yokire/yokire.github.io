@@ -846,7 +846,7 @@ button:disabled {
 /* Две карточки разделов, как закреплённые репозитории */
 .gh-pinned {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 16px;
 }
 
@@ -946,6 +946,10 @@ button:disabled {
 
 .gh-dot-cards {
     background: #3572a5;
+}
+
+.gh-dot-finance {
+    background: #2ea043;
 }
 
 /* Коробка «Как пользоваться», как README в репозитории */
