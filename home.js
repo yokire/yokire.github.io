@@ -69,7 +69,7 @@
         });
     }
 
-    const box = document.querySelector(".home-stats");
+    const box = document.querySelector(".lp-stats");
     if (!box) {
         return;
     }

@@ -86,10 +86,11 @@
 
     /* ---------- Полоска с поздравлением ---------- */
 
+    // Сколько полных дней осталось до полуночи 1 января
     function daysToNewYear() {
         const now = new Date();
         const next = new Date(now.getFullYear() + 1, 0, 1);
-        return Math.ceil((next - now) / 86400000);
+        return Math.floor((next - now) / 86400000);
     }
 
     function daysWord(n) {
@@ -115,6 +116,9 @@
 
         const days = daysToNewYear();
         const year = now.getFullYear() + 1;
+        if (days === 0) {
+            return icon + "<span>Сегодня последний день года. С наступающим <strong>" + year + "</strong>!</span>" + icon;
+        }
         return (
             icon +
             "<span>С наступающим <strong>" + year + "</strong> годом! До праздника <strong>" +
@@ -214,7 +218,7 @@
     }
 
     function snowColor() {
-        return root.getAttribute("data-theme") === "light" ? "120, 150, 200" : "255, 255, 255";
+        return root.getAttribute("data-theme") === "light" ? "150, 175, 215" : "255, 255, 255";
     }
 
     function tick(time) {

@@ -168,10 +168,10 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 :root .gh-card,
 :root .deck-card,
 :root .pl-card,
-.home-tile,
-.home-feature,
-.home-stat,
-.home-step {
+.lp-tile,
+.lp-feature,
+.lp-stat,
+.lp-step {
     transition:
         transform 0.28s var(--fx-ease),
         box-shadow 0.28s var(--fx-ease),
@@ -182,8 +182,8 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     :root .gh-card:hover,
     :root .deck-card:hover,
     :root .pl-card:hover,
-    .home-tile:hover,
-    .home-feature:hover {
+    .lp-tile:hover,
+    .lp-feature:hover {
         transform: translateY(-4px);
         box-shadow: var(--fx-tile-shadow);
     }
@@ -266,31 +266,31 @@ html.fx-reveal-ready .fx-reveal.is-shown {
    4. ГЛАВНАЯ СТРАНИЦА
    ========================================================= */
 
-.home {
+.lp {
     max-width: 1280px;
     margin: 0 auto;
     padding: 24px 32px 16px;
     box-sizing: border-box;
 }
 
-.home-section {
+.lp-section {
     margin-top: 56px;
 }
 
-.home-section-title {
+.lp-section-title {
     margin: 0 0 6px;
     font-size: 26px;
     font-weight: 700;
     color: var(--gh-fg);
 }
 
-.home-section-sub {
+.lp-section-sub {
     margin: 0 0 22px;
     font-size: 15px;
     color: var(--gh-fg-muted);
 }
 
-.home-center {
+.lp-center {
     text-align: center;
 }
 
@@ -361,7 +361,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 
 /* ---------- Первый экран ---------- */
 
-.home-hero {
+.lp-hero {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -376,7 +376,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     border-radius: 24px;
 }
 
-.home-hero::before {
+.lp-hero::before {
     content: "";
     position: absolute;
     left: -120px;
@@ -388,11 +388,11 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     pointer-events: none;
 }
 
-.home-hero-text {
+.lp-hero-text {
     position: relative;
 }
 
-.home-eyebrow {
+.lp-eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -406,7 +406,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     border-radius: 999px;
 }
 
-.home-eyebrow::before {
+.lp-eyebrow::before {
     content: "";
     width: 8px;
     height: 8px;
@@ -415,7 +415,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     box-shadow: 0 0 0 4px rgba(63, 185, 80, 0.2);
 }
 
-.home-hero h1 {
+.lp-hero h1 {
     margin: 0;
     font-size: clamp(34px, 4.6vw, 56px);
     font-weight: 800;
@@ -424,20 +424,20 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     color: var(--fx-hero-fg);
 }
 
-.home-hero h1 .home-accent {
+.lp-hero h1 .lp-accent {
     background: linear-gradient(90deg, var(--fx-blue), var(--fx-purple), var(--fx-red));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
 }
 
-[data-festive="on"] .home-hero h1 .home-accent {
+[data-festive="on"] .lp-hero h1 .lp-accent {
     background: linear-gradient(90deg, var(--fx-gold), #ff9b73, var(--fx-red));
     -webkit-background-clip: text;
     background-clip: text;
 }
 
-.home-hero-lead {
+.lp-hero-lead {
     max-width: 520px;
     margin: 18px 0 28px;
     font-size: 17px;
@@ -445,20 +445,25 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     color: var(--fx-hero-muted);
 }
 
-.home-hero-buttons {
+.lp-hero-buttons {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
 }
 
-/* Плитки разделов на первом экране, плавают вверх-вниз */
-.home-hero-art {
+/* Плитки разделов на первом экране: сетка 2 на 2, плавают вверх-вниз */
+.lp-hero-art {
     position: relative;
-    height: 330px;
+    display: grid;
+    grid-template-columns: repeat(2, 150px);
+    justify-content: center;
+    align-content: center;
+    gap: 22px;
+    min-height: 330px;
 }
 
 .hero-tile {
-    position: absolute;
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -468,12 +473,13 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     box-sizing: border-box;
     color: #ffffff;
     border-radius: 28px;
-    box-shadow: 0 18px 40px rgba(1, 4, 9, 0.35);
+    box-shadow: 0 18px 40px rgba(1, 4, 9, 0.3);
     text-decoration: none;
     animation: fxBob 6s ease-in-out infinite;
 }
 
 .hero-tile:hover {
+    color: #ffffff;
     text-decoration: none;
 }
 
@@ -493,30 +499,27 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 }
 
 .hero-tile-books {
-    top: 6px;
-    left: 12%;
     background: linear-gradient(140deg, #4493f8, #2f5fd0);
-    transform: rotate(-8deg);
+    rotate: -6deg;
 }
 
 .hero-tile-cards {
-    top: 30px;
-    right: 6%;
+    top: var(--tile-shift, 26px);
     background: linear-gradient(140deg, #a371f7, #6e40c9);
+    rotate: 5deg;
     animation-delay: -1.5s;
 }
 
 .hero-tile-finance {
-    bottom: 8px;
-    left: 2%;
     background: linear-gradient(140deg, #3fb950, #1f7a37);
+    rotate: 4deg;
     animation-delay: -3s;
 }
 
 .hero-tile-plans {
-    bottom: 0;
-    right: 18%;
+    top: var(--tile-shift, 26px);
     background: linear-gradient(140deg, #f78166, #d1453b);
+    rotate: -5deg;
     animation-delay: -4.5s;
 }
 
@@ -549,8 +552,9 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 .hero-star {
     display: none;
     position: absolute;
-    top: -26px;
+    top: 0;
     left: 50%;
+    z-index: 2;
     width: 46px;
     height: 46px;
     margin-left: -23px;
@@ -577,14 +581,14 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 
 /* ---------- Четыре преимущества ---------- */
 
-.home-features {
+.lp-features {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
     margin-top: 28px;
 }
 
-.home-feature {
+.lp-feature {
     padding: 20px;
     text-align: center;
     background: var(--gh-canvas-subtle);
@@ -592,7 +596,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     border-radius: 16px;
 }
 
-.home-feature-icon {
+.lp-feature-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -604,7 +608,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     border-radius: 14px;
 }
 
-.home-feature-icon svg {
+.lp-feature-icon svg {
     width: 24px;
     height: 24px;
     fill: none;
@@ -614,13 +618,13 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     stroke-linejoin: round;
 }
 
-.home-feature h3 {
+.lp-feature h3 {
     margin: 0 0 6px;
     font-size: 16px;
     color: var(--gh-fg);
 }
 
-.home-feature p {
+.lp-feature p {
     margin: 0;
     font-size: 14px;
     line-height: 1.5;
@@ -629,13 +633,13 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 
 /* ---------- Разделы плитками ---------- */
 
-.home-tiles {
+.lp-tiles {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
 }
 
-.home-tile {
+.lp-tile {
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -646,12 +650,12 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     border-radius: 18px;
 }
 
-.home-tile:hover {
+.lp-tile:hover {
     text-decoration: none;
     border-color: var(--gh-border);
 }
 
-.home-tile-pic {
+.lp-tile-pic {
     position: relative;
     display: flex;
     align-items: center;
@@ -661,7 +665,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     color: #ffffff;
 }
 
-.home-tile-pic svg {
+.lp-tile-pic svg {
     width: 64px;
     height: 64px;
     fill: none;
@@ -672,12 +676,12 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     transition: transform 0.45s var(--fx-ease);
 }
 
-.home-tile:hover .home-tile-pic svg {
+.lp-tile:hover .lp-tile-pic svg {
     transform: scale(1.12) rotate(-6deg);
 }
 
 /* Блики на картинке плитки */
-.home-tile-pic::after {
+.lp-tile-pic::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -702,7 +706,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     background: linear-gradient(140deg, #f78166, #d1453b);
 }
 
-.home-tile-body {
+.lp-tile-body {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -710,13 +714,13 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     padding: 16px 18px 18px;
 }
 
-.home-tile-body h3 {
+.lp-tile-body h3 {
     margin: 0;
     font-size: 17px;
     color: var(--gh-fg);
 }
 
-.home-tile-body p {
+.lp-tile-body p {
     flex: 1;
     margin: 0;
     font-size: 14px;
@@ -724,7 +728,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     color: var(--gh-fg-muted);
 }
 
-.home-pill {
+.lp-pill {
     align-self: flex-start;
     margin-top: 8px;
     padding: 6px 14px;
@@ -736,13 +740,13 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     transition: transform 0.2s var(--fx-ease);
 }
 
-.home-tile:hover .home-pill {
+.lp-tile:hover .lp-pill {
     transform: translateX(4px);
 }
 
 /* ---------- В цифрах ---------- */
 
-.home-stats {
+.lp-stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
@@ -752,11 +756,11 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     border-radius: 20px;
 }
 
-.home-stat {
+.lp-stat {
     text-align: center;
 }
 
-.home-stat strong {
+.lp-stat strong {
     display: block;
     font-size: 40px;
     font-weight: 800;
@@ -765,7 +769,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     font-variant-numeric: tabular-nums;
 }
 
-.home-stat span {
+.lp-stat span {
     display: block;
     margin-top: 6px;
     font-size: 14px;
@@ -774,36 +778,36 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 
 /* ---------- Текст и картинка рядом ---------- */
 
-.home-split {
+.lp-split {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
     gap: 40px;
 }
 
-.home-split + .home-split {
+.lp-split + .lp-split {
     margin-top: 40px;
 }
 
-.home-split.is-flipped .home-split-pic {
+.lp-split.is-flipped .lp-split-pic {
     order: -1;
 }
 
-.home-split h2 {
+.lp-split h2 {
     margin: 0 0 12px;
     font-size: 26px;
     font-weight: 700;
     color: var(--gh-fg);
 }
 
-.home-split p {
+.lp-split p {
     margin: 0 0 20px;
     font-size: 16px;
     line-height: 1.65;
     color: var(--gh-fg-muted);
 }
 
-.home-split-pic {
+.lp-split-pic {
     position: relative;
     display: flex;
     flex-wrap: wrap;
@@ -904,18 +908,18 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 
 /* ---------- Шаги в кругах ---------- */
 
-.home-steps {
+.lp-steps {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 20px;
     counter-reset: step;
 }
 
-.home-step {
+.lp-step {
     text-align: center;
 }
 
-.home-step-num {
+.lp-step-num {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -930,31 +934,31 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     border-radius: 50%;
 }
 
-[data-festive="on"] .home-step:nth-child(1) .home-step-num {
+[data-festive="on"] .lp-step:nth-child(1) .lp-step-num {
     color: var(--fx-red);
     background: rgba(229, 83, 75, 0.12);
     border-color: rgba(229, 83, 75, 0.45);
 }
 
-[data-festive="on"] .home-step:nth-child(2) .home-step-num {
+[data-festive="on"] .lp-step:nth-child(2) .lp-step-num {
     color: var(--fx-gold);
     background: rgba(227, 179, 65, 0.12);
     border-color: rgba(227, 179, 65, 0.45);
 }
 
-[data-festive="on"] .home-step:nth-child(3) .home-step-num {
+[data-festive="on"] .lp-step:nth-child(3) .lp-step-num {
     color: var(--fx-green);
     background: rgba(63, 185, 80, 0.12);
     border-color: rgba(63, 185, 80, 0.45);
 }
 
-.home-step h3 {
+.lp-step h3 {
     margin: 0 0 6px;
     font-size: 16px;
     color: var(--gh-fg);
 }
 
-.home-step p {
+.lp-step p {
     margin: 0;
     font-size: 14px;
     line-height: 1.5;
@@ -963,11 +967,11 @@ html.fx-reveal-ready .fx-reveal.is-shown {
 
 /* ---------- Подробная инструкция ---------- */
 
-.home-howto {
+.lp-howto {
     margin-top: 56px;
 }
 
-.home-howto > summary {
+.lp-howto > summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -983,11 +987,11 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     cursor: pointer;
 }
 
-.home-howto > summary::-webkit-details-marker {
+.lp-howto > summary::-webkit-details-marker {
     display: none;
 }
 
-.home-howto > summary::after {
+.lp-howto > summary::after {
     content: "";
     width: 10px;
     height: 10px;
@@ -997,15 +1001,15 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     transition: transform 0.3s var(--fx-ease);
 }
 
-.home-howto[open] > summary {
+.lp-howto[open] > summary {
     border-radius: 16px 16px 0 0;
 }
 
-.home-howto[open] > summary::after {
+.lp-howto[open] > summary::after {
     transform: rotate(-135deg);
 }
 
-.home-howto .gh-box-body {
+.lp-howto .gh-box-body {
     border: 1px solid var(--gh-border-muted);
     border-top: 0;
     border-radius: 0 0 16px 16px;
@@ -1027,7 +1031,7 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     font-size: 13px;
     text-align: center;
     color: #ffffff;
-    background: linear-gradient(90deg, #b62324, #d1453b 30%, #1f7a37 70%, #196c2e);
+    background: linear-gradient(90deg, #b62324, #1f7a37 50%, #b62324);
     background-size: 200% 100%;
     animation: fxBarShift 12s linear infinite;
 }
@@ -1192,28 +1196,26 @@ html.fx-reveal-ready .fx-reveal.is-shown {
    ========================================================= */
 
 @media (max-width: 1011px) {
-    .home-hero {
+    .lp-hero {
         grid-template-columns: minmax(0, 1fr);
         padding: 40px 32px;
     }
 
-    .home-hero-art {
-        height: 280px;
-        max-width: 460px;
-        width: 100%;
-        margin: 0 auto;
+    .lp-hero-art {
+        min-height: 0;
+        padding: 24px 0 30px;
     }
 
-    .home-features,
-    .home-tiles,
-    .home-stats,
-    .home-steps {
+    .lp-features,
+    .lp-tiles,
+    .lp-stats,
+    .lp-steps {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 767px) {
-    .home {
+    .lp {
         padding: 16px 12px 8px;
     }
 
@@ -1228,27 +1230,30 @@ html.fx-reveal-ready .fx-reveal.is-shown {
         font-size: 24px;
     }
 
-    .home-hero {
+    .lp-hero {
         gap: 12px;
         min-height: 0;
         padding: 28px 20px 20px;
         border-radius: 20px;
     }
 
-    .home-hero-lead {
+    .lp-hero-lead {
         margin: 14px 0 20px;
         font-size: 15px;
     }
 
-    .home-hero-buttons .fx-btn {
+    .lp-hero-buttons .fx-btn {
         flex: 1 1 100%;
     }
 
-    .home-hero-art {
-        height: 220px;
+    .lp-hero-art {
+        grid-template-columns: repeat(2, 104px);
+        gap: 16px;
+        padding: 20px 0 24px;
     }
 
     .hero-tile {
+        --tile-shift: 16px;
         width: 104px;
         height: 104px;
         padding: 12px;
@@ -1264,82 +1269,82 @@ html.fx-reveal-ready .fx-reveal.is-shown {
         font-size: 12px;
     }
 
-    .home-section {
+    .lp-section {
         margin-top: 40px;
     }
 
-    .home-section-title {
+    .lp-section-title {
         font-size: 22px;
     }
 
-    .home-features {
+    .lp-features {
         gap: 10px;
         margin-top: 16px;
     }
 
-    .home-feature {
+    .lp-feature {
         padding: 14px 10px;
     }
 
-    .home-feature h3 {
+    .lp-feature h3 {
         font-size: 14px;
     }
 
-    .home-feature p {
+    .lp-feature p {
         font-size: 12.5px;
     }
 
-    .home-tiles {
+    .lp-tiles {
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
     }
 
     /* На телефоне плитка раздела лежит строкой: картинка слева */
-    .home-tile {
+    .lp-tile {
         flex-direction: row;
     }
 
-    .home-tile-pic {
+    .lp-tile-pic {
         flex: none;
         width: 96px;
         height: auto;
         min-height: 112px;
     }
 
-    .home-tile-pic svg {
+    .lp-tile-pic svg {
         width: 38px;
         height: 38px;
     }
 
-    .home-tile-body {
+    .lp-tile-body {
         padding: 12px 14px;
     }
 
-    .home-pill {
+    .lp-pill {
         margin-top: 4px;
         padding: 5px 12px;
         font-size: 12px;
     }
 
-    .home-stats {
+    .lp-stats {
         gap: 18px 10px;
         padding: 20px 12px;
     }
 
-    .home-stat strong {
+    .lp-stat strong {
         font-size: 30px;
     }
 
-    .home-split {
+    .lp-split {
         grid-template-columns: minmax(0, 1fr);
         gap: 18px;
     }
 
-    .home-split.is-flipped .home-split-pic {
+    .lp-split.is-flipped .lp-split-pic {
         order: 0;
     }
 
-    .home-split-pic {
+    .lp-split-pic {
         min-height: 0;
         padding: 18px;
     }
@@ -1354,17 +1359,17 @@ html.fx-reveal-ready .fx-reveal.is-shown {
         font-size: 30px;
     }
 
-    .home-steps {
+    .lp-steps {
         gap: 18px 12px;
     }
 
-    .home-step-num {
+    .lp-step-num {
         width: 56px;
         height: 56px;
         font-size: 20px;
     }
 
-    .home-howto {
+    .lp-howto {
         margin-top: 40px;
     }
 
