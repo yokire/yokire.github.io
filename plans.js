@@ -289,6 +289,93 @@
 
     importAnimeStages();
 
+    /* ---------- OVA и спешлы к аниме (anime-extras.js) ---------- */
+
+    // Дополнительные выпуски встают в серию своей франшизы сразу после
+    // сезона, после которого вышли. Номера сезона у них нет, место в серии
+    // задаёт поле order, а вид (OVA, спешл) показывается вместо «Сезон N».
+    function importAnimeExtras() {
+        const packs = window.ANIME_EXTRAS;
+        if (!Array.isArray(packs) || !packs.length) {
+            return;
+        }
+        let done = [];
+        try {
+            done = JSON.parse(localStorage.getItem(STAGES_KEY)) || [];
+        } catch (e) {
+            done = [];
+        }
+        const ruByEn = {};
+        (window.ANIME_STAGES || []).forEach(function (stage) {
+            stage.list.forEach(function (fr) {
+                ruByEn[fr[1]] = fr[0];
+            });
+        });
+        const ids = {};
+        data.items.forEach(function (x) { ids[x.id] = true; });
+        const newPacks = [];
+        let now = Date.now();
+
+        packs.forEach(function (pack) {
+            if (done.indexOf(pack.id) !== -1) {
+                return;
+            }
+            newPacks.push(pack.id);
+            pack.list.forEach(function (fr) {
+                const en = fr[0];
+                const ru = ruByEn[en];
+                if (!ru) {
+                    return;
+                }
+                const series = ru + " (" + en + ")";
+                fr[1].forEach(function (x, i) {
+                    const id = "anime-" + slug(en) + "-x" + x[8];
+                    if (ids[id]) {
+                        return;
+                    }
+                    ids[id] = true;
+                    let eps = "";
+                    if (x[4]) {
+                        eps = x[4] + " " + plural(x[4], ["серия", "серии", "серий"]);
+                        if (x[5]) {
+                            eps += " по " + x[5] + " мин";
+                        }
+                        eps += ". ";
+                    }
+                    now += 1;
+                    data.items.push({
+                        id: id,
+                        title: ru + ": " + x[2],
+                        type: "anime",
+                        status: "planned",
+                        series: series,
+                        part: 0,
+                        extra: x[1],
+                        order: x[0] + 0.5 + i / 100,
+                        year: x[3] || null,
+                        upcoming: false,
+                        cover: x[9] || "",
+                        link: MAL_SEARCH + encodeURIComponent(x[7]),
+                        note: eps + x[6],
+                        rating: 0,
+                        added: now,
+                        updated: now
+                    });
+                });
+            });
+        });
+
+        if (newPacks.length && save()) {
+            try {
+                localStorage.setItem(STAGES_KEY, JSON.stringify(done.concat(newPacks)));
+            } catch (e) {
+                // добавится ещё раз, но записи с теми же id пропустятся
+            }
+        }
+    }
+
+    importAnimeExtras();
+
     /* ---------- Обложки для списка аниме ---------- */
 
     // Обложки подобраны вручную в anime-covers.js. Раньше сайт искал
@@ -377,8 +464,8 @@
 
     // По номеру части, без номера в конце, потом по году
     function byPart(a, b) {
-        const pa = a.part || 9999;
-        const pb = b.part || 9999;
+        const pa = a.extra ? a.order : (a.part || 9999);
+        const pb = b.extra ? b.order : (b.part || 9999);
         return pa - pb || (a.year || 9999) - (b.year || 9999) || a.added - b.added;
     }
 
@@ -635,7 +722,9 @@
 
         const text = makeEl("div", "pl-part-text");
         const top = makeEl("div", "pl-part-top");
-        if (item.part) {
+        if (item.extra) {
+            top.appendChild(makeEl("span", "pl-part-num", item.extra));
+        } else if (item.part) {
             top.appendChild(makeEl("span", "pl-part-num", partWord(item.type) + " " + item.part));
         }
         if (item.year) {
@@ -666,7 +755,8 @@
     // Блок серии: шапка с прогрессом и все части по порядку
     function makeSeries(key, shown) {
         const all = partsInSeries(key);
-        const first = all[0];
+        // Обложка и вид серии берутся у первого сезона, а не у OVA
+        const first = all.find(function (x) { return !x.extra; }) || all[0];
         // Название берём у самой первой добавленной части
         const name = all.slice().sort(function (x, y) { return x.added - y.added; })[0].series.trim();
         const collapsed = isCollapsed(key);
@@ -694,7 +784,12 @@
         const info = makeEl("span", "pl-series-info");
         info.appendChild(makeEl("span", "pl-series-kind", sameType ? typeOf(first.type).name + " · серия" : "Серия"));
         info.appendChild(makeEl("span", "pl-series-name", name));
-        let line = all.length + " " + plural(all.length, forms);
+        const extras = all.filter(function (x) { return x.extra; }).length;
+        const mainCount = all.length - extras;
+        let line = mainCount + " " + plural(mainCount, forms);
+        if (extras) {
+            line += " + " + extras + " " + plural(extras, ["доп. выпуск", "доп. выпуска", "доп. выпусков"]);
+        }
         line += " · " + (first.type === "game" ? "пройдено " : "просмотрено ") + done + " из " + released.length;
         if (shown.length < all.length) {
             line += " · показано " + shown.length;
