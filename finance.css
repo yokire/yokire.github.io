@@ -1,0 +1,627 @@
+/*
+    ФИНАНСОВЫЙ РАСЧЁТ: таблица расходов, итоги и графики.
+    Подключается после github.css и берёт его цвета (--gh-…),
+    поэтому работает и в светлой, и в тёмной теме.
+*/
+
+/* Цвет столбиков графика: синий, свой шаг для каждой темы */
+:root {
+    --fin-bar: #338ced;
+    --fin-bar-hover: #6aabf1;
+    --fin-cell-focus: rgba(56, 139, 253, 0.12);
+    --fin-weekend: rgba(110, 118, 129, 0.08);
+    --fin-today: rgba(56, 139, 253, 0.1);
+}
+
+[data-theme="light"] {
+    --fin-bar: #257de0;
+    --fin-bar-hover: #1b64be;
+    --fin-cell-focus: #ddf4ff;
+    --fin-weekend: #f6f8fa;
+    --fin-today: #ddf4ff;
+}
+
+.fin-warning {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--gh-fg);
+    border: 1px solid var(--gh-danger);
+    border-radius: 6px;
+    background: var(--gh-danger-subtle);
+}
+
+/* ---------- Крупный итог ---------- */
+
+.fin-summary {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+    gap: 16px;
+    margin: 16px 0;
+}
+
+#monthsScreen .fin-summary {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0;
+}
+
+.fin-total-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 16px 20px;
+    border: 1px solid var(--gh-success);
+    border-radius: 6px;
+    background: var(--gh-success-subtle);
+}
+
+.fin-total-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gh-fg-muted);
+}
+
+.fin-total-value {
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--gh-fg);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.fin-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--gh-border);
+    border-radius: 6px;
+    background: var(--gh-canvas);
+}
+
+.fin-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 12px 16px;
+    min-width: 0;
+}
+
+.fin-stat + .fin-stat {
+    border-left: 1px solid var(--gh-border-muted);
+}
+
+.fin-stat-label {
+    font-size: 12px;
+    color: var(--gh-fg-muted);
+}
+
+.fin-stat-value {
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Список месяцев ---------- */
+
+.fin-month-list {
+    display: flex;
+    flex-direction: column;
+}
+
+:root .fin-month-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 0;
+    padding: 12px 16px;
+    font: inherit;
+    text-align: left;
+    color: var(--gh-fg);
+    cursor: pointer;
+    border: none;
+    border-top: 1px solid var(--gh-border-muted);
+    border-radius: 0;
+    background: transparent;
+}
+
+:root .fin-month-row:first-child {
+    border-top: none;
+}
+
+:root .fin-month-row:last-child {
+    border-radius: 0 0 6px 6px;
+}
+
+:root .fin-month-row:hover:not(:disabled) {
+    background: var(--gh-canvas-subtle);
+}
+
+:root .fin-month-row:focus-visible {
+    outline: 2px solid var(--gh-accent);
+    outline-offset: -2px;
+}
+
+.fin-month-name {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.fin-month-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--gh-accent);
+}
+
+:root .fin-month-row:hover .fin-month-title {
+    text-decoration: underline;
+}
+
+.fin-now {
+    color: var(--gh-success);
+    border-color: var(--gh-success);
+}
+
+.fin-month-sub {
+    font-size: 12px;
+    color: var(--gh-fg-muted);
+}
+
+.fin-month-total {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.fin-month-total.is-empty {
+    font-weight: 400;
+    color: var(--gh-fg-muted);
+}
+
+.fin-chevron {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--gh-fg-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- Кнопки над таблицей ---------- */
+
+.fin-nav {
+    align-items: center;
+}
+
+.fin-nav-spacer {
+    flex: 1;
+}
+
+/* ---------- Категории ---------- */
+
+.fin-categories {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 16px 0;
+}
+
+.fin-categories-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.fin-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fin-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 22px;
+    color: var(--gh-accent);
+    border-radius: 2em;
+    background: var(--gh-accent-subtle);
+}
+
+:root .fin-chip-remove {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+    color: inherit;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+:root .fin-chip-remove:hover:not(:disabled) {
+    color: #ffffff;
+    background: var(--gh-danger);
+}
+
+.fin-add-category {
+    display: flex;
+    gap: 8px;
+}
+
+:root .fin-add-category input {
+    width: 180px;
+    min-height: 28px;
+    padding: 3px 10px;
+}
+
+/* ---------- Таблица как в Excel ---------- */
+
+/*
+    Таблица прокручивается внутри рамки: шапка с категориями,
+    столбец с днями и строка «Итого» всегда видны.
+*/
+.fin-table-wrap {
+    max-height: 70vh;
+    overflow: auto;
+    border: 1px solid var(--gh-border);
+    border-radius: 6px;
+    background: var(--gh-canvas);
+}
+
+.fin-table {
+    width: 100%;
+    min-width: max-content;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fin-table th,
+.fin-table td {
+    padding: 0;
+    border-right: 1px solid var(--gh-border-muted);
+    border-bottom: 1px solid var(--gh-border-muted);
+    background: var(--gh-canvas);
+}
+
+.fin-table th:last-child,
+.fin-table td:last-child {
+    border-right: none;
+}
+
+.fin-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    min-width: 104px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--gh-fg);
+    border-bottom: 1px solid var(--gh-border);
+    background: var(--gh-canvas-subtle);
+}
+
+/* Столбец с днями прилипает слева */
+.fin-table .fin-day-col {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 64px;
+    padding: 0 10px;
+    text-align: left;
+    white-space: nowrap;
+    border-right: 1px solid var(--gh-border);
+    background: var(--gh-canvas-subtle);
+}
+
+.fin-table thead .fin-day-col {
+    z-index: 3;
+    text-align: left;
+}
+
+.fin-day-num {
+    display: inline-block;
+    min-width: 20px;
+    font-weight: 600;
+}
+
+.fin-day-week {
+    margin-left: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--gh-fg-muted);
+}
+
+.fin-table tbody tr.is-weekend td {
+    background: var(--fin-weekend);
+}
+
+.fin-table tbody tr.is-weekend .fin-day-week {
+    color: var(--gh-danger);
+}
+
+.fin-table tbody tr.is-today .fin-day-col {
+    box-shadow: inset 3px 0 0 var(--gh-accent);
+}
+
+.fin-table tbody tr.is-today td {
+    background: var(--fin-today);
+}
+
+/* Клетка для суммы: поле без рамки на всю клетку */
+#spendTable .fin-cell {
+    display: block;
+    width: 100%;
+    min-width: 104px;
+    min-height: 0;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 14px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--gh-fg);
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#spendTable .fin-cell:hover {
+    background: var(--gh-canvas-subtle);
+}
+
+/* Выбранная клетка обведена, как в Excel */
+#spendTable .fin-cell:focus {
+    border: none;
+    background: var(--fin-cell-focus);
+    box-shadow: inset 0 0 0 2px var(--gh-accent);
+}
+
+#spendTable .fin-cell.is-invalid,
+#spendTable .fin-cell.is-invalid:focus {
+    background: var(--gh-danger-subtle);
+    box-shadow: inset 0 0 0 2px var(--gh-danger);
+}
+
+#spendTable .fin-cell::placeholder {
+    color: transparent;
+}
+
+/* Столбец «За день» справа */
+.fin-table .fin-sum-col {
+    min-width: 112px;
+    padding: 0 10px;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+    border-left: 1px solid var(--gh-border);
+}
+
+.fin-table tbody .fin-sum-col {
+    background: var(--gh-canvas-subtle);
+}
+
+/* Строка «Итого» прилипает снизу */
+.fin-table tfoot th,
+.fin-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    height: 40px;
+    padding: 0 10px;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+    border-top: 2px solid var(--gh-border);
+    border-bottom: none;
+    background: var(--gh-canvas-subtle);
+}
+
+.fin-table tfoot .fin-day-col {
+    z-index: 3;
+    text-align: left;
+}
+
+.fin-table tfoot .fin-grand-cell {
+    color: var(--gh-success);
+}
+
+/* ---------- Графики ---------- */
+
+.fin-charts {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 16px;
+}
+
+:root .fin-chart-box {
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+.fin-chart-wrap {
+    padding: 12px 16px 8px;
+}
+
+.fin-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.fin-grid {
+    stroke: var(--gh-border-muted);
+    stroke-width: 1;
+}
+
+.fin-axis {
+    stroke: var(--gh-border);
+    stroke-width: 1;
+}
+
+.fin-tick {
+    font-size: 12px;
+    fill: var(--gh-fg-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.fin-tick-year {
+    font-weight: 600;
+}
+
+.fin-bar {
+    fill: var(--fin-bar);
+    transition: fill 0.12s ease;
+}
+
+.fin-bar.is-hover {
+    fill: var(--fin-bar-hover);
+}
+
+.fin-hit {
+    fill: transparent;
+}
+
+.fin-hit.is-link {
+    cursor: pointer;
+}
+
+.fin-tooltip {
+    position: fixed;
+    z-index: 2000;
+    max-width: 260px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--gh-fg);
+    pointer-events: none;
+    border: 1px solid var(--gh-border);
+    border-radius: 6px;
+    background: var(--gh-canvas);
+    box-shadow: var(--gh-shadow);
+}
+
+/* Полоски по категориям */
+.fin-hbars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+}
+
+.fin-hbar {
+    display: grid;
+    grid-template-columns: minmax(70px, 110px) minmax(0, 1fr);
+    grid-template-areas:
+        "name track"
+        "name value";
+    align-items: center;
+    column-gap: 12px;
+    font-size: 12px;
+}
+
+.fin-hbar-name {
+    grid-area: name;
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fin-hbar-track {
+    grid-area: track;
+    height: 10px;
+}
+
+.fin-hbar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: var(--fin-bar);
+}
+
+.fin-hbar-value {
+    grid-area: value;
+    color: var(--gh-fg-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.fin-chart-empty {
+    margin: 0;
+    font-size: 14px;
+    color: var(--gh-fg-muted);
+}
+
+/* ---------- Телефон и планшет ---------- */
+
+@media (max-width: 1011px) {
+    .fin-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 767px) {
+    .fin-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fin-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fin-stat + .fin-stat {
+        border-left: none;
+        border-top: 1px solid var(--gh-border-muted);
+    }
+
+    .fin-total-value {
+        font-size: 28px;
+    }
+
+    .fin-add-category {
+        width: 100%;
+    }
+
+    :root .fin-add-category input {
+        flex: 1;
+        width: auto;
+    }
+
+    .fin-table thead th,
+    #spendTable .fin-cell {
+        min-width: 92px;
+    }
+
+    /* 16px, иначе iPhone приближает страницу при вводе */
+    #spendTable .fin-cell {
+        font-size: 16px;
+    }
+
+    .fin-chart-wrap {
+        padding: 8px 8px 4px;
+    }
+}
