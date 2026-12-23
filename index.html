@@ -25,6 +25,18 @@
                 if (t === "light") {
                     document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f8fa");
                 }
+                // Новогоднее оформление: с 1 декабря по 14 января, или как выбрано кнопкой
+                var now = new Date(), mo = now.getMonth(), da = now.getDate();
+                var fx = localStorage.getItem("siteFestive");
+                if (fx !== "on" && fx !== "off") {
+                    fx = (mo === 11 && da >= 1) || (mo === 0 && da <= 14) ? "on" : "off";
+                }
+                document.documentElement.setAttribute("data-festive", fx);
+                // Заставка один раз за визит, если на устройстве не выключена анимация
+                if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("introSeen")) {
+                    document.documentElement.classList.add("fx-intro");
+                    sessionStorage.setItem("introSeen", "1");
+                }
             } catch (e) {}
         })();
     </script>
@@ -37,6 +49,9 @@
 
     <!-- Оформление в стиле GitHub. Подключается последним, поэтому главнее остальных -->
     <link rel="stylesheet" href="github.css">
+
+    <!-- Движение и новогоднее настроение. Самый последний -->
+    <link rel="stylesheet" href="festive.css">
 </head>
 
 <body>
@@ -82,75 +97,183 @@
     </nav>
 </header>
 
-<main>
-    <div class="gh-layout">
+<main class="home">
 
-        <!-- Левая колонка: разделы и короткая инструкция -->
-        <div class="gh-main">
-            <h2 class="gh-section-title">Разделы</h2>
-
-            <div class="gh-pinned">
-                <a class="gh-card" href="books.html">
-                    <div class="gh-card-top">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
-                        <span class="gh-card-name">Читать книгу</span>
-                        <span class="gh-label">ePub · PDF</span>
-                    </div>
-                    <p>Полка и читалка для ваших книг ePub и PDF.</p>
-                    <div class="gh-card-meta">
-                        <span><span class="gh-dot gh-dot-books"></span>Закладки и оглавление</span>
-                    </div>
+    <!-- Первый экран: заголовок, две кнопки и плитки разделов -->
+    <section class="home-hero fx-reveal" aria-labelledby="homeTitle">
+        <div class="home-hero-text">
+            <p class="home-eyebrow">Личный сайт yokire</p>
+            <h1 id="homeTitle">Всё своё <span class="home-accent">в одном месте</span></h1>
+            <p class="home-hero-lead">Книги, карточки со словами и тесты, расходы в тенге и планы на аниме, кино и игры. Удобно на компьютере и на телефоне.</p>
+            <div class="home-hero-buttons">
+                <a class="fx-btn fx-btn-solid" href="books.html">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
+                    Продолжить чтение
                 </a>
-
-                <a class="gh-card" href="cards.html">
-                    <div class="gh-card-top">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
-                        <span class="gh-card-name">Карточки</span>
-                        <span class="gh-label">Колоды</span>
-                    </div>
-                    <p>Колоды карточек: учите новое и повторяйте.</p>
-                    <div class="gh-card-meta">
-                        <span><span class="gh-dot gh-dot-cards"></span>Повторение по расписанию</span>
-                    </div>
-                </a>
-                <a class="gh-card" href="finance.html">
-                    <div class="gh-card-top">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
-                        <span class="gh-card-name">Финансовый расчёт</span>
-                        <span class="gh-label">Тенге</span>
-                    </div>
-                    <p>Расходы по месяцам: таблица по дням, итог и график.</p>
-                    <div class="gh-card-meta">
-                        <span><span class="gh-dot gh-dot-finance"></span>Декабрь 2026 и 2027 год</span>
-                    </div>
-                </a>
-                <a class="gh-card" href="plans.html">
-                    <div class="gh-card-top">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
-                        <span class="gh-card-name">План ТВ</span>
-                        <span class="gh-label">Аниме · кино · игры</span>
-                    </div>
-                    <p>Что посмотреть и во что поиграть: обложки, ссылки, части по порядку.</p>
-                    <div class="gh-card-meta">
-                        <span><span class="gh-dot gh-dot-plans"></span>Сколько просмотрено</span>
-                    </div>
-                </a>
+                <a class="fx-btn fx-btn-ghost" href="cards.html">Повторить карточки</a>
             </div>
+        </div>
 
-            <!-- Коробка как README в репозитории -->
-            <article class="gh-box">
-                <div class="gh-box-header">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path></svg>
-                    Как пользоваться
+        <div class="home-hero-art" aria-hidden="true">
+            <svg class="hero-star" viewBox="0 0 24 24"><path d="M12 1.5l3 7 7.5.6-5.7 4.9 1.8 7.4L12 17.4l-6.6 4 1.8-7.4L1.5 9.1 9 8.5z"></path></svg>
+            <a class="hero-tile hero-tile-books" href="books.html" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg><span>Книги</span></a>
+            <a class="hero-tile hero-tile-cards" href="cards.html" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg><span>Карточки</span></a>
+            <a class="hero-tile hero-tile-finance" href="finance.html" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg><span>Финансы</span></a>
+            <a class="hero-tile hero-tile-plans" href="plans.html" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg><span>План ТВ</span></a>
+        </div>
+    </section>
+
+    <!-- Четыре коротких преимущества -->
+    <section class="home-features" aria-label="Что умеет сайт">
+        <div class="home-feature fx-reveal">
+            <span class="home-feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 7.9z"></path><path d="M12 12v6M9.5 15.5L12 18l2.5-2.5"></path></svg></span>
+            <h3>Вход через Google</h3>
+            <p>Колоды, планы и расходы видны на всех устройствах</p>
+        </div>
+        <div class="home-feature fx-reveal" style="--fx-delay: 0.08s">
+            <span class="home-feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></span>
+            <h3>PIN-код</h3>
+            <p>Финансы и книги закрыты PIN-кодом, который знаешь только ты</p>
+        </div>
+        <div class="home-feature fx-reveal" style="--fx-delay: 0.16s">
+            <span class="home-feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"></rect><path d="M11 18h2"></path></svg></span>
+            <h3>Вид для телефона</h3>
+            <p>Своя нижняя панель и крупные кнопки, как в приложении</p>
+        </div>
+        <div class="home-feature fx-reveal" style="--fx-delay: 0.24s">
+            <span class="home-feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></span>
+            <h3>Тёмная и светлая</h3>
+            <p>Тема меняется кнопкой с луной, снег выключается снежинкой</p>
+        </div>
+    </section>
+
+    <!-- Разделы плитками -->
+    <section class="home-section" aria-labelledby="tilesTitle">
+        <h2 class="home-section-title fx-reveal" id="tilesTitle">Разделы</h2>
+        <p class="home-section-sub fx-reveal">Выбери, с чего начать</p>
+
+        <div class="home-tiles">
+            <a class="home-tile fx-reveal" href="books.html">
+                <div class="home-tile-pic pic-books"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg></div>
+                <div class="home-tile-body">
+                    <h3>Читать книгу</h3>
+                    <p>Полка и читалка для ePub и PDF. Продолжаешь с того же места на любом устройстве.</p>
+                    <span class="home-pill">Открыть</span>
                 </div>
-                <div class="gh-box-body">
+            </a>
+            <a class="home-tile fx-reveal" href="cards.html" style="--fx-delay: 0.08s">
+                <div class="home-tile-pic pic-cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg></div>
+                <div class="home-tile-body">
+                    <h3>Карточки и тесты</h3>
+                    <p>Слова в картинках, свои колоды и тесты с работой над ошибками.</p>
+                    <span class="home-pill">Открыть</span>
+                </div>
+            </a>
+            <a class="home-tile fx-reveal" href="finance.html" style="--fx-delay: 0.16s">
+                <div class="home-tile-pic pic-finance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg></div>
+                <div class="home-tile-body">
+                    <h3>Финансовый расчёт</h3>
+                    <p>Расходы по дням в тенге, итог месяца и графики.</p>
+                    <span class="home-pill">Открыть</span>
+                </div>
+            </a>
+            <a class="home-tile fx-reveal" href="plans.html" style="--fx-delay: 0.24s">
+                <div class="home-tile-pic pic-plans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg></div>
+                <div class="home-tile-body">
+                    <h3>План ТВ</h3>
+                    <p>Аниме, фильмы, сериалы и игры с обложками и галочкой «просмотрено».</p>
+                    <span class="home-pill">Открыть</span>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <!-- Цифры считаются из того, что сохранено на этом устройстве -->
+    <section class="home-section" aria-labelledby="statsTitle">
+        <h2 class="home-section-title home-center fx-reveal" id="statsTitle">Твой сайт в цифрах</h2>
+        <p class="home-section-sub home-center fx-reveal">Считается по тому, что сохранено здесь</p>
+
+        <div class="home-stats fx-reveal">
+            <div class="home-stat"><strong data-count="decks">0</strong><span>колод</span></div>
+            <div class="home-stat"><strong data-count="cards">0</strong><span>карточек</span></div>
+            <div class="home-stat"><strong data-count="plans">0</strong><span>в планах</span></div>
+            <div class="home-stat"><strong data-count="watched">0</strong><span>просмотрено и пройдено</span></div>
+        </div>
+    </section>
+
+    <!-- Текст и картинка рядом -->
+    <section class="home-section">
+        <div class="home-split">
+            <div class="fx-reveal">
+                <h2>Английские слова в картинках</h2>
+                <p>Готовая колода на 50 слов: сначала видишь картинку и вспоминаешь слово, потом переворачиваешь карточку. Свои карточки тоже можно сделать с картинкой из галереи или с камеры.</p>
+                <a class="fx-btn fx-btn-outline" href="cards.html">Открыть карточки</a>
+            </div>
+            <div class="home-split-pic fx-reveal" aria-hidden="true" style="--fx-delay: 0.1s">
+                <div class="mini-card"><b>🪜</b>ladder</div>
+                <div class="mini-card"><b>🧯</b>extinguisher</div>
+                <div class="mini-card"><b>🪣</b>bucket</div>
+                <div class="mini-card"><b>🧲</b>magnet</div>
+            </div>
+        </div>
+
+        <div class="home-split is-flipped">
+            <div class="fx-reveal">
+                <h2>Тесты с работой над ошибками</h2>
+                <p>40 вопросов по пожарной безопасности со ссылками на правила. Ошибки сохраняются, их можно решать отдельно, пока не запомнишь. Свои тесты пишутся прямо на сайте.</p>
+                <a class="fx-btn fx-btn-outline" href="cards.html#tests">Открыть тесты</a>
+            </div>
+            <div class="home-split-pic fx-reveal" aria-hidden="true" style="--fx-delay: 0.1s">
+                <div class="mini-test">
+                    <p>Каким огнетушителем тушат электроустановки под напряжением?</p>
+                    <span>Водным</span>
+                    <span class="is-right">Углекислотным</span>
+                    <span>Пенным</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Шаги в кругах -->
+    <section class="home-section" aria-labelledby="stepsTitle">
+        <h2 class="home-section-title home-center fx-reveal" id="stepsTitle">Как начать</h2>
+        <p class="home-section-sub home-center fx-reveal">Четыре шага</p>
+
+        <div class="home-steps">
+            <div class="home-step fx-reveal">
+                <span class="home-step-num">1</span>
+                <h3>Войди через Google</h3>
+                <p>Кнопка сверху. Можно и без входа, тогда всё хранится только здесь.</p>
+            </div>
+            <div class="home-step fx-reveal" style="--fx-delay: 0.08s">
+                <span class="home-step-num">2</span>
+                <h3>Выбери раздел</h3>
+                <p>Книги, карточки, финансы или План ТВ.</p>
+            </div>
+            <div class="home-step fx-reveal" style="--fx-delay: 0.16s">
+                <span class="home-step-num">3</span>
+                <h3>Добавь своё</h3>
+                <p>Книгу, колоду, тест, расходы за день или аниме по ссылке.</p>
+            </div>
+            <div class="home-step fx-reveal" style="--fx-delay: 0.24s">
+                <span class="home-step-num">4</span>
+                <h3>Открой на телефоне</h3>
+                <p>Войди тем же аккаунтом, и всё будет на месте.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Подробная инструкция, раскрывается по нажатию -->
+    <details class="home-howto fx-reveal">
+        <summary>Подробная инструкция по разделам</summary>
+        <div class="gh-box-body">
                     <h2>Экспериментальный сайт</h2>
-                    <p>Здесь четыре раздела: читалка для своих книг, карточки для запоминания слов и терминов, учёт расходов и планы на аниме, фильмы, сериалы и игры.</p>
+                    <p>Здесь четыре раздела: читалка для своих книг, карточки и тесты, учёт расходов и планы на аниме, фильмы, сериалы и игры. Если войти через Google, колоды, тесты, планы и расходы видны на всех устройствах.</p>
 
                     <h3>Читать книгу</h3>
                     <ul>
                         <li>Нажмите «Загрузить книгу» и выберите файл ePub или PDF, до 150 МБ.</li>
-                        <li>Нажмите на обложку, чтобы читать. Сайт запомнит, где вы остановились.</li>
+                        <li>Нажмите на обложку, чтобы читать. Сайт запомнит, где вы остановились. Полка закрыта PIN-кодом, и книги открываются на любом устройстве, где ввести этот PIN.</li>
                         <li>В читалке есть оглавление, закладки, настройки шрифта и режим во весь экран.</li>
                     </ul>
 
@@ -158,7 +281,9 @@
                     <ul>
                         <li>Создайте колоду и добавьте карточки: вопрос на лицевой стороне, ответ на обратной.</li>
                         <li>Нажмите «Повторять» и оценивайте себя: <kbd>1</kbd> не знаю, <kbd>2</kbd> нормально, <kbd>3</kbd> знаю. <kbd>Пробел</kbd> показывает ответ.</li>
-                        <li>Кнопка «Сохранить в файл» сохраняет колоду, чтобы перенести её на другое устройство.</li>
+                        <li>Готовую колоду «English: слова в картинках» добавьте кнопкой «Добавить к себе». На свои карточки можно поставить картинку.</li>
+                        <li>Вкладка «Тесты»: готовые тесты по темам, до 40 вопросов за раз, ошибки сохраняются. Свой тест можно написать самому.</li>
+                        <li>Кнопка «Сохранить в файл» сохраняет колоду в файл.</li>
                     </ul>
 
                     <h3>Финансовый расчёт</h3>
@@ -172,45 +297,13 @@
                     <h3>План ТВ</h3>
                     <ul>
                         <li>Нажмите «Добавить» и впишите название аниме, фильма, сериала или игры.</li>
-                        <li>Обложку можно вставить ссылкой на картинку или загрузить своей картинкой, а ещё добавить ссылку на страницу с информацией.</li>
+                        <li>Вставьте ссылку на страницу аниме, фильма или игры, и обложка подставится сама. Её можно заменить ссылкой на картинку или своей картинкой.</li>
                         <li>Всё в одном списке. На обложке галочка: серая значит «буду смотреть», нажмите на неё, и она станет яркой зелёной «просмотрено». Сверху видно, сколько уже просмотрено. У отмеченных можно поставить оценку и написать мнение.</li>
-                        <li>Сезоны и части одной франшизы впишите в поле «Серия» с номером: они встанут одним блоком по порядку. Для примера там уже есть все «Мстители».</li>
+                        <li>Сезоны и части одной франшизы впишите в поле «Серия» с номером: они встанут одним блоком по порядку.</li>
                     </ul>
                 </div>
-            </article>
-        </div>
+    </details>
 
-        <!-- Правая колонка «О сайте» -->
-        <aside class="gh-sidebar" aria-label="О сайте">
-            <div class="gh-sidebar-block">
-                <h2>О сайте</h2>
-                <p>Личный сайт с читалкой книг, карточками для запоминания и учётом расходов.</p>
-
-                <div class="gh-topics">
-                    <span class="gh-topic">книги</span>
-                    <span class="gh-topic">epub</span>
-                    <span class="gh-topic">pdf</span>
-                    <span class="gh-topic">карточки</span>
-                    <span class="gh-topic">английский</span>
-                    <span class="gh-topic">финансы</span>
-                    <span class="gh-topic">аниме</span>
-                    <span class="gh-topic">игры</span>
-                </div>
-
-                <ul class="gh-sidebar-list">
-                    <li>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
-                        Данные хранятся только в этом браузере
-                    </li>
-                    <li>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg>
-                        Светлая и тёмная тема
-                    </li>
-                </ul>
-            </div>
-        </aside>
-
-    </div>
 </main>
 
 <!-- Нижняя панель как в приложении. Видна только на телефоне -->
@@ -254,6 +347,8 @@
 </footer>
 
 <script src="nav.js"></script>
+<script src="festive.js"></script>
 <script src="account.js"></script>
+<script src="home.js"></script>
 </body>
 </html>
