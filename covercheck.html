@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>cover check</title></head>
+<body><pre id="out">checking...</pre>
+<script src="anime-list.js"></script>
+<script src="anime-covers.js"></script>
+<script src="anime-extras.js"></script>
+<script>
+var urls = [];
+Object.keys(window.ANIME_COVERS).forEach(function (k) { urls.push([k, window.ANIME_COVERS[k][1]]); });
+(window.ANIME_EXTRAS || []).forEach(function (p) { p.list.forEach(function (f) { f[1].forEach(function (x) { urls.push([f[0] + " x" + x[8], x[9]]); }); }); });
+var left = urls.length, bad = [], small = [];
+urls.forEach(function (u) {
+  var img = new Image();
+  img.onload = function () { if (img.naturalWidth < 60) small.push(u[0] + " " + img.naturalWidth); done(); };
+  img.onerror = function () { bad.push(u[0] + " " + u[1]); done(); };
+  img.src = u[1];
+});
+function done() {
+  left--;
+  if (left === 0) document.getElementById("out").textContent = "TOTAL " + urls.length + "\nBAD " + bad.length + "\n" + bad.join("\n") + "\nSMALL " + small.length + "\n" + small.join("\n");
+}
+</script></body></html>
