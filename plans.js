@@ -385,9 +385,19 @@
     // ты поставил в окне «Изменить», сайт не трогает.
     const COVERS_KEY = "plansAnimeCoversV1";
 
+    // Обложки OVA и спешлов из anime-extras.js по id записи
+    const extraCovers = {};
+    (window.ANIME_EXTRAS || []).forEach(function (pack) {
+        pack.list.forEach(function (fr) {
+            fr[1].forEach(function (x) {
+                extraCovers["anime-" + slug(fr[0]) + "-x" + x[8]] = x[9];
+            });
+        });
+    });
+
     function manualCover(id) {
         const c = (window.ANIME_COVERS || {})[id];
-        return c ? c[1] : "";
+        return c ? c[1] : (extraCovers[id] || "");
     }
 
     function wasAutoCover(url) {
@@ -580,6 +590,52 @@
         return cover;
     }
 
+    // У части записей обложки не было (например, у сезона, который ещё
+    // не вышел). Один раз ставим подобранную обложку туда, где пусто.
+    function fillEmptyCovers() {
+        const key = "plansAnimeCoversV2";
+        if (localStorage.getItem(key)) {
+            return;
+        }
+        let changed = false;
+        data.items.forEach(function (item) {
+            if (item.id.indexOf("anime-") === 0 && !item.cover) {
+                const url = manualCover(item.id);
+                if (url) {
+                    item.cover = url;
+                    delete item.coverMiss;
+                    changed = true;
+                }
+            }
+        });
+        if (!changed || save()) {
+            try {
+                localStorage.setItem(key, "1");
+            } catch (e) {
+                // попробуем при следующем открытии
+            }
+        }
+    }
+
+    fillEmptyCovers();
+
+    // Сервер картинок Kitsu иногда отвечает с ошибкой, и одна и та же
+    // обложка то грузится, то нет. Поэтому при ошибке сайт пробует ещё
+    // раз, потом другие размеры той же картинки и подобранную обложку,
+    // и только потом рисует заглушку.
+    function coverCandidates(item) {
+        const list = [item.cover];
+        const m = /^(https:\/\/media\.kitsu\.(?:app|io)\/anime\/poster_images\/\d+\/)large(\.jpg)$/.exec(item.cover);
+        if (m) {
+            list.push(m[1] + "medium" + m[2], m[1] + "small" + m[2], m[1] + "original" + m[2]);
+        }
+        const manual = item.id ? manualCover(item.id) : "";
+        if (manual && list.indexOf(manual) === -1) {
+            list.push(manual);
+        }
+        return list;
+    }
+
     function coverEl(item) {
         if (!item.cover) {
             return drawnCover(item);
@@ -588,9 +644,26 @@
         img.alt = "";
         img.loading = "lazy";
         img.referrerPolicy = "no-referrer";
-        img.src = item.cover;
-        // Картинка по ссылке не открылась — показываем заглушку
+        const urls = coverCandidates(item);
+        let step = 0;
+        let retried = false;
+        img.src = urls[0];
         img.addEventListener("error", function () {
+            if (!retried) {
+                // первая ошибка: через пару секунд ещё раз ту же ссылку
+                retried = true;
+                const again = urls[step];
+                setTimeout(function () {
+                    img.src = again;
+                }, 2500);
+                return;
+            }
+            step += 1;
+            if (step < urls.length) {
+                img.src = urls[step];
+                return;
+            }
+            // ни одна ссылка не открылась — показываем заглушку
             if (img.parentNode) {
                 img.parentNode.replaceChild(drawnCover(item), img);
             }

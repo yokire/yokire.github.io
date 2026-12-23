@@ -148,6 +148,7 @@ window.ANIME_COVERS = {
     // Rurouni Kenshin (2023)
     "anime-rurouni-kenshin-2023-1": [45616, "https://media.kitsu.app/anime/45616/poster_image/large-1881293614632c347d895db0315419a7.jpeg"],
     "anime-rurouni-kenshin-2023-2": [48393, "https://media.kitsu.app/anime/48393/poster_image/large-25248d9cb0cecd49f6ea1b85ddd7bfda.jpeg"],
+    "anime-rurouni-kenshin-2023-3": [49716, "https://media.kitsu.app/anime/49716/poster_image/large-c5c163a0cf89ecd04655df64763a77d6.jpeg"],
     // One Punch Man
     "anime-one-punch-man-1": [10740, "https://media.kitsu.app/anime/poster_images/10740/large.jpg"],
     "anime-one-punch-man-2": [12566, "https://media.kitsu.app/anime/poster_images/12566/large.jpg"],
