@@ -83,352 +83,33 @@
         }
     }
 
-    /* ---------- Пример: все «Мстители» по порядку ---------- */
+    /* ---------- Очистка готовых списков ---------- */
 
-    // Добавляется один раз. Если удалить, сам больше не появится.
-    const EXAMPLE_KEY = "plansExampleAvengers";
-    const WIKI = "https://en.wikipedia.org/wiki/";
-    const POSTER = "https://upload.wikimedia.org/wikipedia/en/";
-
-    const AVENGERS = [
-        {
-            title: "Мстители",
-            year: 2012,
-            cover: POSTER + "8/8a/The_Avengers_%282012_film%29_poster.jpg",
-            link: WIKI + "The_Avengers_(2012_film)",
-            note: "Ник Фьюри собирает Железного человека, Капитана Америку, Тора, Халка, Чёрную вдову и Соколиного глаза в одну команду. Им нужно остановить Локи, который ведёт армию пришельцев на Нью-Йорк."
-        },
-        {
-            title: "Мстители: Эра Альтрона",
-            year: 2015,
-            cover: POSTER + "f/ff/Avengers_Age_of_Ultron_poster.jpg",
-            link: WIKI + "Avengers:_Age_of_Ultron",
-            note: "Тони Старк и Брюс Бэннер создают искусственный разум Альтрон, чтобы он защищал Землю. Альтрон решает, что главная угроза миру это сами люди, и команде приходится разгребать ошибку Старка."
-        },
-        {
-            title: "Мстители: Война бесконечности",
-            year: 2018,
-            cover: POSTER + "4/4d/Avengers_Infinity_War_poster.jpg",
-            link: WIKI + "Avengers:_Infinity_War",
-            note: "Танос собирает шесть Камней Бесконечности, чтобы одним щелчком стереть половину жизни во Вселенной. Мстители вместе со Стражами Галактики пытаются его остановить."
-        },
-        {
-            title: "Мстители: Финал",
-            year: 2019,
-            cover: POSTER + "0/0d/Avengers_Endgame_poster.jpg",
-            link: WIKI + "Avengers:_Endgame",
-            note: "Уцелевшие герои ищут способ вернуть всех, кого забрал щелчок Таноса. Последняя глава истории первых Мстителей."
-        },
-        {
-            title: "Мстители: Судный день",
-            year: 2026,
-            cover: POSTER + "e/ee/Avengers_Doomsday_poster.jpg",
-            link: WIKI + "Avengers:_Doomsday",
-            note: "Первая большая встреча героев после «Финала». Против всех выходит Доктор Дум, его играет Роберт Дауни-младший. В кино с 18 декабря 2026."
-        },
-        {
-            title: "Мстители: Секретные войны",
-            year: 2027,
-            cover: "",
-            link: WIKI + "Avengers:_Secret_Wars",
-            upcoming: true,
-            note: "Продолжение «Судного дня». Пока только анонс: выход назначен на 17 декабря 2027."
-        }
-    ];
-
-    function addExampleOnce() {
-        let done = false;
-        try {
-            done = localStorage.getItem(EXAMPLE_KEY) === "1";
-        } catch (e) {
+    // Раньше сайт сам добавлял пример с «Мстителями» и большой список
+    // аниме. Теперь список ведёшь сам, поэтому один раз убираем эти
+    // готовые записи. То, что ты добавил сам, остаётся.
+    function clearBuiltInOnce() {
+        const key = "plansClearedV1";
+        if (localStorage.getItem(key)) {
             return;
         }
-        if (done) {
-            return;
-        }
-        const now = Date.now();
-        AVENGERS.forEach(function (film, i) {
-            data.items.push({
-                id: "pavengers" + (i + 1),
-                title: film.title,
-                type: "film",
-                status: "planned",
-                series: "Мстители",
-                part: i + 1,
-                year: film.year,
-                upcoming: !!film.upcoming,
-                cover: film.cover,
-                link: film.link,
-                note: film.note,
-                rating: 0,
-                added: now - (AVENGERS.length - i),
-                updated: now - (AVENGERS.length - i)
-            });
+        const before = data.items.length;
+        data.items = data.items.filter(function (x) {
+            return !/^(anime-|pavengers\d)/.test(x.id);
         });
-        if (save()) {
+        if (data.items.length === before || save()) {
             try {
-                localStorage.setItem(EXAMPLE_KEY, "1");
-            } catch (e) {
-                // ничего: пример просто добавится ещё раз в следующий раз
-            }
-        }
-    }
-
-    addExampleOnce();
-
-    /* ---------- Большой список аниме (anime-list.js) ---------- */
-
-    // Каждый этап добавляется один раз. Сезоны одной франшизы
-    // становятся одной серией, серия сразу свёрнута, чтобы
-    // страница не растягивалась на километр.
-    const STAGES_KEY = "plansAnimeStages";
-    const MAL_SEARCH = "https://myanimelist.net/anime.php?q=";
-
-    function slug(text) {
-        return text.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, "-").replace(/^-|-$/g, "").slice(0, 40);
-    }
-
-    // Ссылка «Инфо» ищет сезон на MyAnimeList только по-английски:
-    // «Сезон 2» превращается в «Season 2», русские названия частей
-    // заменяются английским запросом из anime-list.js.
-    function infoLink(en, s, i) {
-        let q = en;
-        if (s[5]) {
-            q = s[5];
-        } else if (i > 0) {
-            const m = /^Сезон (\d+)$/.exec(s[0]);
-            if (m) {
-                q += " Season " + m[1];
-            } else if (/^[\x20-\x7e]+$/.test(s[0])) {
-                q += " " + s[0];
-            } else if (s[1]) {
-                q += " " + s[1];
-            }
-        }
-        return MAL_SEARCH + encodeURIComponent(q);
-    }
-
-    const animeLinks = {};
-
-    (window.ANIME_STAGES || []).forEach(function (stage) {
-        stage.list.forEach(function (fr) {
-            fr[2].forEach(function (s, i) {
-                animeLinks["anime-" + slug(fr[1]) + "-" + (i + 1)] = infoLink(fr[1], s, i);
-            });
-        });
-    });
-
-    function importAnimeStages() {
-        const stages = window.ANIME_STAGES;
-        if (!Array.isArray(stages) || !stages.length) {
-            return;
-        }
-        let done = [];
-        try {
-            done = JSON.parse(localStorage.getItem(STAGES_KEY)) || [];
-        } catch (e) {
-            done = [];
-        }
-        const ids = {};
-        data.items.forEach(function (x) { ids[x.id] = true; });
-        if (!Array.isArray(data.collapsed)) {
-            data.collapsed = [];
-        }
-        const newStages = [];
-        let now = Date.now();
-
-        stages.forEach(function (stage) {
-            if (done.indexOf(stage.id) !== -1) {
-                return;
-            }
-            newStages.push(stage.id);
-            stage.list.forEach(function (fr) {
-                const ru = fr[0];
-                const en = fr[1];
-                const series = ru + " (" + en + ")";
-                const key = seriesKey(series);
-                fr[2].forEach(function (s, i) {
-                    const id = "anime-" + slug(en) + "-" + (i + 1);
-                    if (ids[id]) {
-                        return;
-                    }
-                    ids[id] = true;
-                    const eps = s[2] ? s[2] + " " + plural(s[2], ["серия", "серии", "серий"]) + ". " : "";
-                    now += 1;
-                    data.items.push({
-                        id: id,
-                        title: ru + ": " + s[0],
-                        type: "anime",
-                        status: "planned",
-                        series: series,
-                        part: i + 1,
-                        year: s[1] || null,
-                        upcoming: !!s[4],
-                        cover: manualCover(id),
-                        link: infoLink(en, s, i),
-                        note: eps + s[3],
-                        rating: 0,
-                        added: now,
-                        updated: now
-                    });
+                localStorage.setItem(key, "1");
+                ["plansExampleAvengers", "plansAnimeStages", "plansAnimeCoversV1"].forEach(function (k) {
+                    localStorage.removeItem(k);
                 });
-                if (data.collapsed.indexOf(key) === -1) {
-                    data.collapsed.push(key);
-                }
-            });
-        });
-
-        if (newStages.length && save()) {
-            try {
-                localStorage.setItem(STAGES_KEY, JSON.stringify(done.concat(newStages)));
             } catch (e) {
-                // этап добавится ещё раз, но записи с теми же id пропустятся
+                // попробуем при следующем открытии
             }
         }
     }
 
-    importAnimeStages();
-
-    /* ---------- OVA и спешлы к аниме (anime-extras.js) ---------- */
-
-    // Дополнительные выпуски встают в серию своей франшизы сразу после
-    // сезона, после которого вышли. Номера сезона у них нет, место в серии
-    // задаёт поле order, а вид (OVA, спешл) показывается вместо «Сезон N».
-    function importAnimeExtras() {
-        const packs = window.ANIME_EXTRAS;
-        if (!Array.isArray(packs) || !packs.length) {
-            return;
-        }
-        let done = [];
-        try {
-            done = JSON.parse(localStorage.getItem(STAGES_KEY)) || [];
-        } catch (e) {
-            done = [];
-        }
-        const ruByEn = {};
-        (window.ANIME_STAGES || []).forEach(function (stage) {
-            stage.list.forEach(function (fr) {
-                ruByEn[fr[1]] = fr[0];
-            });
-        });
-        const ids = {};
-        data.items.forEach(function (x) { ids[x.id] = true; });
-        const newPacks = [];
-        let now = Date.now();
-
-        packs.forEach(function (pack) {
-            if (done.indexOf(pack.id) !== -1) {
-                return;
-            }
-            newPacks.push(pack.id);
-            pack.list.forEach(function (fr) {
-                const en = fr[0];
-                const ru = ruByEn[en];
-                if (!ru) {
-                    return;
-                }
-                const series = ru + " (" + en + ")";
-                fr[1].forEach(function (x, i) {
-                    const id = "anime-" + slug(en) + "-x" + x[8];
-                    if (ids[id]) {
-                        return;
-                    }
-                    ids[id] = true;
-                    let eps = "";
-                    if (x[4]) {
-                        eps = x[4] + " " + plural(x[4], ["серия", "серии", "серий"]);
-                        if (x[5]) {
-                            eps += " по " + x[5] + " мин";
-                        }
-                        eps += ". ";
-                    }
-                    now += 1;
-                    data.items.push({
-                        id: id,
-                        title: ru + ": " + x[2],
-                        type: "anime",
-                        status: "planned",
-                        series: series,
-                        part: 0,
-                        extra: x[1],
-                        order: x[0] + 0.5 + i / 100,
-                        year: x[3] || null,
-                        upcoming: false,
-                        cover: x[9] || "",
-                        link: MAL_SEARCH + encodeURIComponent(x[7]),
-                        note: eps + x[6],
-                        rating: 0,
-                        added: now,
-                        updated: now
-                    });
-                });
-            });
-        });
-
-        if (newPacks.length && save()) {
-            try {
-                localStorage.setItem(STAGES_KEY, JSON.stringify(done.concat(newPacks)));
-            } catch (e) {
-                // добавится ещё раз, но записи с теми же id пропустятся
-            }
-        }
-    }
-
-    importAnimeExtras();
-
-    /* ---------- Обложки для списка аниме ---------- */
-
-    // Обложки подобраны вручную в anime-covers.js. Раньше сайт искал
-    // их сам и часто брал не тот сезон, поэтому один раз меняем
-    // найденные поиском обложки на подобранные и чиним ссылки «Инфо»
-    // с русским словом «Сезон». Свою обложку или ссылку, которую
-    // ты поставил в окне «Изменить», сайт не трогает.
-    const COVERS_KEY = "plansAnimeCoversV1";
-
-    function manualCover(id) {
-        const c = (window.ANIME_COVERS || {})[id];
-        return c ? c[1] : "";
-    }
-
-    function wasAutoCover(url) {
-        return /^https:\/\/(cdn\.myanimelist\.net|s\d+\.anilist\.co)\//.test(url || "");
-    }
-
-    function applyManualCovers() {
-        if (localStorage.getItem(COVERS_KEY)) {
-            return;
-        }
-        let changed = false;
-        data.items.forEach(function (item) {
-            if (item.id.indexOf("anime-") !== 0) {
-                return;
-            }
-            const link = animeLinks[item.id];
-            if (link && item.link !== link && (item.link || "").indexOf(MAL_SEARCH) === 0) {
-                item.link = link;
-                changed = true;
-            }
-            const own = item.cover && !wasAutoCover(item.cover);
-            if (own) {
-                return;
-            }
-            const url = manualCover(item.id);
-            if (item.cover !== url || item.coverMiss) {
-                item.cover = url;
-                delete item.coverMiss;
-                changed = true;
-            }
-        });
-        if ((!changed || save()) && window.ANIME_COVERS) {
-            try {
-                localStorage.setItem(COVERS_KEY, "1");
-            } catch (e) {
-                // проверим ещё раз при следующем открытии
-            }
-        }
-    }
-
-    applyManualCovers();
+    clearBuiltInOnce();
 
     /* ---------- Серии ---------- */
 
@@ -880,6 +561,8 @@
     const moveButton = document.getElementById("planMove");
     const preview = document.getElementById("planCoverPreview");
     const formError = document.getElementById("planFormError");
+    const linkHint = document.getElementById("planLinkHint");
+    let coverLookup = 0;
 
     let editingId = null;
     let editType = "anime";
@@ -938,6 +621,8 @@
         editType = item ? item.type : (preset && preset.type) || (typeFilter !== "all" ? typeFilter : "anime");
         editStatus = item ? listOf(item) : "planned";
         editCover = item ? item.cover || "" : "";
+        coverLookup += 1;
+        showLinkHint("");
 
         const rateMode = !!(item && preset && preset.rate);
         document.getElementById("planDialogTitle").textContent = rateMode
@@ -1095,6 +780,193 @@
         formError.hidden = false;
     }
 
+    /* ---------- Обложка по ссылке ---------- */
+
+    // Когда вставляешь ссылку на страницу (MyAnimeList, Шикимори, AniList,
+    // Kitsu, Википедия, Steam, YouTube или любой другой сайт), сайт сам
+    // находит её обложку. Своя обложка, если она уже стоит, не меняется.
+
+    function getJson(url, options) {
+        return fetch(url, options).then(function (r) {
+            if (!r.ok) {
+                throw new Error("HTTP " + r.status);
+            }
+            return r.json();
+        });
+    }
+
+    // Проверяем, что по найденной ссылке правда открывается картинка
+    function checkImage(url) {
+        return new Promise(function (resolve, reject) {
+            if (!url || !/^https:\/\//.test(url)) {
+                reject(new Error("no url"));
+                return;
+            }
+            const img = new Image();
+            img.referrerPolicy = "no-referrer";
+            const timer = setTimeout(function () { reject(new Error("timeout")); }, 12000);
+            img.onload = function () {
+                clearTimeout(timer);
+                if (img.naturalWidth >= 40) {
+                    resolve(url);
+                } else {
+                    reject(new Error("too small"));
+                }
+            };
+            img.onerror = function () {
+                clearTimeout(timer);
+                reject(new Error("broken"));
+            };
+            img.src = url;
+        });
+    }
+
+    // Обложка с самой страницы, через сервис microlink (подходит почти для любого сайта)
+    function coverFromPage(url) {
+        return getJson("https://api.microlink.io/?url=" + encodeURIComponent(url)).then(function (j) {
+            const d = j && j.data;
+            return (d && d.image && d.image.url) || (d && d.logo && d.logo.url) || "";
+        });
+    }
+
+    function shikimoriCover(kind, id) {
+        const base = "https://shikimori.io";
+        return getJson(base + "/api/" + kind + "/" + id).then(function (j) {
+            const src = j.image && j.image.original;
+            return src ? (src.indexOf("http") === 0 ? src : base + src) : "";
+        });
+    }
+
+    // Для известных сайтов берём обложку прямо из их открытых данных
+    function coverFromKnownSite(url) {
+        let u;
+        try {
+            u = new URL(url);
+        } catch (e) {
+            return Promise.resolve("");
+        }
+        const host = u.hostname.replace(/^(www|m)\./, "");
+        const path = u.pathname;
+        let m;
+
+        if (/^(?:[a-z]+\.)?youtube\.com$/.test(host)) {
+            const v = u.searchParams.get("v") || (/^\/(?:shorts|live|embed)\/([\w-]{11})/.exec(path) || [])[1];
+            if (v) {
+                return Promise.resolve("https://i.ytimg.com/vi/" + v + "/hqdefault.jpg");
+            }
+        }
+        if (host === "youtu.be" && (m = /^\/([\w-]{11})/.exec(path))) {
+            return Promise.resolve("https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg");
+        }
+        if (host === "store.steampowered.com" && (m = /^\/app\/(\d+)/.exec(path))) {
+            const base = "https://cdn.cloudflare.steamstatic.com/steam/apps/" + m[1] + "/";
+            return checkImage(base + "library_600x900.jpg").catch(function () {
+                return base + "header.jpg";
+            });
+        }
+        if (/^([a-z-]+\.)?wikipedia\.org$/.test(host) && (m = /^\/wiki\/(.+)$/.exec(path))) {
+            const lang = (/^([a-z-]+)\.wikipedia\.org$/.exec(u.hostname.replace(/\.m\./, ".")) || [])[1] || "en";
+            return getJson("https://" + lang + ".wikipedia.org/api/rest_v1/page/summary/" + m[1]).then(function (j) {
+                return (j.originalimage && j.originalimage.source) || (j.thumbnail && j.thumbnail.source) || "";
+            });
+        }
+        if (host === "myanimelist.net" && (m = /^\/(anime|manga)\/(\d+)/.exec(path))) {
+            const kind = m[1];
+            const id = m[2];
+            return getJson("https://api.jikan.moe/v4/" + kind + "/" + id).then(function (j) {
+                const im = j.data && j.data.images;
+                return (im && ((im.webp && im.webp.large_image_url) || (im.jpg && im.jpg.large_image_url))) || "";
+            }).then(function (c) {
+                return c ? checkImage(c) : Promise.reject(new Error("none"));
+            }).catch(function () {
+                // у Шикимори те же номера, что у MyAnimeList
+                return shikimoriCover(kind === "anime" ? "animes" : "mangas", id);
+            });
+        }
+        if (/^shikimori\.(one|me|io|org)$/.test(host) && (m = /^\/(animes|mangas|ranobe)\/[a-z]*(\d+)/.exec(path))) {
+            return shikimoriCover(m[1], m[2]);
+        }
+        if (host === "anilist.co" && (m = /^\/(anime|manga)\/(\d+)/.exec(path))) {
+            return getJson("https://graphql.anilist.co", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ query: "query($id:Int){Media(id:$id){coverImage{extraLarge large}}}", variables: { id: +m[2] } })
+            }).then(function (j) {
+                const c = j.data && j.data.Media && j.data.Media.coverImage;
+                return (c && (c.extraLarge || c.large)) || "";
+            });
+        }
+        if (/^kitsu\.(io|app)$/.test(host) && (m = /^\/(anime|manga)\/([^/]+)/.exec(path))) {
+            const filter = /^\d+$/.test(m[2]) ? "filter[id]=" : "filter[slug]=";
+            return getJson("https://kitsu.io/api/edge/" + m[1] + "?" + filter + encodeURIComponent(m[2])).then(function (j) {
+                const p = j.data && j.data[0] && j.data[0].attributes.posterImage;
+                return (p && (p.large || p.original)) || "";
+            });
+        }
+        return Promise.resolve("");
+    }
+
+    // Сначала знакомый сайт, если не вышло, то обложка со страницы
+    function findCover(url) {
+        return Promise.resolve()
+            .then(function () { return coverFromKnownSite(url); })
+            .catch(function () { return ""; })
+            .then(function (c) { return c ? checkImage(c) : Promise.reject(new Error("none")); })
+            .catch(function () {
+                return coverFromPage(url).then(checkImage);
+            });
+    }
+
+    function showLinkHint(text) {
+        linkHint.textContent = text;
+        linkHint.hidden = !text;
+    }
+
+    function lookUpCover() {
+        const link = cleanUrl(fLink.value);
+        if (!link || editCover || fCoverUrl.value.trim()) {
+            if (!link) {
+                showLinkHint("");
+            }
+            return;
+        }
+        const ticket = ++coverLookup;
+        showLinkHint("Ищу обложку по ссылке…");
+        findCover(link).then(function (url) {
+            if (ticket !== coverLookup || editCover || fCoverUrl.value.trim() || cleanUrl(fLink.value) !== link) {
+                return;
+            }
+            editCover = url;
+            fCoverUrl.value = url;
+            refreshPreview();
+            showLinkHint("Обложка найдена по ссылке. Можно поменять её выше.");
+        }).catch(function () {
+            if (ticket === coverLookup) {
+                showLinkHint("Не нашёл обложку по этой ссылке. Можно вставить ссылку на картинку выше или загрузить свою.");
+            }
+        });
+    }
+
+    fLink.addEventListener("change", lookUpCover);
+    fLink.addEventListener("paste", function () {
+        setTimeout(lookUpCover, 0);
+    });
+
+    // Если сохранил раньше, чем обложка нашлась, она встанет в запись сама
+    function coverAfterSave(id, link) {
+        findCover(link).then(function (url) {
+            const item = data.items.find(function (x) { return x.id === id; });
+            if (item && !item.cover && item.link === link) {
+                item.cover = url;
+                if (save()) {
+                    render();
+                }
+            }
+        }).catch(function () {
+            // обложки нет, остаётся рисованная заглушка
+        });
+    }
+
     form.addEventListener("submit", function (event) {
         event.preventDefault();
 
@@ -1159,8 +1031,12 @@
         }
 
         lastSaveOk = true;
+        const savedId = editingId || values.id;
         closeEditor();
         render();
+        if (!values.cover && values.link) {
+            coverAfterSave(savedId, values.link);
+        }
     });
 
     document.getElementById("planCancel").addEventListener("click", closeEditor);
