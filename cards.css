@@ -443,3 +443,361 @@ footer {
         display: none;
     }
 }
+
+/* ---------- Переключатель «Карточки / Тесты» ---------- */
+
+.mode-switch {
+    display: flex;
+    gap: 4px;
+    width: 92%;
+    max-width: 1000px;
+    margin: 20px auto 0;
+    padding: 4px;
+    box-sizing: border-box;
+    border: 1px solid var(--gh-border, #3d444d);
+    border-radius: 10px;
+    background: var(--gh-canvas-subtle, #151b23);
+}
+
+.mode-switch .mode-tab {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--gh-fg-muted, #9198a1);
+    font-size: 15px;
+}
+
+.mode-switch .mode-tab:hover:not(:disabled) {
+    transform: none;
+    color: var(--gh-fg, #f0f6fc);
+}
+
+.mode-switch .mode-tab.is-active {
+    background: var(--gh-btn-bg, #212830);
+    color: var(--gh-fg, #f0f6fc);
+    box-shadow: 0 0 0 1px var(--gh-border, #3d444d);
+}
+
+#testsMain[hidden],
+#cardsMain[hidden] {
+    display: none;
+}
+
+/* ---------- Тесты ---------- */
+
+.t-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 0 0 28px;
+}
+
+.t-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--gh-border, #3d444d);
+    border-radius: 12px;
+    background: var(--gh-canvas, #0d1117);
+}
+
+.t-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 10px;
+}
+
+.t-card-title {
+    margin: 0;
+    font-size: 17px;
+}
+
+.t-card-count,
+.t-card-text,
+.t-run-name,
+.t-run-step {
+    color: var(--gh-fg-muted, #9198a1);
+    font-size: 13px;
+}
+
+.t-card-text {
+    margin: 0;
+}
+
+.t-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.t-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.t-back {
+    margin: 0 0 14px;
+}
+
+.t-count-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.t-count-row button {
+    min-width: 72px;
+}
+
+.t-run-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 12px;
+}
+
+.t-run-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.t-progress {
+    height: 6px;
+    margin: 0 0 22px;
+    border-radius: 3px;
+    background: var(--gh-border-muted, #2a313c);
+    overflow: hidden;
+}
+
+.t-progress span {
+    display: block;
+    height: 100%;
+    background: var(--gh-accent, #4493f8);
+    transition: width 0.2s;
+}
+
+.t-question {
+    margin: 0 0 18px;
+    font-size: 20px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+}
+
+.t-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.t-options .t-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--gh-border, #3d444d);
+    border-radius: 10px;
+    background: var(--gh-canvas, #0d1117);
+    color: var(--gh-fg, #f0f6fc);
+    font-weight: normal;
+    text-align: left;
+    line-height: 1.4;
+}
+
+.t-options .t-option:hover:not(:disabled) {
+    transform: none;
+    border-color: var(--gh-accent, #4493f8);
+}
+
+.t-option:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.t-option-letter {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--gh-btn-bg, #212830);
+    color: var(--gh-fg-muted, #9198a1);
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 24px;
+    text-align: center;
+}
+
+.t-option.is-right {
+    border-color: var(--gh-success, #3fb950);
+    background: var(--gh-success-subtle, rgba(46, 160, 67, 0.15));
+}
+
+.t-option.is-wrong {
+    border-color: var(--gh-danger, #f85149);
+    background: var(--gh-danger-subtle, rgba(248, 81, 73, 0.1));
+}
+
+.t-feedback {
+    margin: 16px 0 0;
+    font-weight: bold;
+}
+
+.t-feedback.is-right,
+.t-mistake-good {
+    color: var(--gh-success, #3fb950);
+}
+
+.t-feedback.is-wrong,
+.t-mistake-bad,
+.t-msg.is-bad {
+    color: var(--gh-danger, #f85149);
+}
+
+.t-next {
+    margin-top: 16px;
+}
+
+.t-score {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 6px 0 20px;
+}
+
+.t-score-big {
+    font-size: 40px;
+    font-weight: bold;
+}
+
+.t-score-pct {
+    color: var(--gh-fg-muted, #9198a1);
+    font-size: 18px;
+}
+
+.t-subtitle {
+    margin: 20px 0 10px;
+    font-size: 16px;
+}
+
+.t-mistakes,
+.t-qlist {
+    margin: 0 0 20px;
+    padding-left: 22px;
+}
+
+.t-mistakes li,
+.t-qitem {
+    margin: 0 0 12px;
+    line-height: 1.45;
+}
+
+.t-mistake-q {
+    font-weight: bold;
+    white-space: pre-wrap;
+}
+
+.t-mistake-bad,
+.t-mistake-good {
+    font-size: 14px;
+}
+
+.t-field label,
+.t-small-label {
+    display: block;
+    margin: 12px 0 6px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.t-field input,
+.t-qform input,
+.t-qform textarea,
+.t-bulk-text {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 8px;
+}
+
+.t-qform textarea,
+.t-bulk-text {
+    min-height: 90px;
+}
+
+.t-bulk-text {
+    min-height: 160px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+}
+
+.t-qform {
+    margin: 18px 0 0;
+    padding: 16px;
+    border: 1px solid var(--gh-border, #3d444d);
+    border-radius: 12px;
+}
+
+.t-qform .t-subtitle {
+    margin-top: 0;
+}
+
+.t-bulk {
+    margin: 16px 0 0;
+}
+
+.t-bulk summary {
+    cursor: pointer;
+    color: var(--gh-accent, #4493f8);
+    font-weight: bold;
+}
+
+.t-msg {
+    margin: 12px 0 0;
+}
+
+.t-qitem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.t-qitem-body {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.t-qitem-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.t-editor-bottom {
+    margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+    .t-question {
+        font-size: 18px;
+    }
+
+    .t-options .t-option {
+        padding: 12px;
+    }
+
+    .t-score-big {
+        font-size: 32px;
+    }
+}
