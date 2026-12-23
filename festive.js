@@ -230,6 +230,7 @@
 
         ctx.clearRect(0, 0, w, h);
         const color = snowColor();
+        const light = root.getAttribute("data-theme") === "light";
 
         for (let i = 0; i < flakes.length; i++) {
             const f = flakes[i];
@@ -243,7 +244,7 @@
             }
 
             ctx.beginPath();
-            ctx.fillStyle = "rgba(" + color + ", " + f.alpha + ")";
+            ctx.fillStyle = "rgba(" + color + ", " + (light ? f.alpha * 0.7 : f.alpha) + ")";
             ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
             ctx.fill();
         }
