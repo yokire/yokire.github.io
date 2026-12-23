@@ -29,9 +29,9 @@ async function one(i,w){
 function loadImg(img){return new Promise(function(res){img.onload=img.onerror=function(){setTimeout(res,120)};img.src=img.getAttribute('data-src');});}
 (async function(){for(let i=START;i<Math.min(END,W.length);i++){try{await one(i,W[i]);}catch(e){}}
 document.title='meta';
-const imgs=[].slice.call(document.querySelectorAll('img[data-src]'));
+const imgs=new URLSearchParams(location.search).get('pick')?[]:[].slice.call(document.querySelectorAll('img[data-src]'));
 for(const im of imgs){await loadImg(im);if(!im.naturalWidth){await new Promise(r=>setTimeout(r,1500));im.removeAttribute('src');await loadImg(im);}}
 const pick=new URLSearchParams(location.search).get('pick');
-if(pick){const out={};pick.split(',').forEach(function(p){const a=p.split(':');const en=W[+a[0]][0];const c=(all[en]||[]).find(x=>x.k==+a[1]);if(c)out[en]={t:c.t,page:c.page,lic:c.lic,artist:c.artist,thumb:c.thumb};});document.getElementById('data').value=JSON.stringify(out);}
+if(pick){const out={};pick.split(',').forEach(function(p){const a=p.split(':');const en=W[+a[0]][0];const c=(all[en]||[]).find(x=>x.k==+a[1]);out[en]=c?{t:c.t,page:c.page,lic:c.lic,artist:c.artist,thumb:c.thumb}:'MISSING';});document.getElementById('data').value=JSON.stringify(out);}
 document.title='done';})();
 </script></body></html>
