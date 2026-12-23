@@ -48,6 +48,12 @@ let editingCardId = null;
 let editFrontImage = "";
 let editBackImage = "";
 
+// Вид карточки в форме: "word" — слово и перевод, "picture" — картинка и слово
+let cardKind = "word";
+
+// Текст лицевой стороны, который был у карточки с картинкой до изменения
+let keptFrontText = "";
+
 // Очередь карточек на повторение в текущем занятии
 let studyQueue = [];
 
@@ -290,8 +296,9 @@ function makePicture(src, lazy) {
 
 
 // Фото с Викисклада: только этот адрес, без кавычек и пробелов
+// Картинка по ссылке: готовые фото с Викисклада и ссылки, которые вставили сами
 function isWebPicture(value) {
-    return typeof value === "string" && /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[^\s"'<>\\]+$/.test(value);
+    return typeof value === "string" && value.length <= 2000 && /^https:\/\/[^\s"'<>\\]+$/.test(value);
 }
 
 
@@ -666,21 +673,50 @@ function resetCardForm() {
 
     document.getElementById("frontInput").value = "";
     document.getElementById("backInput").value = "";
+    document.getElementById("imageLinkInput").value = "";
     editFrontImage = "";
     editBackImage = "";
+    keptFrontText = "";
     refreshImagePreviews();
     document.getElementById("editorTitle").textContent = "Новая карточка";
     document.getElementById("saveCardButton").textContent = "Добавить карточку";
     document.getElementById("cancelEditButton").hidden = true;
+    setCardKind(cardKind);
+}
+
+
+// Переключаем форму: слово или картинка
+function setCardKind(kind) {
+    cardKind = kind === "picture" ? "picture" : "word";
+    const picture = cardKind === "picture";
+    document.getElementById("kindWordButton").setAttribute("aria-pressed", String(!picture));
+    document.getElementById("kindPictureButton").setAttribute("aria-pressed", String(picture));
+    document.getElementById("wordFields").hidden = picture;
+    document.getElementById("pictureFields").hidden = !picture;
+    document.getElementById("kindHint").textContent = picture
+        ? "Картинка на лицевой стороне, слово на обороте."
+        : "Слово на лицевой стороне, перевод на обороте.";
+    document.getElementById("backLabel").textContent = picture ? "Слово на обороте" : "Перевод или ответ";
+    document.getElementById("backInput").placeholder = picture ? "Например: ladder — лестница" : "Например: огнетушитель";
 }
 
 
 function saveCard() {
-    const front = document.getElementById("frontInput").value.trim();
+    const picture = cardKind === "picture";
+    const front = picture ? keptFrontText : document.getElementById("frontInput").value.trim();
     const back = document.getElementById("backInput").value.trim();
+    const frontImage = picture ? editFrontImage : "";
 
-    if ((front === "" && !editFrontImage) || (back === "" && !editBackImage)) {
-        alert("На каждой стороне нужен текст или картинка.");
+    if (picture && !frontImage) {
+        alert("Добавь картинку: фото из галереи или ссылку.");
+        return;
+    }
+    if (!picture && front === "") {
+        alert("Напиши слово или вопрос.");
+        return;
+    }
+    if (back === "" && !editBackImage) {
+        alert(picture ? "Напиши слово для оборота." : "Напиши перевод или ответ.");
         return;
     }
 
@@ -690,7 +726,7 @@ function saveCard() {
             id: makeId(),
             front: front,
             back: back,
-            frontImage: editFrontImage,
+            frontImage: frontImage,
             backImage: editBackImage,
             interval: 0,
             due: Date.now(),
@@ -705,7 +741,7 @@ function saveCard() {
         if (card) {
             card.front = front;
             card.back = back;
-            card.frontImage = editFrontImage;
+            card.frontImage = frontImage;
             card.backImage = editBackImage;
         }
     }
@@ -714,17 +750,23 @@ function saveCard() {
     resetCardForm();
     renderCardList();
 
-    // Ставим курсор обратно в первое поле, чтобы сразу писать следующую
-    document.getElementById("frontInput").focus();
+    // Ставим курсор обратно, чтобы сразу делать следующую
+    if (!picture) {
+        document.getElementById("frontInput").focus();
+    }
 }
 
 
 function startEditCard(card) {
     editingCardId = card.id;
 
-    document.getElementById("frontInput").value = card.front;
+    const image = cleanImage(card.frontImage);
+    setCardKind(image ? "picture" : "word");
+    document.getElementById("frontInput").value = image ? "" : card.front;
     document.getElementById("backInput").value = card.back;
-    editFrontImage = cleanImage(card.frontImage);
+    document.getElementById("imageLinkInput").value = "";
+    keptFrontText = image ? card.front : "";
+    editFrontImage = image;
     editBackImage = cleanImage(card.backImage);
     refreshImagePreviews();
     document.getElementById("editorTitle").textContent = "Изменение карточки";
@@ -732,7 +774,6 @@ function startEditCard(card) {
     document.getElementById("cancelEditButton").hidden = false;
 
     window.scrollTo(0, 0);
-    document.getElementById("frontInput").focus();
 }
 
 
@@ -1018,22 +1059,68 @@ document.addEventListener("keydown", function(event) {
 // ---------- Картинки на карточках ----------
 
 function refreshImagePreviews() {
-    [["front", editFrontImage], ["back", editBackImage]].forEach(function(pair) {
-        const preview = document.getElementById(pair[0] + "ImagePreview");
-        const clear = document.getElementById(pair[0] + "ImageClear");
-        const button = document.getElementById(pair[0] + "ImageButton");
-        if (!preview) {
-            return;
+    const preview = document.getElementById("frontImagePreview");
+    const has = !!editFrontImage;
+    preview.hidden = !has;
+    if (has) {
+        if (isWebPicture(editFrontImage)) {
+            preview.referrerPolicy = "no-referrer";
         }
-        preview.hidden = !pair[1];
-        if (pair[1]) {
-            preview.src = pair[1];
-        } else {
-            preview.removeAttribute("src");
+        preview.src = editFrontImage;
+    } else {
+        preview.removeAttribute("src");
+    }
+    document.getElementById("pictureEmpty").hidden = has;
+    document.getElementById("frontImageClear").hidden = !has;
+    document.getElementById("frontImageButton").textContent = has ? "Другое фото" : "Фото из галереи или камеры";
+}
+
+
+// Ссылку из поиска картинок превращаем в ссылку на саму картинку.
+// Google и Яндекс прячут её внутри своей ссылки (imgurl= и img_url=).
+function normalizePictureLink(text) {
+    let link = String(text || "").trim();
+    if (link === "") {
+        return "";
+    }
+    try {
+        const url = new URL(link);
+        const inner = url.searchParams.get("imgurl") || url.searchParams.get("img_url") || url.searchParams.get("mediaurl");
+        if (inner) {
+            link = inner;
         }
-        clear.hidden = !pair[1];
-        button.textContent = pair[1] ? "Заменить картинку" : "Добавить картинку";
-    });
+    } catch (error) {
+        return "";
+    }
+    link = link.replace(/^http:\/\//i, "https://");
+    return isWebPicture(link) ? link : "";
+}
+
+
+function usePictureLink() {
+    const input = document.getElementById("imageLinkInput");
+    const hint = document.getElementById("linkHint");
+    const link = normalizePictureLink(input.value);
+    if (!link) {
+        hint.textContent = "Это не похоже на ссылку. Она должна начинаться с https://";
+        hint.classList.add("hint-error");
+        return;
+    }
+    hint.textContent = "Проверяю ссылку…";
+    hint.classList.remove("hint-error");
+    const test = new Image();
+    test.referrerPolicy = "no-referrer";
+    test.onload = function() {
+        editFrontImage = link;
+        input.value = "";
+        hint.textContent = "Картинка добавлена.";
+        refreshImagePreviews();
+    };
+    test.onerror = function() {
+        hint.textContent = "По этой ссылке картинка не открылась. Нужна ссылка на саму картинку: подержи палец на картинке и выбери «Копировать адрес изображения».";
+        hint.classList.add("hint-error");
+    };
+    test.src = link;
 }
 
 
@@ -1066,40 +1153,49 @@ function shrinkPicture(file, done) {
 }
 
 
-["front", "back"].forEach(function(side) {
-    const button = document.getElementById(side + "ImageButton");
-    const input = document.getElementById(side + "ImageInput");
-    const clear = document.getElementById(side + "ImageClear");
-    if (!button) {
+document.getElementById("frontImageButton").onclick = function() {
+    document.getElementById("frontImageInput").click();
+};
+
+document.getElementById("frontImageInput").addEventListener("change", function() {
+    const input = document.getElementById("frontImageInput");
+    const file = input.files[0];
+    input.value = "";
+    if (!file) {
         return;
     }
-    button.onclick = function() {
-        input.click();
-    };
-    input.addEventListener("change", function() {
-        const file = input.files[0];
-        input.value = "";
-        if (!file) {
-            return;
-        }
-        shrinkPicture(file, function(url) {
-            if (side === "front") {
-                editFrontImage = url;
-            } else {
-                editBackImage = url;
-            }
-            refreshImagePreviews();
-        });
-    });
-    clear.onclick = function() {
-        if (side === "front") {
-            editFrontImage = "";
-        } else {
-            editBackImage = "";
-        }
+    shrinkPicture(file, function(url) {
+        editFrontImage = url;
         refreshImagePreviews();
-    };
+    });
 });
+
+document.getElementById("frontImageClear").onclick = function() {
+    editFrontImage = "";
+    refreshImagePreviews();
+};
+
+document.getElementById("imageLinkButton").onclick = usePictureLink;
+
+document.getElementById("imageLinkInput").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        usePictureLink();
+    }
+});
+
+// Вставили ссылку из буфера: сразу проверяем, без лишнего нажатия
+document.getElementById("imageLinkInput").addEventListener("paste", function() {
+    setTimeout(usePictureLink, 0);
+});
+
+document.getElementById("kindWordButton").onclick = function() {
+    setCardKind("word");
+};
+
+document.getElementById("kindPictureButton").onclick = function() {
+    setCardKind("picture");
+};
 
 
 // Первый показ страницы

@@ -911,3 +911,87 @@ footer {
         max-height: 180px;
     }
 }
+
+/* ---------- Вид новой карточки: слово или картинка ---------- */
+
+.kind-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    margin: 6px 0 4px;
+    border: 1px solid var(--gh-border, #3d444d);
+    border-radius: 10px;
+    background: var(--gh-canvas-subtle, rgba(127, 127, 127, 0.08));
+}
+
+.kind-button {
+    min-height: 42px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--gh-fg-muted, #9198a1);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kind-button[aria-pressed="true"] {
+    background: var(--gh-canvas, #0d1117);
+    border-color: var(--gh-border, #3d444d);
+    color: var(--gh-fg, #f0f6fc);
+}
+
+.kind-hint {
+    margin: 0 0 12px;
+}
+
+.picture-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    padding: 8px;
+    border: 1px dashed var(--gh-border, #3d444d);
+    border-radius: 10px;
+    background: var(--gh-canvas-subtle, rgba(127, 127, 127, 0.06));
+}
+
+.picture-box-image {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+.picture-box-empty {
+    color: var(--gh-fg-muted, #9198a1);
+    font-size: 14px;
+}
+
+.link-label {
+    display: block;
+    margin-top: 14px;
+}
+
+.link-row {
+    display: flex;
+    gap: 8px;
+}
+
+.link-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.hint-error {
+    color: var(--gh-danger, #f85149);
+}
+
+@media (max-width: 640px) {
+    .image-pick .secondary-button {
+        flex: 1;
+        min-height: 44px;
+    }
+}
