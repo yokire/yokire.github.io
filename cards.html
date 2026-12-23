@@ -84,10 +84,16 @@
 
 <section class="page-hero">
     <h1>Карточки</h1>
-    <p>Учите слова и термины: лицевая сторона, ответ, оценка</p>
+    <p>Учите слова и термины на карточках или проверяйте себя тестами</p>
 </section>
 
-<main>
+<!-- Переключатель: карточки или тесты -->
+<div class="mode-switch" role="tablist" aria-label="Что открыть">
+    <button type="button" class="mode-tab is-active" id="modeCards" role="tab" aria-selected="true">Карточки</button>
+    <button type="button" class="mode-tab" id="modeTests" role="tab" aria-selected="false">Тесты</button>
+</div>
+
+<main id="cardsMain">
 
     <!-- 1. СПИСОК КОЛОД -->
 
@@ -248,6 +254,11 @@
 
 </main>
 
+<!-- ТЕСТЫ: готовые по темам и свои. Всё рисует tests.js -->
+<main id="testsMain" hidden>
+    <div id="testsRoot"></div>
+</main>
+
 <!-- Нижняя панель как в приложении. Видна только на телефоне -->
 <nav class="gh-bottom-nav" aria-label="Разделы сайта на телефоне">
     <a href="index.html">
@@ -294,6 +305,8 @@
 
 <!-- Скрипт подключаем в конце, когда вся страница уже загружена -->
 <script src="cards.js"></script>
+<script src="tests-bank.js"></script>
+<script src="tests.js"></script>
 
 </body>
 </html>

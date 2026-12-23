@@ -2,7 +2,7 @@
     АККАУНТ: ВХОД ЧЕРЕЗ GOOGLE И ОБЩИЕ ЗАПИСИ НА ТЕЛЕФОНЕ И ПК
 
     Кнопка «Войти» справа вверху. После входа записи разделов
-    («Финансы», «План ТВ», карточки, настройки читалки и PIN-код
+    («Финансы», «План ТВ», карточки, тесты, настройки читалки и PIN-код
     финансов) хранятся в аккаунте и одинаковы на всех устройствах.
     Без входа всё работает как раньше: записи лежат только в этом
     браузере.
@@ -23,7 +23,7 @@
     const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
 
     // Что хранится в аккаунте (ключи localStorage)
-    const KEYS = ["financeData", "financePin", "plansData", "plansClearedV1", "myFlashcardDecks", "readerSettings"];
+    const KEYS = ["financeData", "financePin", "plansData", "plansClearedV1", "myFlashcardDecks", "readerSettings", "myTests", "testMistakes"];
     const META_KEY = "accountSync";
     const RELOAD_KEY = "accountReloaded";
 
@@ -93,7 +93,8 @@
             (fin && hasNumber(fin.months)) ||
             localValue("financePin") ||
             (plans && Array.isArray(plans.items) && plans.items.length) ||
-            (Array.isArray(decks) && decks.length)
+            (Array.isArray(decks) && decks.length) ||
+            (Array.isArray(parse("myTests")) && parse("myTests").length)
         );
     }
 
