@@ -811,6 +811,10 @@
         wrap.appendChild(p);
         wrap.appendChild(side);
         show([wrap]);
+        // Новый вопрос на телефоне: прокрутка к началу, чтобы был виден таймер
+        if (!reveal && window.innerWidth < 768) {
+            window.scrollTo(0, 0);
+        }
         update(s);
         startTick();
     }

@@ -556,4 +556,13 @@ li.is-me {
     .qz-players.is-lobby {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    /* Во время игры на телефоне картина не нужна: вопрос сразу сверху */
+    body:has(.qz-game, .qz-count) .page-hero {
+        display: none;
+    }
+
+    body:has(.qz-game, .qz-count) main {
+        padding-top: 14px;
+    }
 }
