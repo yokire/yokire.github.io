@@ -1,0 +1,568 @@
+/*
+    КВИЗ: ТУРНИР ПО СЕТИ
+
+    Вид экранов раздела «Квиз». Цвета берутся из dashboard.css
+    (--card, --text, --grass и другие), поэтому раздел меняется вместе
+    с временем года и темой. Кнопки ответов те же, что в тестах (.t-option).
+*/
+
+.qz {
+    display: grid;
+    gap: 18px;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.qz-panel {
+    padding: 24px;
+}
+
+.qz-panel > h2 {
+    margin: 0 0 8px;
+    font: 800 22px/1.25 var(--plain);
+    color: var(--text);
+}
+
+.qz-muted {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.qz-sub {
+    margin: 22px 0 10px;
+    font: 700 15px/1.3 var(--plain);
+    color: var(--text);
+}
+
+.qz-standing .qz-sub {
+    margin-top: 0;
+}
+
+.qz-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.qz-err {
+    margin: 10px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--seal);
+}
+
+.qz-back {
+    margin-top: 14px;
+}
+
+/* Поле и кнопка в одну строку */
+.qz-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.qz-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 14px;
+    min-height: 46px;
+    font: 500 16px/1 var(--plain);
+    color: var(--text);
+    background: var(--card-2);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+}
+
+.qz-form input:focus {
+    border-color: var(--text);
+    outline: none;
+}
+
+.qz-code-input {
+    font: 400 22px/1 var(--display) !important;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.qz-steps {
+    margin: 6px 0 0;
+    padding-left: 22px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+}
+
+/* Мой ник над всем */
+.qz-me {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 0 4px;
+}
+
+.qz-me strong {
+    font: 400 20px/1.2 var(--display);
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+/* Главный экран: слева создать, справа вход по коду и лучшие */
+.qz-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.qz-side,
+.qz-return {
+    display: grid;
+    gap: 18px;
+}
+
+.qz-return:empty {
+    display: none;
+}
+
+.qz-label {
+    margin: 18px 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.qz-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.qz-chip {
+    min-height: 40px;
+    padding: 0 14px;
+    font: 600 14px/1.2 var(--plain);
+    color: var(--text);
+    background: var(--card-2);
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.qz-chip:hover:not(:disabled) {
+    border-color: var(--line-strong);
+}
+
+.qz-chip[aria-pressed="true"] {
+    color: var(--ink);
+    background: var(--grass);
+}
+
+.qz-chip:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.qz-big {
+    min-height: 52px;
+    padding: 0 26px;
+    font-size: 17px;
+}
+
+.qz-home .qz-big {
+    margin-top: 24px;
+}
+
+.qz-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    color: var(--text);
+    border-top: 1px solid var(--line);
+}
+
+.qz-row:first-of-type {
+    border-top: 0;
+}
+
+/* Списки игроков и лучших */
+.qz-board,
+.qz-players,
+.qz-podium {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.qz-board li,
+.qz-players li,
+.qz-podium li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    color: var(--text);
+    background: var(--card-2);
+    border-radius: 12px;
+}
+
+.qz-board li .qz-muted {
+    margin-left: auto;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+li.is-me {
+    box-shadow: inset 0 0 0 2px var(--grass);
+}
+
+.qz-place {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    font: 700 13px/26px var(--plain);
+    text-align: center;
+    color: var(--text);
+    background: var(--card);
+    border-radius: 8px;
+}
+
+.qz-nick {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qz-nick small {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.qz-score {
+    flex: none;
+    min-width: 48px;
+    font: 700 16px/1 var(--plain);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.qz-tick {
+    flex: none;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.qz-tick.is-on {
+    font-weight: 700;
+    color: var(--gh-success, #237a48);
+}
+
+.qz-gain {
+    flex: none;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.qz-gain.is-right {
+    color: var(--gh-success, #237a48);
+}
+
+.qz-gain.is-wrong {
+    color: var(--muted);
+}
+
+.qz-players.is-lobby {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+/* Шапка экрана турнира */
+.qz-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.qz-title {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.qz-title strong {
+    font: 700 17px/1.3 var(--plain);
+    color: var(--text);
+}
+
+.qz-net {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--seal);
+}
+
+/* Лобби: большой код */
+.qz-lobby {
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+.qz-code {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 22px 12px;
+    background: var(--card-2);
+    border-radius: var(--round);
+}
+
+.qz-code strong {
+    font: 400 clamp(40px, 9vw, 64px)/1 var(--display);
+    letter-spacing: 0.16em;
+    color: var(--text);
+}
+
+.qz-code + .qz-actions {
+    justify-content: center;
+}
+
+.qz-foot {
+    align-items: center;
+    margin-top: 24px;
+}
+
+.qz-wait {
+    flex: 1;
+    margin: 0;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.qz-hint {
+    margin-top: 12px;
+}
+
+/* Отсчёт перед первым вопросом */
+.qz-count {
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.qz-count .qz-top {
+    justify-content: center;
+}
+
+.qz-count-num {
+    margin: 10px 0 18px;
+    font: 400 clamp(90px, 22vw, 150px)/1 var(--display);
+    color: var(--text);
+    animation: qz-pop 1s ease infinite;
+}
+
+@keyframes qz-pop {
+    0% { transform: scale(1.12); }
+    40% { transform: scale(1); }
+}
+
+/* Вопрос: слева вопрос, справа кто ответил */
+.qz-game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 18px;
+    align-items: start;
+}
+
+.qz-timer {
+    height: 10px;
+    overflow: hidden;
+    background: var(--card-2);
+    border-radius: 999px;
+}
+
+.qz-timer span {
+    display: block;
+    height: 100%;
+    background: var(--grass);
+    border-radius: inherit;
+    transition: width 0.1s linear;
+}
+
+:root[data-theme="light"] .qz-timer span {
+    background: var(--ink);
+}
+
+.qz-timer.is-low span {
+    background: var(--seal);
+}
+
+.qz-timer-num {
+    display: block;
+    margin: 8px 0 18px;
+    font: 700 14px/1 var(--plain);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.qz-play .qz-q {
+    margin: 0 0 20px;
+}
+
+.qz-options .t-option {
+    cursor: pointer;
+}
+
+.qz-options .t-option.is-picked {
+    background: var(--card-2);
+    border-color: var(--text);
+}
+
+.qz-options .t-option.is-picked .t-option-letter {
+    color: var(--ink);
+    background: var(--grass);
+}
+
+.qz-note:empty {
+    display: none;
+}
+
+.qz-note.is-right {
+    color: var(--gh-success, #237a48);
+}
+
+.qz-note.is-wrong {
+    color: var(--seal);
+}
+
+/* Итоги */
+.qz-final {
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+.qz-winner {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 24px 12px;
+    text-align: center;
+    color: var(--ink);
+    background: var(--grass);
+    border-radius: var(--round);
+}
+
+.qz-winner .qz-muted {
+    color: var(--ink);
+    opacity: 0.8;
+}
+
+.qz-winner strong {
+    font: 400 clamp(30px, 6vw, 46px)/1.1 var(--display);
+    overflow-wrap: anywhere;
+}
+
+.qz-mine {
+    margin: 16px 0;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.qz-podium li .qz-muted {
+    flex: none;
+    font-size: 13px;
+}
+
+.qz-podium li.is-top1 .qz-place {
+    color: #3b2a00;
+    background: #f2c94c;
+}
+
+.qz-podium li.is-top2 .qz-place {
+    color: #25303a;
+    background: #c9d3dc;
+}
+
+.qz-podium li.is-top3 .qz-place {
+    color: #3a1d0c;
+    background: #d9a072;
+}
+
+.qz-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    z-index: 1003;
+    max-width: min(420px, 90vw);
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--card);
+    background: var(--text);
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
+    transform: translateX(-50%);
+}
+
+/* Телефон и узкое окно */
+@media (max-width: 900px) {
+    .qz-home,
+    .qz-game {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 767px) {
+    .qz-panel {
+        padding: 18px;
+    }
+
+    .qz-form {
+        flex-wrap: wrap;
+    }
+
+    .qz-form input {
+        flex-basis: 100%;
+    }
+
+    .qz-form button {
+        flex: 1;
+    }
+
+    .qz-foot > * {
+        flex: 1 1 100%;
+    }
+
+    .qz-players.is-lobby {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Во время игры на телефоне картина не нужна: вопрос сразу сверху */
+    body:has(.qz-game, .qz-count) .page-hero {
+        display: none;
+    }
+
+    body:has(.qz-game, .qz-count) main {
+        padding-top: 14px;
+    }
+}

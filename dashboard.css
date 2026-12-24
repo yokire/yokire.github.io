@@ -4029,6 +4029,7 @@ html.fx-intro[data-theme="dark"]::after {
     [data-art="cards"] > .art { view-transition-name: art-cards; }
     [data-art="finance"] > .art { view-transition-name: art-finance; }
     [data-art="plans"] > .art { view-transition-name: art-plans; }
+    [data-art="quiz"] > .art { view-transition-name: art-quiz; }
 
     /* Подпись на картине вырастает в название раздела */
     [data-art="home"] .hero-text { view-transition-name: title-home; }
@@ -4036,6 +4037,7 @@ html.fx-intro[data-theme="dark"]::after {
     [data-art="cards"] :is(.tile-name, h1) { view-transition-name: title-cards; }
     [data-art="finance"] :is(.tile-name, h1) { view-transition-name: title-finance; }
     [data-art="plans"] :is(.tile-name, h1) { view-transition-name: title-plans; }
+    [data-art="quiz"] :is(.tile-name, h1) { view-transition-name: title-quiz; }
 
     .t-panel { view-transition-name: test-panel; }
     .page-hero > :is(.hero-tools, .mode-switch) { view-transition-name: hero-tools; }
@@ -4063,7 +4065,8 @@ html.fx-intro[data-theme="dark"]::after {
     ::view-transition-group(art-books),
     ::view-transition-group(art-cards),
     ::view-transition-group(art-finance),
-    ::view-transition-group(art-plans) {
+    ::view-transition-group(art-plans),
+    ::view-transition-group(art-quiz) {
         overflow: clip;
         border-radius: 24px;
     }
@@ -4073,7 +4076,8 @@ html.fx-intro[data-theme="dark"]::after {
         ::view-transition-group(art-books),
         ::view-transition-group(art-cards),
         ::view-transition-group(art-finance),
-        ::view-transition-group(art-plans) {
+        ::view-transition-group(art-plans),
+        ::view-transition-group(art-quiz) {
             border-radius: 0;
         }
     }
@@ -4082,7 +4086,8 @@ html.fx-intro[data-theme="dark"]::after {
     ::view-transition-old(art-books), ::view-transition-new(art-books),
     ::view-transition-old(art-cards), ::view-transition-new(art-cards),
     ::view-transition-old(art-finance), ::view-transition-new(art-finance),
-    ::view-transition-old(art-plans), ::view-transition-new(art-plans) {
+    ::view-transition-old(art-plans), ::view-transition-new(art-plans),
+    ::view-transition-old(art-quiz), ::view-transition-new(art-quiz) {
         width: 100%;
         height: 100%;
         object-fit: cover;
@@ -4093,6 +4098,7 @@ html.fx-intro[data-theme="dark"]::after {
     ::view-transition-group(title-cards),
     ::view-transition-group(title-finance),
     ::view-transition-group(title-plans),
+    ::view-transition-group(title-quiz),
     ::view-transition-group(hero-tools),
     ::view-transition-group(hero-note),
     ::view-transition-group(study-top),
@@ -4372,7 +4378,7 @@ html.fx-intro[data-theme="dark"]::after {
         bottom: calc(12px + env(safe-area-inset-bottom, 0px));
         left: 12px;
         z-index: 1000;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 2px;
         padding: 6px;
         background: var(--menu);
@@ -4392,6 +4398,14 @@ html.fx-intro[data-theme="dark"]::after {
         font: 600 11.5px/1 var(--plain);
         color: var(--ink-text);
         border-radius: 17px;
+    }
+
+    /* Шесть разделов на узком телефоне: подписи чуть мельче */
+    @media (max-width: 420px) {
+        .gh-bottom-nav a {
+            font-size: 10px;
+            letter-spacing: -0.01em;
+        }
     }
 
     .gh-bottom-nav svg,
