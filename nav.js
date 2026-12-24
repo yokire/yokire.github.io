@@ -110,7 +110,7 @@ window.smoothChange = function (update) {
     ещё до нажатия, и переход получается без ожидания.
 */
 (function () {
-    const PAGES = { "books.html": "books", "cards.html": "cards", "finance.html": "finance", "plans.html": "plans", "index.html": "home" };
+    const PAGES = { "books.html": "books", "cards.html": "cards", "finance.html": "finance", "plans.html": "plans", "quiz.html": "quiz", "index.html": "home" };
     const asked = {};
 
     function prepare(event) {

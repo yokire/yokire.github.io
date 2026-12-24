@@ -27,19 +27,19 @@
     const PICS = {
         spring: {
             home: ["yoshino", "yoshino", "arashiyama", "arashiyama"],
-            books: "gotenyama", cards: "umezawa", finance: "mitsui", plans: "rider"
+            books: "gotenyama", cards: "umezawa", finance: "mitsui", plans: "rider", quiz: "arashiyama"
         },
         summer: {
             home: ["redfuji", "wave", "ryogoku", "ryogokunight"],
-            books: "karasaki", cards: "kazusa", finance: "onden", plans: "dragon"
+            books: "karasaki", cards: "kazusa", finance: "onden", plans: "dragon", quiz: "ryogoku"
         },
         autumn: {
             home: ["tatsuta", "tatsuta", "mii", "nagakubo"],
-            books: "ishiyama", cards: "ejiri", finance: "nihonbashi", plans: "daimotsu"
+            books: "ishiyama", cards: "ejiri", finance: "nihonbashi", plans: "daimotsu", quiz: "mii"
         },
         winter: {
             home: ["koishikawa", "koishikawa", "kanbara", "kanbara"],
-            books: "hira", cards: "gion", finance: "kameyama", plans: "ronin"
+            books: "hira", cards: "gion", finance: "kameyama", plans: "ronin", quiz: "kanbara"
         }
     };
     const NAMES = Object.keys(PICS);

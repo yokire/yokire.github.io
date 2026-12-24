@@ -743,6 +743,10 @@
         const before = user && user.id;
         user = session ? session.user : null;
         render();
+        // Другие разделы (например «Квиз») узнают, что человек вошёл или вышел
+        if ((user && user.id) !== before) {
+            window.dispatchEvent(new Event("accountchange"));
+        }
         if (!user) {
             const m = readMeta();
             if (m.uid) {
@@ -769,12 +773,19 @@
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         });
         client.auth.onAuthStateChange(function (event, session) {
+
             // Открыли ссылку из письма «новый пароль»: спрашиваем новый пароль
             if (event === "PASSWORD_RECOVERY") {
                 setTimeout(function () { openAuth("newpass"); }, 0);
             }
             // сеть и запросы запускаем после обработчика, как советует Supabase
-            setTimeout(function () { onSession(session); }, 0);
+            setTimeout(function () {
+                onSession(session);
+                if (event === "INITIAL_SESSION") {
+                    ready = true;
+                    window.dispatchEvent(new Event("accountchange"));
+                }
+            }, 0);
         });
         document.addEventListener("visibilitychange", function () {
             if (document.visibilityState === "visible" && user && Date.now() - lastSync > 20000) {
@@ -789,6 +800,7 @@
     }
 
     let loading = false;
+    let ready = false;
 
     function loadLib() {
         if (window.supabase || loading) {
@@ -808,6 +820,15 @@
 
     // Для проверок: window.__account
     window.__account = { sync: syncNow, keys: KEYS };
+
+    // Для других разделов: тот же вход, без второго подключения к Supabase.
+    // ready() — подключение готово и уже известно, вошёл ли человек
+    window.siteAccount = {
+        client: function () { return client; },
+        user: function () { return user; },
+        ready: function () { return ready; },
+        open: function (mode) { openAuth(mode || "login"); }
+    };
 
     loadLib();
 })();
