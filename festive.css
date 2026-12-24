@@ -1,3 +1,6 @@
+/* Слой base: основа. Правила из dashboard.css всегда главнее этих */
+@layer base {
+
 /*
     НОВЫЙ ВИД САЙТА: ДВИЖЕНИЕ И НОВОГОДНЕЕ НАСТРОЕНИЕ
 
@@ -1411,4 +1414,6 @@ html.fx-reveal-ready .fx-reveal.is-shown {
     .fx-snow {
         display: none;
     }
+}
+
 }

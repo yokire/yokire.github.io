@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 
     <title>Экспериментальный сайт</title>
-    <meta name="theme-color" content="#010409">
+    <meta name="theme-color" content="#10243b">
     <!-- Значок сайта во вкладке и на телефоне -->
     <link rel="icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -16,58 +16,59 @@
     <!-- Тема ставится до показа страницы, чтобы не мигал другой цвет -->
     <script>
         (function () {
+            var root = document.documentElement;
             try {
                 var t = localStorage.getItem("siteTheme");
                 if (t !== "light" && t !== "dark") {
                     t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
                 }
-                document.documentElement.setAttribute("data-theme", t);
-                if (t === "light") {
-                    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f8fa");
-                }
+                root.setAttribute("data-theme", t);
                 // Новогоднее оформление: с 1 декабря по 14 января, или как выбрано кнопкой
                 var now = new Date(), mo = now.getMonth(), da = now.getDate();
                 var fx = localStorage.getItem("siteFestive");
                 if (fx !== "on" && fx !== "off") {
                     fx = (mo === 11 && da >= 1) || (mo === 0 && da <= 14) ? "on" : "off";
                 }
-                document.documentElement.setAttribute("data-festive", fx);
-                // Заставка один раз за визит, если на устройстве не выключена анимация
+                root.setAttribute("data-festive", fx);
+                // Раздвижные двери один раз за визит, если на устройстве не выключена анимация
                 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("introSeen")) {
-                    document.documentElement.classList.add("fx-intro");
+                    root.classList.add("fx-intro");
                     sessionStorage.setItem("introSeen", "1");
                 }
             } catch (e) {}
+            // Пришли с другой страницы сайта: картина уже переехала сюда, второй раз её не раскрываем
+            window.addEventListener("pagereveal", function (e) {
+                if (e.viewTransition) {
+                    root.classList.add("vt");
+                }
+            });
         })();
     </script>
 
-    <!-- Базовые стили (общие с карточками) -->
-    <link rel="stylesheet" href="cards.css?v=20261224b">
+    <!-- Шрифты и картины лежат на самом сайте, в папках fonts и art -->
+    <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/dela-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 
-    <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
-    <link rel="stylesheet" href="theme.css?v=20261223b">
-
-    <!-- Оформление в стиле GitHub. Подключается последним, поэтому главнее остальных -->
-    <link rel="stylesheet" href="github.css?v=20261223b">
-
-    <!-- Движение и новогоднее настроение. Самый последний -->
-    <link rel="stylesheet" href="festive.css?v=20261223b">
-    <!-- Вид «панель управления»: шрифт и стили, подключаются последними -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="dashboard.css?v=20261224a">
+    <!-- Основа. Последним всегда dashboard.css: в нём весь нынешний вид сайта -->
+    <link rel="stylesheet" href="cards.css?v=20261224p">
+    <link rel="stylesheet" href="theme.css?v=20261224p">
+    <link rel="stylesheet" href="github.css?v=20261224p">
+    <link rel="stylesheet" href="festive.css?v=20261224p">
+    <link rel="stylesheet" href="dashboard.css?v=20261224p">
+    <!-- Стили применяются сразу, и страница показывается уже собранной:
+         без этого переход между страницами срабатывал бы через раз -->
+    <script>getComputedStyle(document.documentElement).opacity;</script>
+    <link rel="expect" href="#ready" blocking="render">
 </head>
 
 <body>
 
-<!-- Верхняя полоса в стиле GitHub: название сайта, кнопка темы и вкладки -->
+<!-- Меню: на компьютере слева, на телефоне полоса сверху -->
 <header class="gh-header">
     <div class="gh-header-row">
         <a class="gh-logo" href="index.html" aria-label="На главную">Y</a>
         <div class="gh-breadcrumb">
             <a class="gh-owner" href="index.html">yokire</a>
-            <span class="gh-slash">/</span>
             <a class="gh-repo" href="index.html">Экспериментальный сайт</a>
         </div>
         <div class="gh-header-actions">
@@ -79,152 +80,136 @@
     </div>
 
     <nav class="gh-tabs" id="siteTabs" aria-label="Разделы сайта">
-        <a href="index.html">
+        <a href="index.html" aria-current="page">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
             <span>Главная</span>
         </a>
         <a href="books.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
-            <span>Читать книгу</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.8 7 4.2 3 4.5v14c4-.3 7 .3 9 2 2-1.7 5-2.3 9-2v-14c-4-.3-7 .3-9 2z"></path><path d="M12 6.5v14"></path></svg>
+            <span>Книги</span>
         </a>
         <a href="cards.html">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
             <span>Карточки</span>
         </a>
         <a href="finance.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
-            <span>Финансовый расчёт</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"></path></svg>
+            <span>Финансы</span>
         </a>
         <a href="plans.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"></path></svg>
             <span>План ТВ</span>
         </a>
     </nav>
 </header>
 
-<main class="dash">
+<!-- Картина главной меняется: утро, день, вечер, ночь. В новогоднем виде — зимние -->
+<section class="page-hero home-hero" id="homeHero" data-art="home">
+    <div class="art" aria-hidden="true">
+        <div class="art-move"><img id="homeArt" sizes="(min-width: 768px) 100vw, 150vw" alt="" decoding="async" fetchpriority="high"></div>
+    </div>
+    <script>
+        window.setHomeArt = function () {
+            var h = new Date().getHours();
+            var part = h >= 5 && h < 11 ? "morning" : h >= 11 && h < 17 ? "day" : h >= 17 && h < 22 ? "evening" : "night";
+            var winter = document.documentElement.getAttribute("data-festive") === "on";
+            var pics = winter
+                ? { morning: "kameyama", day: "kameyama", evening: "kanbara", night: "kanbara" }
+                : { morning: "redfuji", day: "wave", evening: "ryogoku", night: "nagakubo" };
+            var name = pics[part];
+            var img = document.getElementById("homeArt");
+            if (document.getElementById("homeHero").getAttribute("data-scene") !== name) {
+                document.getElementById("homeHero").setAttribute("data-scene", name);
+                img.srcset = "art/" + name + "-s.webp 900w, art/" + name + ".webp 1800w";
+                img.src = "art/" + name + ".webp";
+            }
+            return part;
+        };
+        window.setHomeArt();
+    </script>
 
-    <!-- Приветствие и дата -->
-    <div class="dash-top">
-        <div>
-            <h1 class="dash-hello">С возвращением<span id="dashName"></span>!</h1>
-            <p class="dash-sub" id="dashDate"></p>
-        </div>
+    <div class="hero-text">
+        <p class="hero-date" id="dashDate"></p>
+        <h1 id="dashHello">Добрый день</h1>
+    </div>
+    <div class="hero-tools" id="heroTools"></div>
+</section>
+
+<main class="home">
+
+    <!-- Разделы: у каждого своя картина. При нажатии она вырастает в шапку раздела -->
+    <nav class="tiles" aria-label="Разделы">
+        <a class="tile" href="books.html" data-art="books">
+            <span class="art"><img src="art/ishiyama-s.webp" alt="" decoding="async"></span>
+            <span class="tile-name">Книги</span>
+        </a>
+        <a class="tile" href="cards.html" data-art="cards">
+            <span class="art"><img src="art/ejiri-s.webp" alt="" decoding="async"></span>
+            <span class="tile-name">Карточки</span>
+            <span class="stamp" id="secDue" hidden></span>
+        </a>
+        <a class="tile" href="finance.html" data-art="finance">
+            <span class="art"><img src="art/mitsui-s.webp" alt="" decoding="async"></span>
+            <span class="tile-name">Финансы</span>
+        </a>
+        <a class="tile" href="plans.html" data-art="plans">
+            <span class="art"><img src="art/dragon-s.webp" alt="" decoding="async"></span>
+            <span class="tile-name">План ТВ</span>
+        </a>
+    </nav>
+
+    <div class="home-row">
+        <!-- Сколько карточек ждёт повторения в ближайшие 7 дней -->
+        <section class="panel panel-ink" aria-labelledby="chartTitle">
+            <h2 id="chartTitle">Повторения на неделю</h2>
+            <div class="week" id="dashChart"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="decksTitle">
+            <div class="section-head">
+                <h2 id="decksTitle">Колоды</h2>
+                <a class="round-link" href="cards.html" aria-label="Открыть карточки">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                </a>
+            </div>
+            <ul class="deck-list" id="dashDecks"></ul>
+        </section>
     </div>
 
-    <div class="dash-grid">
-
-        <!-- Левая колонка -->
-        <div class="dash-main">
-
-            <div class="dash-head">
-                <h2>Разделы</h2>
-            </div>
-            <div class="dash-sections">
-                <a class="dash-sec" href="books.html">
-                    <span class="dash-chip chip-peach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg></span>
-                    <strong>Книги</strong>
-                    <small>Читалка</small>
-                    <span class="dash-sec-row"><span><em>Формат</em><b>ePub, PDF</b></span><span><em>Вход</em><b>PIN</b></span></span>
-                </a>
-                <a class="dash-sec" href="cards.html">
-                    <span class="dash-chip chip-mint"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg></span>
-                    <strong>Карточки</strong>
-                    <small>Колоды и тесты</small>
-                    <span class="dash-sec-row"><span><em>Повторить</em><b id="secDue">0</b></span><span><em>Колод</em><b id="secDecks">0</b></span></span>
-                </a>
-                <a class="dash-sec" href="finance.html">
-                    <span class="dash-chip chip-lilac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg></span>
-                    <strong>Финансы</strong>
-                    <small>Расходы, ₸</small>
-                    <span class="dash-sec-row"><span><em>Месяц</em><b id="secMonth"></b></span><span><em>Вход</em><b>PIN</b></span></span>
-                </a>
-                <a class="dash-sec" href="plans.html">
-                    <span class="dash-chip chip-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg></span>
-                    <strong>План ТВ</strong>
-                    <small>Кино и игры</small>
-                    <span class="dash-sec-row"><span><em>В планах</em><b id="secPlanned">0</b></span><span><em>Готово</em><b id="secDone">0</b></span></span>
+    <div class="home-row is-wide-left">
+        <section class="plan-strip" aria-labelledby="planTitle">
+            <div class="section-head">
+                <h2 id="planTitle">Из плана</h2>
+                <a class="round-link" href="plans.html" aria-label="Открыть План ТВ">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
                 </a>
             </div>
+            <div class="posters" id="dashPlans"></div>
+        </section>
 
-            <div class="dash-two">
-                <!-- Сколько карточек ждёт повторения в ближайшие 7 дней -->
-                <section class="dash-box" aria-labelledby="chartTitle">
-                    <div class="dash-head">
-                        <h2 id="chartTitle">Повторения на неделю</h2>
-                    </div>
-                    <p class="dash-note" id="chartNote"></p>
-                    <div class="dash-chart" id="dashChart"></div>
-                </section>
-
-                <!-- Что можно сделать сегодня -->
-                <section class="dash-box" aria-labelledby="todayTitle">
-                    <div class="dash-head">
-                        <h2 id="todayTitle">На сегодня</h2>
-                    </div>
-                    <ul class="dash-todo" id="dashToday"></ul>
-                </section>
+        <section class="panel cal" aria-label="Календарь">
+            <div class="cal-head">
+                <button type="button" id="calPrev" aria-label="Предыдущий месяц">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+                </button>
+                <strong id="calTitle"></strong>
+                <button type="button" id="calNext" aria-label="Следующий месяц">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                </button>
             </div>
-
-            <section class="dash-box" aria-labelledby="planTitle">
-                <div class="dash-head">
-                    <h2 id="planTitle">Из плана</h2>
-                    <a class="dash-link" href="plans.html">Весь список</a>
-                </div>
-                <ul class="dash-list" id="dashPlans"></ul>
-            </section>
-        </div>
-
-        <!-- Правая колонка -->
-        <aside class="dash-side">
-            <a class="dash-promo" href="books.html">
-                <span class="dash-promo-logo"><span class="gh-logo" aria-hidden="true">Y</span> Читалка</span>
-                <strong>Читайте с того места, где остановились</strong>
-                <span class="dash-promo-text">Книги, закладки и место чтения на всех устройствах</span>
-                <span class="dash-promo-btn">Открыть</span>
-                <svg class="dash-promo-art" viewBox="0 0 120 120" aria-hidden="true">
-                    <rect x="22" y="78" width="76" height="14" rx="4" fill="#d6f36a"></rect>
-                    <rect x="28" y="64" width="66" height="14" rx="4" fill="#b8a9ff"></rect>
-                    <rect x="18" y="50" width="78" height="14" rx="4" fill="#fdb48c"></rect>
-                    <rect x="30" y="36" width="60" height="14" rx="4" fill="#ffffff"></rect>
-                    <path d="M60 18c-8 0-14 4-14 4v12s6-4 14-4 14 4 14 4V22s-6-4-14-4z" fill="#d6f36a"></path>
-                </svg>
-            </a>
-
-            <section class="dash-box dash-cal" aria-label="Календарь">
-                <div class="dash-cal-head">
-                    <button type="button" id="calPrev" aria-label="Предыдущий месяц">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
-                    </button>
-                    <strong id="calTitle"></strong>
-                    <button type="button" id="calNext" aria-label="Следующий месяц">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
-                    </button>
-                </div>
-                <div class="dash-cal-grid" id="calGrid"></div>
-            </section>
-
-            <section class="dash-box" aria-labelledby="decksTitle">
-                <div class="dash-head">
-                    <h2 id="decksTitle">Колоды</h2>
-                    <a class="dash-plus" href="cards.html" aria-label="Открыть карточки">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-                    </a>
-                </div>
-                <ul class="dash-list" id="dashDecks"></ul>
-            </section>
-        </aside>
+            <div class="cal-grid" id="calGrid"></div>
+        </section>
     </div>
 </main>
 
 <!-- Нижняя панель как в приложении. Видна только на телефоне -->
 <nav class="gh-bottom-nav" aria-label="Разделы сайта на телефоне">
-    <a href="index.html">
+    <a href="index.html" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
         <span>Главная</span>
     </a>
     <a href="books.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.8 7 4.2 3 4.5v14c4-.3 7 .3 9 2 2-1.7 5-2.3 9-2v-14c-4-.3-7 .3-9 2z"></path><path d="M12 6.5v14"></path></svg>
         <span>Книги</span>
     </a>
     <a href="cards.html">
@@ -232,11 +217,11 @@
         <span>Карточки</span>
     </a>
     <a href="finance.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"></path></svg>
         <span>Финансы</span>
     </a>
     <a href="plans.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"></path></svg>
         <span>План ТВ</span>
     </a>
 </nav>
@@ -247,19 +232,13 @@
         <title>Claude</title>
         <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
     </svg>
-    <span>© 2026 Экспериментальный сайт</span>
-    <nav class="gh-footer-links" aria-label="Ссылки внизу страницы">
-        <a href="index.html">Главная</a>
-        <a href="books.html">Читать книгу</a>
-        <a href="cards.html">Карточки</a>
-        <a href="finance.html">Финансовый расчёт</a>
-        <a href="plans.html">План ТВ</a>
-    </nav>
 </footer>
 
-<script src="nav.js?v=20261223b"></script>
-<script src="festive.js?v=20261223b"></script>
-<script src="account.js?v=20261224a"></script>
-<script src="dash.js?v=20261224a"></script>
+<script src="nav.js?v=20261224p"></script>
+<script src="art.js?v=20261224p"></script>
+<script src="festive.js?v=20261224p"></script>
+<script src="account.js?v=20261224p"></script>
+<script src="dash.js?v=20261224p"></script>
+<i id="ready" hidden></i>
 </body>
 </html>

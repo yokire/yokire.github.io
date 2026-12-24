@@ -1,3 +1,6 @@
+/* Слой base: основа. Правила из dashboard.css всегда главнее этих */
+@layer base {
+
 /*
     ПОЛКА С КНИГАМИ И ЧИТАЛКА (страница «Экспериментальный»)
     Цвета берутся из theme.css, поэтому всё работает
@@ -1223,4 +1226,6 @@ body.reader-open {
 
 .sel-pop button:hover {
     background: var(--r-hover);
+}
+
 }

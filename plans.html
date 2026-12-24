@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 
     <title>План ТВ</title>
-    <meta name="theme-color" content="#010409">
+    <meta name="theme-color" content="#10243b">
     <!-- Значок сайта во вкладке и на телефоне -->
     <link rel="icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -16,61 +16,60 @@
     <!-- Тема ставится до показа страницы, чтобы не мигал другой цвет -->
     <script>
         (function () {
+            var root = document.documentElement;
             try {
                 var t = localStorage.getItem("siteTheme");
                 if (t !== "light" && t !== "dark") {
                     t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
                 }
-                document.documentElement.setAttribute("data-theme", t);
-                if (t === "light") {
-                    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f8fa");
-                }
+                root.setAttribute("data-theme", t);
                 // Новогоднее оформление: с 1 декабря по 14 января, или как выбрано кнопкой
                 var now = new Date(), mo = now.getMonth(), da = now.getDate();
                 var fx = localStorage.getItem("siteFestive");
                 if (fx !== "on" && fx !== "off") {
                     fx = (mo === 11 && da >= 1) || (mo === 0 && da <= 14) ? "on" : "off";
                 }
-                document.documentElement.setAttribute("data-festive", fx);
-                // Заставка один раз за визит, если на устройстве не выключена анимация
+                root.setAttribute("data-festive", fx);
+                // Раздвижные двери один раз за визит, если на устройстве не выключена анимация
                 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("introSeen")) {
-                    document.documentElement.classList.add("fx-intro");
+                    root.classList.add("fx-intro");
                     sessionStorage.setItem("introSeen", "1");
                 }
             } catch (e) {}
+            // Пришли с другой страницы сайта: картина уже переехала сюда, второй раз её не раскрываем
+            window.addEventListener("pagereveal", function (e) {
+                if (e.viewTransition) {
+                    root.classList.add("vt");
+                }
+            });
         })();
     </script>
 
-    <!-- Стили лежат в отдельном файле -->
-    <link rel="stylesheet" href="cards.css?v=20261224b">
+    <!-- Шрифты и картины лежат на самом сайте, в папках fonts и art -->
+    <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/dela-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 
-    <!-- Общий современный стиль всего сайта. Подключается после остальных стилей -->
-    <link rel="stylesheet" href="theme.css?v=20261223b">
-
-    <!-- Оформление в стиле GitHub. Подключается последним, поэтому главнее остальных -->
-    <link rel="stylesheet" href="github.css?v=20261223b">
-
-    <!-- Движение и новогоднее настроение. Самый последний -->
-    <link rel="stylesheet" href="festive.css?v=20261223b">
-
-    <!-- Планы: сетка обложек и окно записи -->
-    <link rel="stylesheet" href="plans.css?v=20261223b">
-    <!-- Вид «панель управления»: шрифт и стили, подключаются последними -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="dashboard.css?v=20261224a">
+    <!-- Основа. Последним всегда dashboard.css: в нём весь нынешний вид сайта -->
+    <link rel="stylesheet" href="cards.css?v=20261224p">
+    <link rel="stylesheet" href="theme.css?v=20261224p">
+    <link rel="stylesheet" href="github.css?v=20261224p">
+    <link rel="stylesheet" href="festive.css?v=20261224p">
+    <link rel="stylesheet" href="plans.css?v=20261224p">
+    <link rel="stylesheet" href="dashboard.css?v=20261224p">
+    <!-- Стили применяются сразу, и страница показывается уже собранной:
+         без этого переход между страницами срабатывал бы через раз -->
+    <script>getComputedStyle(document.documentElement).opacity;</script>
+    <link rel="expect" href="#ready" blocking="render">
 </head>
 
 <body>
 
-<!-- Верхняя полоса в стиле GitHub: название сайта, кнопка темы и вкладки -->
+<!-- Меню: на компьютере слева, на телефоне полоса сверху -->
 <header class="gh-header">
     <div class="gh-header-row">
         <a class="gh-logo" href="index.html" aria-label="На главную">Y</a>
         <div class="gh-breadcrumb">
             <a class="gh-owner" href="index.html">yokire</a>
-            <span class="gh-slash">/</span>
             <a class="gh-repo" href="index.html">Экспериментальный сайт</a>
         </div>
         <div class="gh-header-actions">
@@ -87,60 +86,60 @@
             <span>Главная</span>
         </a>
         <a href="books.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
-            <span>Читать книгу</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.8 7 4.2 3 4.5v14c4-.3 7 .3 9 2 2-1.7 5-2.3 9-2v-14c-4-.3-7 .3-9 2z"></path><path d="M12 6.5v14"></path></svg>
+            <span>Книги</span>
         </a>
         <a href="cards.html">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"></rect><path d="M7 2h12a2 2 0 0 1 2 2v12"></path></svg>
             <span>Карточки</span>
         </a>
         <a href="finance.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
-            <span>Финансовый расчёт</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"></path></svg>
+            <span>Финансы</span>
         </a>
-        <a href="plans.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
+        <a href="plans.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"></path></svg>
             <span>План ТВ</span>
         </a>
     </nav>
 </header>
 
-<section class="page-hero">
+<section class="page-hero" data-art="plans" data-scene="dragon">
+    <div class="art" aria-hidden="true">
+        <div class="art-move" style="background-image: url(art/dragon-s.webp)"><img src="art/dragon.webp" srcset="art/dragon-s.webp 900w, art/dragon.webp 1800w" sizes="(min-width: 768px) 100vw, 150vw" alt="" decoding="async" fetchpriority="high"></div>
+    </div>
     <h1>План ТВ</h1>
-    <p>Аниме, фильмы, сериалы и игры: что хочу посмотреть или пройти</p>
+    <div class="hero-tools" id="heroTools">
+        <button class="primary-button" id="addPlanButton" type="button">Добавить</button>
+    </div>
 </section>
 
 <main>
 
-    <!-- Панель: добавить, поиск, сортировка -->
+    <!-- Поиск, сортировка и типы прилипают сверху, когда листаешь список -->
+    <div class="pl-bar">
     <div class="pl-toolbar">
-        <input type="search" id="planSearch" placeholder="Найти по названию" aria-label="Найти по названию">
+        <input type="search" id="planSearch" placeholder="Найти" aria-label="Найти по названию">
         <select id="planSort" aria-label="Сортировка">
             <option value="new">Сначала новые</option>
             <option value="title" selected>По названию</option>
             <option value="rating">По оценке</option>
         </select>
-        <button class="primary-button" id="addPlanButton" type="button">Добавить</button>
     </div>
 
-    <!-- Тип: все, аниме, фильмы, сериалы, игры -->
-    <div class="pl-chips" id="typeFilters" aria-label="Тип"></div>
-
-    <div class="gh-box pl-box">
-        <!-- Счётчик: всего и сколько просмотрено -->
-        <div class="gh-box-header pl-status-tabs" id="statusTabs" aria-label="Статус"></div>
-
-        <div class="pl-grid" id="planGrid"></div>
-
-        <div class="pl-empty" id="planEmpty" hidden>
-            <p id="planEmptyText"></p>
-        </div>
+    <!-- Тип: все, аниме, фильмы, сериалы, игры. Справа сколько просмотрено -->
+    <div class="pl-filters">
+        <div class="pl-chips" id="typeFilters" aria-label="Тип"></div>
+        <div class="pl-status-tabs" id="statusTabs" aria-label="Просмотрено"></div>
+    </div>
     </div>
 
-    <p class="books-note">
-        Записи и свои картинки хранятся только в этом браузере на этом устройстве.
-        Если очистить данные сайта в браузере, список станет пустым.
-    </p>
+    <div class="pl-grid" id="planGrid"></div>
+
+    <div class="pl-empty" id="planEmpty" hidden>
+        <p id="planEmptyText"></p>
+        <button class="primary-button" id="planEmptyAdd" type="button">Добавить первое</button>
+    </div>
 
 </main>
 
@@ -165,7 +164,7 @@
             <div class="pl-fields">
                 <div class="form-group">
                     <label for="planTitle">Название</label>
-                    <input type="text" id="planTitle" maxlength="120" placeholder="Например: Frieren">
+                    <input type="text" id="planTitle" maxlength="120" placeholder="Frieren">
                 </div>
 
                 <div class="form-group">
@@ -175,19 +174,19 @@
 
                 <div class="form-group">
                     <label for="planCoverUrl">Ссылка на обложку</label>
-                    <input type="url" id="planCoverUrl" placeholder="https://… картинка .jpg или .png">
+                    <input type="url" id="planCoverUrl" placeholder="https://…">
                 </div>
 
                 <div class="form-group">
                     <label for="planLink">Ссылка на информацию</label>
-                    <input type="url" id="planLink" placeholder="https://… страница об аниме, фильме или игре">
+                    <input type="url" id="planLink" placeholder="https://…">
                     <p class="pl-hint" id="planLinkHint" aria-live="polite" hidden></p>
                 </div>
 
                 <!-- Серия: части одной франшизы стоят вместе по порядку -->
                 <div class="form-group">
                     <label for="planSeries">Серия или франшиза</label>
-                    <input type="text" id="planSeries" maxlength="80" list="planSeriesList" placeholder="Например: Мстители. Пусто, если часть одна">
+                    <input type="text" id="planSeries" maxlength="80" list="planSeriesList" placeholder="Мстители">
                     <datalist id="planSeriesList"></datalist>
                 </div>
 
@@ -208,8 +207,8 @@
                 </label>
 
                 <div class="form-group">
-                    <label for="planNote">Описание или заметка</label>
-                    <textarea id="planNote" maxlength="500" placeholder="Коротко, о чём это. Видно в списке частей серии"></textarea>
+                    <label for="planNote">Заметка</label>
+                    <textarea id="planNote" maxlength="500"></textarea>
                 </div>
 
                 <!-- Только у просмотренных: оценка и своё мнение -->
@@ -224,7 +223,7 @@
                     </div>
                     <div class="form-group">
                         <label for="planReview">Моё мнение</label>
-                        <textarea id="planReview" maxlength="1000" placeholder="Что понравилось, что нет, стоит ли пересмотреть"></textarea>
+                        <textarea id="planReview" maxlength="1000"></textarea>
                     </div>
                 </div>
 
@@ -248,7 +247,7 @@
         <span>Главная</span>
     </a>
     <a href="books.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.8 7 4.2 3 4.5v14c4-.3 7 .3 9 2 2-1.7 5-2.3 9-2v-14c-4-.3-7 .3-9 2z"></path><path d="M12 6.5v14"></path></svg>
         <span>Книги</span>
     </a>
     <a href="cards.html">
@@ -256,11 +255,11 @@
         <span>Карточки</span>
     </a>
     <a href="finance.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"></path></svg>
         <span>Финансы</span>
     </a>
-    <a href="plans.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg>
+    <a href="plans.html" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"></path></svg>
         <span>План ТВ</span>
     </a>
 </nav>
@@ -271,23 +270,13 @@
         <title>Claude</title>
         <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"></path>
     </svg>
-    <span>© 2026 Экспериментальный сайт</span>
-    <nav class="gh-footer-links" aria-label="Ссылки внизу страницы">
-        <a href="index.html">Главная</a>
-        <a href="books.html">Читать книгу</a>
-        <a href="cards.html">Карточки</a>
-        <a href="finance.html">Финансовый расчёт</a>
-        <a href="plans.html">План ТВ</a>
-    </nav>
 </footer>
 
-<!-- Вкладки и кнопка темы -->
-<script src="nav.js?v=20261223b"></script>
-<script src="festive.js?v=20261223b"></script>
-<script src="account.js?v=20261224a"></script>
-
-<!-- Список планов -->
-<script src="plans.js?v=20261223b"></script>
-
+<script src="nav.js?v=20261224p"></script>
+<script src="art.js?v=20261224p"></script>
+<script src="festive.js?v=20261224p"></script>
+<script src="account.js?v=20261224p"></script>
+<script src="plans.js?v=20261224p"></script>
+<i id="ready" hidden></i>
 </body>
 </html>

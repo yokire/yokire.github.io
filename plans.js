@@ -212,17 +212,16 @@
             typeBox.appendChild(b);
         });
 
-        // Сверху счётчик: сколько всего и сколько уже просмотрено
+        // Рядом счётчик: сколько уже просмотрено
         const box = document.getElementById("statusTabs");
         box.textContent = "";
         const inType = data.items.filter(function (x) {
             return typeFilter === "all" || x.type === typeFilter;
         });
         const done = inType.filter(function (x) { return listOf(x) === "done"; }).length;
-        box.appendChild(makeEl("span", "pl-total", "Всего " + inType.length));
-        const badge = makeEl("span", "pl-watched-count" + (done ? " is-lit" : ""));
-        badge.appendChild(makeEl("span", "", "✓ " + (typeFilter === "game" ? "Пройдено" : "Просмотрено")));
-        badge.appendChild(makeEl("strong", "", done + " из " + inType.length));
+        box.hidden = !inType.length;
+        const badge = makeEl("span", "pl-watched-count" + (done ? " is-lit" : ""), "✓ " + done + " из " + inType.length);
+        badge.title = typeFilter === "game" ? "Пройдено" : "Просмотрено";
         box.appendChild(badge);
     }
 
@@ -251,14 +250,14 @@
 
     /* ---------- Сетка обложек ---------- */
 
-    // Обложка-заглушка: цвет по типу и название крупно
+    // Своей обложки нет: вместо неё кусочек гравюры из папки art
     function drawnCover(item) {
-        const t = typeOf(item.type);
-        const cover = makeEl("span", "pl-drawn");
-        cover.style.setProperty("--pl-hue", t.hue);
-        cover.appendChild(makeEl("span", "pl-drawn-type", t.name));
-        cover.appendChild(makeEl("span", "pl-drawn-title", item.title));
-        return cover;
+        const img = makeEl("img", "pl-print");
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.src = window.artCover(item.series || item.title);
+        return img;
     }
 
     function coverEl(item) {
@@ -270,7 +269,7 @@
         img.loading = "lazy";
         img.referrerPolicy = "no-referrer";
         img.src = item.cover;
-        // Картинка по ссылке не открылась — показываем заглушку
+        // Картинка по ссылке не открылась — показываем гравюру
         img.addEventListener("error", function () {
             if (img.parentNode) {
                 img.parentNode.replaceChild(drawnCover(item), img);
@@ -279,11 +278,11 @@
         return img;
     }
 
-    // У непросмотренного кнопка «Посмотрел», у просмотренного оценка
+    // У просмотренного оценка, у остальных год
     function actionEl(item, inPart) {
         if (listOf(item) === "done") {
             if (item.rating) {
-                return makeEl("span", "pl-score", "★ " + item.rating + " из 10");
+                return makeEl("span", "pl-score", "★ " + item.rating);
             }
             const rate = makeEl("button", "pl-move", "Оценить");
             rate.type = "button";
@@ -295,7 +294,7 @@
         if (item.upcoming) {
             return inPart ? null : makeEl("span", "pl-soon", "Ещё не вышло");
         }
-        return makeEl("span", "pl-later", item.type === "game" ? "Буду играть" : "Буду смотреть");
+        return !inPart && item.year ? makeEl("span", "", String(item.year)) : null;
     }
 
     // Галочка на обложке: серая «буду смотреть», зелёная «просмотрено»
@@ -361,9 +360,8 @@
         // Внутри кнопки можно только строчные теги, поэтому span
         const cover = makeEl("span", "pl-cover");
         cover.appendChild(coverEl(item));
-        cover.appendChild(makeEl("span", "pl-badge pl-type-" + item.type, typeOf(item.type).name));
-        if (item.rating && listOf(item) === "done") {
-            cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
+        if (typeFilter === "all") {
+            cover.appendChild(makeEl("span", "pl-badge pl-type-" + item.type, typeOf(item.type).name));
         }
         open.appendChild(cover);
         card.appendChild(coverWrap(open, item, "pl-card-cover"));
@@ -372,7 +370,7 @@
         body.appendChild(makeEl("h3", "pl-title", item.title));
 
         const meta = makeEl("div", "pl-meta");
-        meta.appendChild(actionEl(item, false));
+        addIf(meta, actionEl(item, false));
         if (item.link) {
             meta.appendChild(linkEl(item));
         }
@@ -395,9 +393,6 @@
         });
         const cover = makeEl("span", "pl-cover");
         cover.appendChild(coverEl(item));
-        if (item.rating && listOf(item) === "done") {
-            cover.appendChild(makeEl("span", "pl-rating", "★ " + item.rating));
-        }
         open.appendChild(cover);
         row.appendChild(coverWrap(open, item, "pl-part-cover"));
 
@@ -413,9 +408,6 @@
         }
         if (item.upcoming) {
             top.appendChild(makeEl("span", "pl-soon", "Ещё не вышло"));
-        }
-        if (watched) {
-            top.appendChild(makeEl("span", "pl-watched pl-watched-inline", "✓ " + watchedBadge(item.type)));
         }
         text.appendChild(top);
         text.appendChild(makeEl("h4", "pl-part-title", item.title));
@@ -463,7 +455,6 @@
         head.appendChild(thumb);
 
         const info = makeEl("span", "pl-series-info");
-        info.appendChild(makeEl("span", "pl-series-kind", sameType ? typeOf(first.type).name + " · серия" : "Серия"));
         info.appendChild(makeEl("span", "pl-series-name", name));
         const extras = all.filter(function (x) { return x.extra; }).length;
         const mainCount = all.length - extras;
@@ -471,19 +462,21 @@
         if (extras) {
             line += " + " + extras + " " + plural(extras, ["доп. выпуск", "доп. выпуска", "доп. выпусков"]);
         }
-        line += " · " + (first.type === "game" ? "пройдено " : "просмотрено ") + done + " из " + released.length;
         if (shown.length < all.length) {
-            line += " · показано " + shown.length;
+            line += ", показано " + shown.length;
         }
         info.appendChild(makeEl("span", "pl-series-line", line));
         const bar = makeEl("span", "pl-progress");
         const fill = makeEl("span", "pl-progress-fill");
         fill.style.width = (released.length ? Math.round(done / released.length * 100) : 0) + "%";
         bar.appendChild(fill);
+        bar.title = (first.type === "game" ? "Пройдено " : "Просмотрено ") + done + " из " + released.length;
         info.appendChild(bar);
         head.appendChild(info);
 
-        head.appendChild(makeEl("span", "pl-chevron", collapsed ? "Показать" : "Свернуть"));
+        const chevron = makeEl("span", "pl-chevron");
+        chevron.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
+        head.appendChild(chevron);
         box.appendChild(head);
 
         if (!collapsed) {
@@ -512,9 +505,8 @@
         const list = visibleItems();
 
         document.getElementById("planEmpty").hidden = list.length > 0;
-        document.getElementById("planEmptyText").textContent = data.items.length
-            ? "Под эти фильтры ничего не подходит."
-            : "Список пока пуст. Нажмите «Добавить», чтобы записать первое аниме, фильм, сериал или игру.";
+        document.getElementById("planEmptyText").textContent = data.items.length ? "Ничего не нашлось" : "";
+        document.getElementById("planEmptyAdd").hidden = data.items.length > 0;
 
         // Серия встаёт туда, где в списке её первая часть
         const groups = {};
@@ -931,7 +923,7 @@
             return;
         }
         const ticket = ++coverLookup;
-        showLinkHint("Ищу обложку по ссылке…");
+        showLinkHint("Ищу обложку…");
         findCover(link).then(function (url) {
             if (ticket !== coverLookup || editCover || fCoverUrl.value.trim() || cleanUrl(fLink.value) !== link) {
                 return;
@@ -939,10 +931,10 @@
             editCover = url;
             fCoverUrl.value = url;
             refreshPreview();
-            showLinkHint("Обложка найдена по ссылке. Можно поменять её выше.");
+            showLinkHint("");
         }).catch(function () {
             if (ticket === coverLookup) {
-                showLinkHint("Не нашёл обложку по этой ссылке. Можно вставить ссылку на картинку выше или загрузить свою.");
+                showLinkHint("По этой ссылке обложки нет");
             }
         });
     }
@@ -1096,6 +1088,10 @@
         openEditor(null);
     });
 
+    document.getElementById("planEmptyAdd").addEventListener("click", function () {
+        openEditor(null);
+    });
+
     document.getElementById("planSearch").addEventListener("input", function (event) {
         searchText = event.target.value;
         renderGrid();
@@ -1107,4 +1103,16 @@
     });
 
     render();
+
+    // С главной сюда ведут адреса plans.html#add (новая запись)
+    // и plans.html#номер (открыть эту запись)
+    const wanted = decodeURIComponent(location.hash.slice(1));
+    if (wanted) {
+        history.replaceState(null, "", location.pathname + location.search);
+        if (wanted === "add") {
+            openEditor(null);
+        } else if (data.items.some(function (x) { return x.id === wanted; })) {
+            openEditor(wanted);
+        }
+    }
 })();

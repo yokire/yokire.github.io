@@ -1,17 +1,17 @@
 /*
-    ДВИЖЕНИЕ И НОВОГОДНЕЕ НАСТРОЕНИЕ
+    НОВОГОДНЕЕ НАСТРОЕНИЕ
 
-    1. Кнопка со снежинкой в шапке включает и выключает новогоднее.
+    1. Кнопка со снежинкой включает и выключает новогоднее.
        Выбор запоминается (localStorage, ключ siteFestive).
        Если кнопку не трогать, новогоднее само включено с 1 декабря
        по 14 января.
-    2. Гирлянда под шапкой.
-    3. Снег на холсте. Его мало, он не мешает нажимать,
-       и останавливается, когда вкладка спрятана.
-    4. Блоки с классом fx-reveal плавно появляются при прокрутке.
+    2. Гирлянда под шапкой на телефоне.
+    3. Снег идёт внутри картины в шапке страницы, поэтому не мешает
+       читать. Останавливается, когда картины не видно.
+    4. На главной в новогоднем виде зимние гравюры и счёт дней
+       до Нового года.
 
-    Если в настройках устройства выключена анимация, снег не идёт,
-    а блоки сразу видны.
+    Если в настройках устройства выключена анимация, снег не идёт.
 */
 
 (function () {
@@ -84,14 +84,7 @@
         toggle.title = on ? "Новогоднее оформление: включено" : "Новогоднее оформление: выключено";
     }
 
-    /* ---------- Полоска с поздравлением ---------- */
-
-    // Сколько полных дней осталось до полуночи 1 января
-    function daysToNewYear() {
-        const now = new Date();
-        const next = new Date(now.getFullYear() + 1, 0, 1);
-        return Math.floor((next - now) / 86400000);
-    }
+    /* ---------- Сколько дней до Нового года ---------- */
 
     function daysWord(n) {
         const last = n % 10;
@@ -105,33 +98,26 @@
         return "дней";
     }
 
-    function barText() {
+    // Табличка на картине главной страницы
+    const homeHero = document.getElementById("homeHero");
+    if (homeHero) {
         const now = new Date();
-        const icon =
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 6.9H22l-6 4.6 2.3 7L12 16.2 5.7 20.5 8 13.5 2 8.9h7.6z"></path></svg>';
-
+        const note = document.createElement("p");
+        note.className = "hero-note";
+        const big = document.createElement("strong");
+        const small = document.createElement("span");
         if (now.getMonth() === 0) {
-            return icon + "<span>С Новым <strong>" + now.getFullYear() + "</strong> годом!</span>" + icon;
+            big.textContent = String(now.getFullYear());
+            small.textContent = "С Новым годом!";
+        } else {
+            const days = Math.floor((new Date(now.getFullYear() + 1, 0, 1) - now) / 86400000);
+            big.textContent = days ? String(days) : "0:00";
+            small.textContent = days ? daysWord(days) + " до Нового года" : "Новый год сегодня";
         }
-
-        const days = daysToNewYear();
-        const year = now.getFullYear() + 1;
-        if (days === 0) {
-            return icon + "<span>Сегодня последний день года. С наступающим <strong>" + year + "</strong>!</span>" + icon;
-        }
-        return (
-            icon +
-            "<span>С наступающим <strong>" + year + "</strong> годом! До праздника <strong>" +
-            days + " " + daysWord(days) + "</strong></span>" +
-            icon
-        );
+        note.appendChild(big);
+        note.appendChild(small);
+        homeHero.appendChild(note);
     }
-
-    const bar = document.createElement("div");
-    bar.className = "fx-bar";
-    bar.setAttribute("role", "note");
-    bar.innerHTML = barText();
-    document.body.insertBefore(bar, document.body.firstChild);
 
     /* ---------- Гирлянда ---------- */
 
@@ -174,14 +160,19 @@
 
     /* ---------- Снег ---------- */
 
+    // Снег живёт внутри картины. Если картины на странице нет, его тоже нет
+    const host = document.querySelector(".page-hero .art");
     const canvas = document.createElement("canvas");
     canvas.className = "fx-snow";
     canvas.setAttribute("aria-hidden", "true");
-    document.body.appendChild(canvas);
+    if (host) {
+        host.appendChild(canvas);
+    }
 
-    const ctx = canvas.getContext ? canvas.getContext("2d") : null;
+    const ctx = host && canvas.getContext ? canvas.getContext("2d") : null;
     let flakes = [];
     let running = false;
+    let seen = true;
     let frame = 0;
     let last = 0;
     let w = 0;
@@ -189,8 +180,8 @@
 
     function resizeSnow() {
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        w = window.innerWidth;
-        h = window.innerHeight;
+        w = host ? host.clientWidth : 0;
+        h = host ? host.clientHeight : 0;
         canvas.width = Math.round(w * ratio);
         canvas.height = Math.round(h * ratio);
         if (ctx) {
@@ -198,7 +189,7 @@
         }
 
         // Меньше снежинок на телефоне
-        const want = w < 600 ? 38 : 80;
+        const want = w < 600 ? 46 : 110;
         while (flakes.length < want) {
             flakes.push(makeFlake(true));
         }
@@ -209,16 +200,12 @@
         return {
             x: Math.random() * w,
             y: anywhere ? Math.random() * h : -10,
-            r: 1 + Math.random() * 2.4,
-            speed: 18 + Math.random() * 34,
+            r: 0.9 + Math.random() * 2.3,
+            speed: 16 + Math.random() * 30,
             drift: Math.random() * Math.PI * 2,
             sway: 8 + Math.random() * 18,
-            alpha: 0.35 + Math.random() * 0.5
+            alpha: 0.45 + Math.random() * 0.5
         };
-    }
-
-    function snowColor() {
-        return root.getAttribute("data-theme") === "light" ? "150, 175, 215" : "255, 255, 255";
     }
 
     function tick(time) {
@@ -229,8 +216,6 @@
         last = time;
 
         ctx.clearRect(0, 0, w, h);
-        const color = snowColor();
-        const light = root.getAttribute("data-theme") === "light";
 
         for (let i = 0; i < flakes.length; i++) {
             const f = flakes[i];
@@ -244,7 +229,7 @@
             }
 
             ctx.beginPath();
-            ctx.fillStyle = "rgba(" + color + ", " + (light ? f.alpha * 0.7 : f.alpha) + ")";
+            ctx.fillStyle = "rgba(255, 252, 244, " + f.alpha + ")";
             ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
             ctx.fill();
         }
@@ -270,13 +255,21 @@
     }
 
     function snowWanted() {
-        return isOn() && !reduceMotion.matches && !document.hidden;
+        return isOn() && !reduceMotion.matches && !document.hidden && seen;
     }
 
     /* ---------- Обновить всё новогоднее ---------- */
 
     function refresh() {
         updateToggle();
+        // На главной вместе с новогодним видом меняется и картина
+        if (window.setHomeArt) {
+            const before = homeHero.getAttribute("data-scene");
+            window.setHomeArt();
+            if (window.artWeather && homeHero.getAttribute("data-scene") !== before) {
+                window.artWeather.refresh();
+            }
+        }
         if (isOn()) {
             drawGarland();
         }
@@ -291,7 +284,7 @@
     refresh();
 
     let resizeTimer = 0;
-    window.addEventListener("resize", function () {
+    function onResize() {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
             resizeSnow();
@@ -299,37 +292,24 @@
                 drawGarland();
             }
         }, 150);
-    });
+    }
+    window.addEventListener("resize", onResize);
+
+    if (host) {
+        new ResizeObserver(onResize).observe(host);
+        new IntersectionObserver(function (entries) {
+            seen = entries[entries.length - 1].isIntersecting;
+            if (snowWanted()) {
+                startSnow();
+            } else {
+                stopSnow();
+            }
+        }).observe(host);
+    }
 
     document.addEventListener("visibilitychange", refresh);
     if (reduceMotion.addEventListener) {
         reduceMotion.addEventListener("change", refresh);
-    }
-
-    /* ---------- Блоки появляются при прокрутке ---------- */
-
-    const reveal = document.querySelectorAll(".fx-reveal");
-
-    if (reveal.length && "IntersectionObserver" in window && !reduceMotion.matches) {
-        root.classList.add("fx-reveal-ready");
-
-        const observer = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    const el = entry.target;
-                    observer.unobserve(el);
-                    // Пока идёт заставка, блоки ждут её конца
-                    const wait = root.classList.contains("fx-intro") ? 950 - performance.now() : 0;
-                    setTimeout(function () {
-                        el.classList.add("is-shown");
-                    }, Math.max(0, wait));
-                }
-            });
-        }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-
-        reveal.forEach(function (el) {
-            observer.observe(el);
-        });
     }
 
     // Для проверок

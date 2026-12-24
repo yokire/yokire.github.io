@@ -10,7 +10,7 @@
     в облаке. На другом устройстве вводишь тот же PIN, книги скачиваются
     сами, и книга открывается там, где ты остановился.
 
-    Устройство помнит вход 60 дней. Кнопка «Закрыть читалку» выходит
+    Устройство помнит вход 60 дней. Кнопка «Закрыть на PIN» выходит
     на этом устройстве. Книга больше 50 МБ остаётся только на том
     устройстве, куда её загрузили.
 
@@ -374,7 +374,7 @@
     /* ---------- Окно PIN ---------- */
 
     const style = document.createElement("style");
-    style.textContent = [
+    style.textContent = "@layer base{" + [
         ".rl-lock{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--gh-canvas,#0d1117)}",
         ".rl-card{width:100%;max-width:380px;padding:24px;border-radius:12px;border:1px solid var(--gh-border,#3d444d);background:var(--gh-canvas-subtle,#151b23);color:var(--gh-fg,#f0f6fc)}",
         ".rl-card h2{margin:0 0 8px;font-size:20px}.rl-card p{margin:0 0 16px;color:var(--gh-fg-muted,#9198a1);line-height:1.5;font-size:14px}",
@@ -386,7 +386,7 @@
         ".rl-bar .rl-dot{width:8px;height:8px;border-radius:50%;background:var(--gh-success,#3fb950)}",
         ".rl-bar .rl-dot.is-off{background:var(--gh-attention,#d29922)}",
         ".rl-bar button{margin-left:auto}"
-    ].join("");
+    ].join("") + "}";
     document.head.appendChild(style);
 
     let lockEl = null;
@@ -399,13 +399,12 @@
         lockEl = document.createElement("div");
         lockEl.className = "rl-lock";
         lockEl.innerHTML = '<form class="rl-card" novalidate>' +
-            '<h2 class="rl-title">Читалка закрыта</h2>' +
+            '<h2 class="rl-title">Книги</h2>' +
             '<p class="rl-text">Проверяю…</p>' +
             '<div class="rl-fields" hidden>' +
-            '<label for="rlPin">PIN-код</label>' +
-            '<input id="rlPin" type="password" autocomplete="current-password" minlength="8" maxlength="64">' +
-            '<div class="rl-repeat" hidden><label for="rlPin2">Ещё раз</label>' +
-            '<input id="rlPin2" type="password" autocomplete="new-password" minlength="8" maxlength="64"></div>' +
+            '<input id="rlPin" type="password" autocomplete="current-password" minlength="8" maxlength="64" placeholder="PIN" aria-label="PIN">' +
+            '<div class="rl-repeat" hidden>' +
+            '<input id="rlPin2" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="Ещё раз" aria-label="PIN ещё раз"></div>' +
             '<p class="rl-error" hidden></p>' +
             '<button class="primary-button" type="submit">Открыть</button>' +
             '</div></form>';
@@ -429,10 +428,9 @@
             setup = !hasPin;
             fields.hidden = false;
             repeat.hidden = !setup;
-            lockEl.querySelector(".rl-title").textContent = setup ? "Придумай PIN для читалки" : "Читалка закрыта";
-            text.textContent = setup
-                ? "От 8 знаков, можно буквы и цифры. С этим PIN читалка откроется на любом устройстве, а книги и место, где ты остановился, будут общими."
-                : "Введи PIN, чтобы открыть книги. Это устройство запомнит вход на 60 дней.";
+            lockEl.querySelector(".rl-title").textContent = setup ? "Придумай PIN" : "Книги";
+            text.hidden = true;
+            pin.placeholder = setup ? "От 8 знаков" : "PIN";
             pin.autocomplete = setup ? "new-password" : "current-password";
             submit.textContent = setup ? "Сохранить PIN" : "Открыть";
             pin.focus();
@@ -441,6 +439,7 @@
         rpc("reader_status").then(function (s) {
             ready(!!(s && s.has_pin));
         }).catch(function () {
+            text.hidden = false;
             text.textContent = "Нет связи с сервером. Проверь интернет и обнови страницу.";
         });
 
@@ -466,8 +465,11 @@
                 }
                 token = t;
                 saveToken(t);
-                lockEl.remove();
+                const paper = lockEl;
                 lockEl = null;
+                window.smoothChange(function () {
+                    paper.remove();
+                });
                 if (resolveUnlock) {
                     resolveUnlock();
                     resolveUnlock = null;
@@ -488,21 +490,28 @@
         });
     }
 
-    function addBar(renderShelf) {
-        const head = document.querySelector(".books-head");
-        if (!head || document.querySelector(".rl-bar")) {
+    // Кнопка «Закрыть на PIN» на картине. Пока связь есть, надписей нет;
+    // если связи нет, над полкой появляется предупреждение
+    function addBar() {
+        const tools = document.getElementById("heroTools");
+        const section = document.getElementById("booksSection");
+        if (!tools || !section || document.querySelector(".rl-bar")) {
             return;
         }
-        const bar = document.createElement("div");
+        const bar = document.createElement("p");
         bar.className = "rl-bar";
-        const dot = document.createElement("span");
-        dot.className = "rl-dot" + (onlineOk ? "" : " is-off");
-        const label = document.createElement("span");
-        label.textContent = onlineOk ? "Книги общие на всех устройствах" : "Нет связи: книги пока только на этом устройстве";
+        bar.setAttribute("role", "status");
+        bar.textContent = "Нет связи: книги пока только на этом устройстве";
+        bar.refresh = function () {
+            bar.hidden = onlineOk;
+        };
+        bar.refresh();
+        section.insertBefore(bar, section.firstChild);
+
         const out = document.createElement("button");
         out.type = "button";
-        out.className = "secondary-button small-button";
-        out.textContent = "Закрыть читалку";
+        out.className = "glass-button";
+        out.textContent = "Закрыть на PIN";
         out.addEventListener("click", function () {
             const t = token;
             token = null;
@@ -511,14 +520,7 @@
                 location.reload();
             });
         });
-        bar.appendChild(dot);
-        bar.appendChild(label);
-        bar.appendChild(out);
-        head.parentNode.insertBefore(bar, head.nextSibling);
-        bar.refresh = function () {
-            dot.className = "rl-dot" + (onlineOk ? "" : " is-off");
-            label.textContent = onlineOk ? "Книги общие на всех устройствах" : "Нет связи: книги пока только на этом устройстве";
-        };
+        tools.appendChild(out);
     }
 
     /* ---------- Запуск ---------- */

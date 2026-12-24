@@ -222,9 +222,10 @@
         return n + " " + plural(n, ["вопрос", "вопроса", "вопросов"]);
     }
 
-    function panel() {
+    // Главный экран тестов идёт по ширине страницы, остальные — листом по центру
+    function panel(wide) {
         root.textContent = "";
-        const p = el("div", "glass t-panel");
+        const p = el("div", wide ? "t-home" : "panel t-panel");
         root.appendChild(p);
         window.scrollTo(0, 0);
         return p;
@@ -263,36 +264,36 @@
         const card = el("div", "t-card");
         const head = el("div", "t-card-head");
         head.appendChild(el("h3", "t-card-title", src.name));
-        head.appendChild(el("span", "t-card-count", src.questions.length ? qCount(src.questions.length) : "Вопросов пока нет"));
+        head.appendChild(el("span", "t-card-count", qCount(src.questions.length)));
         card.appendChild(head);
-        if (src.description) {
-            card.appendChild(el("p", "t-card-text", src.description));
-        }
         const errs = mistakesOf(src).length;
         const row = el("div", "t-card-actions");
-        const start = btn("primary-button small-button", "Начать тест", function () { showStart(src.key); });
+        const start = btn("primary-button", "Начать", function () { showStart(src.key); });
         start.disabled = !src.questions.length;
         row.appendChild(start);
-        const fix = btn("secondary-button small-button", errs ? "Ошибки (" + errs + ")" : "Ошибок нет", function () { startRun(src.key, true); });
-        fix.disabled = !errs;
-        row.appendChild(fix);
+        if (errs) {
+            const fix = btn("secondary-button", "Ошибки ", function () { startRun(src.key, true); });
+            fix.appendChild(el("span", "stamp", errs));
+            row.appendChild(fix);
+        }
         if (src.kind === "my") {
-            row.appendChild(btn("secondary-button small-button", "Изменить", function () { showEditor(src.id); }));
+            row.appendChild(btn("secondary-button", "Изменить", function () { showEditor(src.id); }));
         }
         card.appendChild(row);
         return card;
     }
 
     function showHome() {
-        const p = panel();
+        const p = panel(true);
         const all = sources();
 
-        p.appendChild(el("h2", "page-title", "Готовые тесты"));
-        p.appendChild(el("p", "page-description", "Выбери тему и начни: до 40 вопросов вразброс. Неверные ответы сохраняются, их можно решить отдельно."));
+        const bankHead = el("div", "section-head");
+        bankHead.appendChild(el("h2", "", "Готовые тесты"));
+        p.appendChild(bankHead);
         const bankGrid = el("div", "t-grid");
         all.bank.filter(function (s) { return !s.group; }).forEach(function (s) { bankGrid.appendChild(sourceCard(s)); });
         if (!all.bank.length) {
-            bankGrid.appendChild(el("p", "empty-message", "Тем пока нет."));
+            bankGrid.appendChild(el("p", "empty-message", "Тем пока нет"));
         }
         p.appendChild(bankGrid);
 
@@ -305,21 +306,21 @@
         });
         groups.forEach(function (g) {
             const box = el("section", "t-group");
-            box.appendChild(el("h3", "t-group-title", g));
+            box.appendChild(el("h2", "", g));
             const grid = el("div", "t-grid");
             all.bank.filter(function (s) { return s.group === g; }).forEach(function (s) { grid.appendChild(sourceCard(s)); });
             box.appendChild(grid);
             p.appendChild(box);
         });
 
-        const mineHead = el("div", "t-section-head");
-        mineHead.appendChild(el("h2", "page-title", "Мои тесты"));
-        mineHead.appendChild(btn("primary-button small-button", "Создать тест", function () { showEditor(null); }));
+        const mineHead = el("div", "section-head");
+        mineHead.appendChild(el("h2", "", "Мои тесты"));
+        mineHead.appendChild(btn("secondary-button small-button", "Создать тест", function () { showEditor(null); }));
         p.appendChild(mineHead);
         const mineGrid = el("div", "t-grid");
         all.mine.forEach(function (s) { mineGrid.appendChild(sourceCard(s)); });
         if (!all.mine.length) {
-            mineGrid.appendChild(el("p", "empty-message", "Своих тестов пока нет. Нажми «Создать тест» и впиши вопросы с ответами."));
+            mineGrid.appendChild(el("p", "empty-message", "Своих тестов пока нет"));
         }
         p.appendChild(mineGrid);
     }
@@ -333,9 +334,9 @@
             return;
         }
         const p = panel();
-        p.appendChild(btn("secondary-button small-button t-back", "← К тестам", showHome));
-        p.appendChild(el("h2", "page-title", src.name));
-        p.appendChild(el("p", "page-description", "В теме " + qCount(src.questions.length) + ". Сколько взять?"));
+        p.appendChild(btn("secondary-button small-button t-back", "К тестам", showHome));
+        p.appendChild(el("h2", "", src.name));
+        p.appendChild(el("p", "t-ask", "Сколько вопросов?"));
         const max = Math.min(MAX_QUESTIONS, src.questions.length);
         const options = [10, 20, 30, 40].filter(function (n) { return n < max; }).concat([max]);
         const row = el("div", "t-count-row");
@@ -464,7 +465,7 @@
         const wrong = done.filter(function (x) { return x.chosen !== x.q.right; });
         const pct = done.length ? Math.round(right.length / done.length * 100) : 0;
         const p = panel();
-        p.appendChild(el("h2", "page-title", run.src.name + (run.fromMistakes ? ": ошибки" : "")));
+        p.appendChild(el("h2", "", run.src.name + (run.fromMistakes ? ": ошибки" : "")));
         const score = el("div", "t-score");
         score.appendChild(el("span", "t-score-big", right.length + " из " + done.length));
         score.appendChild(el("span", "t-score-pct", pct + "% верно"));
@@ -482,7 +483,7 @@
             });
             p.appendChild(list);
         } else if (done.length) {
-            p.appendChild(el("p", "page-description", "Без ошибок."));
+            p.appendChild(el("p", "t-ask", "Без ошибок"));
         }
 
         const src = findSource(run.src.key);
@@ -543,8 +544,8 @@
         let editingQ = null;
 
         const p = panel();
-        p.appendChild(btn("secondary-button small-button t-back", "← К тестам", showHome));
-        p.appendChild(el("h2", "page-title", isNew ? "Новый тест" : "Изменить тест"));
+        p.appendChild(btn("secondary-button small-button t-back", "К тестам", showHome));
+        p.appendChild(el("h2", "", isNew ? "Новый тест" : "Изменить тест"));
 
         const nameGroup = el("div", "t-field");
         const nameLabel = el("label", null, "Название теста");
@@ -553,7 +554,7 @@
         name.id = "tName";
         name.type = "text";
         name.maxLength = 80;
-        name.placeholder = "Например: Пожарная тактика, билеты 1–10";
+        name.placeholder = "Пожарная тактика, билеты 1–10";
         name.value = test.name;
         nameGroup.appendChild(nameLabel);
         nameGroup.appendChild(name);
@@ -685,7 +686,6 @@
         // Много вопросов сразу
         const bulk = el("details", "t-bulk");
         bulk.appendChild(el("summary", null, "Вставить много вопросов текстом"));
-        bulk.appendChild(el("p", "page-description", "Каждый вопрос с новой строки, под ним «+ » правильный ответ и «- » неправильные. Между вопросами пустая строка."));
         const bulkText = el("textarea", "t-bulk-text");
         bulkText.placeholder = "Текст вопроса?\n+ правильный ответ\n- неправильный ответ\n- неправильный ответ\n\nСледующий вопрос?\n+ ...\n- ...";
         bulk.appendChild(bulkText);

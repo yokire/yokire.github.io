@@ -210,6 +210,24 @@ function pluralDays(number) {
 }
 
 
+// «1 карточка», «2 карточки», «5 карточек»
+function countCards(number) {
+    const lastTwo = number % 100;
+    const last = number % 10;
+
+    if (lastTwo < 11 || lastTwo > 14) {
+        if (last === 1) {
+            return number + " карточка";
+        }
+        if (last >= 2 && last <= 4) {
+            return number + " карточки";
+        }
+    }
+
+    return number + " карточек";
+}
+
+
 // ======================================================
 // ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ
 // ======================================================
@@ -254,6 +272,10 @@ function isEmojiOnly(text) {
 function fillSide(element, text, image, lazy) {
     element.textContent = "";
     element.classList.toggle("emoji-only", !image && isEmojiOnly(text));
+    // Слово крупно, фраза помельче, длинный текст как в книге
+    const length = (text || "").length;
+    element.classList.toggle("is-long", length > 28 && length <= 110);
+    element.classList.toggle("is-text", length > 110);
     if (image) {
         element.appendChild(makePicture(image, lazy));
     }
@@ -318,10 +340,13 @@ function cleanImage(value) {
 // ======================================================
 
 function openDecks() {
-    currentDeck = null;
-    renderReadyDecks();
-    renderDecks();
-    showScreen("decksScreen");
+    window.smoothChange(function() {
+        clearAddress();
+        currentDeck = null;
+        renderReadyDecks();
+        renderDecks();
+        showScreen("decksScreen");
+    });
 }
 
 
@@ -330,11 +355,7 @@ function renderDecks() {
     container.innerHTML = "";
 
     if (decks.length === 0) {
-        container.appendChild(createElement(
-            "div",
-            "empty-message",
-            "Колод пока нет. Напишите название выше и нажмите «Создать колоду»."
-        ));
+        container.appendChild(createElement("div", "empty-message", "Колод пока нет"));
         return;
     }
 
@@ -345,39 +366,72 @@ function renderDecks() {
 
         const card = createElement("div", "deck-card");
         card.appendChild(createElement("h3", "", deck.name));
-        card.appendChild(createElement("p", "", "Карточек: " + deck.cards.length));
-        card.appendChild(createElement("p", "", "К повторению сейчас: " + due));
+        card.appendChild(createElement("p", "", countCards(deck.cards.length)));
+
+        // Красная печать: сколько карточек пора повторить
+        if (due > 0) {
+            const stamp = createElement("span", "stamp", due);
+            stamp.title = "Пора повторить";
+            card.appendChild(stamp);
+        }
 
         const buttons = createElement("div", "deck-buttons");
 
-        const studyButton = createElement("button", "primary-button small-button", "Повторять");
+        const studyButton = createElement("button", "primary-button", "Повторять");
         studyButton.disabled = due === 0;
         studyButton.onclick = function() {
             startStudy(deck);
         };
 
-        const openButton = createElement("button", "secondary-button small-button", "Карточки");
+        const openButton = createElement("button", "secondary-button", "Открыть");
         openButton.onclick = function() {
             openDeck(deck);
         };
 
-        const exportButton = createElement("button", "secondary-button small-button", "Сохранить в файл");
+        const exportButton = createElement("button", "", "Сохранить в файл");
         exportButton.onclick = function() {
             exportDeck(deck);
         };
 
-        const deleteButton = createElement("button", "danger-button small-button", "Удалить");
+        const deleteButton = createElement("button", "is-danger", "Удалить");
         deleteButton.onclick = function() {
             deleteDeck(deck);
         };
 
-        buttons.append(studyButton, openButton, exportButton, deleteButton);
+        buttons.append(studyButton, openButton, moreMenu([exportButton, deleteButton]));
         card.appendChild(buttons);
         grid.appendChild(card);
     });
 
     container.appendChild(grid);
 }
+
+
+// Кнопка «…»: редкие действия спрятаны в маленьком меню
+function moreMenu(buttons) {
+    const details = createElement("details", "more");
+    const summary = createElement("summary", "", "…");
+    summary.setAttribute("aria-label", "Ещё");
+    const list = createElement("div", "more-list");
+    buttons.forEach(function(button) {
+        button.type = "button";
+        button.addEventListener("click", function() {
+            details.open = false;
+        });
+        list.appendChild(button);
+    });
+    details.append(summary, list);
+    return details;
+}
+
+// Нажали мимо меню: закрываем его
+document.addEventListener("click", function(event) {
+    document.querySelectorAll("details.more[open]").forEach(function(details) {
+        if (!details.contains(event.target)) {
+            details.open = false;
+        }
+    });
+});
 
 
 // Готовые колоды из cards-bank.js: добавляются к своим одной кнопкой
@@ -389,7 +443,7 @@ function renderReadyDecks() {
     container.innerHTML = "";
     const bank = Array.isArray(window.CARD_BANK) ? window.CARD_BANK : [];
     if (!bank.length) {
-        container.appendChild(createElement("div", "empty-message", "Готовых колод пока нет."));
+        container.appendChild(createElement("div", "empty-message", "Готовых колод пока нет"));
         return;
     }
     const grid = createElement("div", "decks-grid");
@@ -409,21 +463,17 @@ function renderReadyDecks() {
         });
         card.appendChild(preview);
         card.appendChild(createElement("h3", "", ready.name));
-        if (ready.description) {
-            card.appendChild(createElement("p", "", ready.description));
-        }
-        card.appendChild(createElement("p", "", "Карточек: " + ready.cards.length));
+        card.appendChild(createElement("p", "", countCards(ready.cards.length)));
         const buttons = createElement("div", "deck-buttons");
         if (mine) {
-            const studyButton = createElement("button", "primary-button small-button", "Повторять");
+            const studyButton = createElement("button", "primary-button", "Повторять");
             studyButton.disabled = countDue(mine) === 0;
             studyButton.onclick = function() { startStudy(mine); };
-            const openButton = createElement("button", "secondary-button small-button", "Карточки");
+            const openButton = createElement("button", "secondary-button", "Открыть");
             openButton.onclick = function() { openDeck(mine); };
             buttons.append(studyButton, openButton);
-            card.appendChild(createElement("p", "ready-note", "Уже в твоих колодах. К повторению сейчас: " + countDue(mine)));
         } else {
-            const addButton = createElement("button", "primary-button small-button", "Добавить к себе");
+            const addButton = createElement("button", "primary-button", "Добавить к себе");
             addButton.onclick = function() { addReadyDeck(ready); };
             buttons.append(addButton);
         }
@@ -446,7 +496,7 @@ function renderCredits(ready) {
         return null;
     }
     const details = createElement("details", "ready-credits");
-    details.appendChild(createElement("summary", "", "Авторы фото (Викисклад)"));
+    details.appendChild(createElement("summary", "", "Авторы фото"));
     const ul = document.createElement("ul");
     list.forEach(function(c) {
         const li = document.createElement("li");
@@ -659,11 +709,12 @@ function uniqueDeckName(name) {
 function openDeck(deck) {
     currentDeck = deck;
 
-    document.getElementById("deckTitle").textContent = deck.name;
-
-    resetCardForm();
-    renderCardList();
-    showScreen("deckScreen");
+    window.smoothChange(function() {
+        document.getElementById("deckTitle").textContent = deck.name;
+        resetCardForm();
+        renderCardList();
+        showScreen("deckScreen");
+    });
 }
 
 
@@ -693,11 +744,9 @@ function setCardKind(kind) {
     document.getElementById("kindPictureButton").setAttribute("aria-pressed", String(picture));
     document.getElementById("wordFields").hidden = picture;
     document.getElementById("pictureFields").hidden = !picture;
-    document.getElementById("kindHint").textContent = picture
-        ? "Картинка на лицевой стороне, слово на обороте."
-        : "Слово на лицевой стороне, перевод на обороте.";
-    document.getElementById("backLabel").textContent = picture ? "Слово на обороте" : "Перевод или ответ";
-    document.getElementById("backInput").placeholder = picture ? "Например: ladder — лестница" : "Например: огнетушитель";
+    document.getElementById("backLabel").textContent = picture ? "Слово" : "Перевод или ответ";
+    document.getElementById("backInput").placeholder = picture ? "ladder — лестница" : "огнетушитель";
+    showLinkHint("");
 }
 
 
@@ -773,7 +822,7 @@ function startEditCard(card) {
     document.getElementById("saveCardButton").textContent = "Сохранить изменения";
     document.getElementById("cancelEditButton").hidden = false;
 
-    window.scrollTo(0, 0);
+    document.querySelector(".deck-editor").scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 
@@ -811,10 +860,21 @@ function describeDue(card) {
     const days = Math.ceil(left / DAY);
 
     if (left < DAY) {
-        return "Повторение сегодня";
+        return "Сегодня";
     }
 
-    return "Повторение через " + days + " " + pluralDays(days);
+    return "Через " + days + " " + pluralDays(days);
+}
+
+
+// Кнопка-значок: рисунок вместо слова, а слово читает подсказка
+function iconButton(label, path) {
+    const button = createElement("button", "icon-button");
+    button.type = "button";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"></path></svg>';
+    return button;
 }
 
 
@@ -831,12 +891,10 @@ function renderCardList() {
         container.appendChild(createElement(
             "div",
             "empty-message",
-            "В колоде пока нет карточек."
+            "В колоде пока нет карточек"
         ));
         return;
     }
-
-    container.appendChild(createElement("h3", "", "Карточки в колоде: " + cards.length));
 
     cards.forEach(function(card) {
         const row = createElement("div", "card-row");
@@ -850,19 +908,20 @@ function renderCardList() {
 
         const buttons = createElement("div", "row-buttons");
 
-        const editButton = createElement("button", "secondary-button small-button", "Изменить");
+        const editButton = iconButton("Изменить", "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4");
         editButton.onclick = function() {
             startEditCard(card);
         };
 
-        const deleteButton = createElement("button", "danger-button small-button", "Удалить");
+        const deleteButton = iconButton("Удалить", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3");
+        deleteButton.classList.add("is-danger");
         deleteButton.onclick = function() {
             deleteCard(card);
         };
 
         buttons.append(editButton, deleteButton);
-        row.appendChild(buttons);
         row.appendChild(createElement("div", "due-info", describeDue(card)));
+        row.appendChild(buttons);
 
         container.appendChild(row);
     });
@@ -894,10 +953,15 @@ function startStudy(deck) {
         return;
     }
 
-    document.getElementById("studyDeckName").textContent = deck.name;
+    if (window.artWeather) {
+        window.artWeather.gust();
+    }
 
-    showScreen("studyScreen");
-    showCard();
+    window.smoothChange(function() {
+        document.getElementById("studyDeckName").textContent = deck.name;
+        showScreen("studyScreen");
+        showCard();
+    });
 }
 
 
@@ -912,7 +976,9 @@ function showCard() {
 
     fillSide(document.getElementById("cardFront"), card.front, cleanImage(card.frontImage));
     fillSide(document.getElementById("cardBack"), card.back, cleanImage(card.backImage));
-    document.getElementById("studyLeft").textContent = "Осталось: " + studyQueue.length;
+    document.getElementById("studyLeft").textContent = "Осталось " + studyQueue.length;
+    document.getElementById("studyBar").style.width =
+        Math.round(studiedCount / (studiedCount + studyQueue.length) * 100) + "%";
 
     // Переворачиваем обратно: ответ спрятан, видна кнопка «Показать ответ»
     document.getElementById("flashcard").classList.remove("flipped");
@@ -927,6 +993,7 @@ function showAnswer() {
 
     document.getElementById("flashcard").classList.add("flipped");
     document.getElementById("showAnswerButton").hidden = true;
+    turnCard();
 
     // Подписи под кнопками: когда карточка вернётся при каждой оценке
     document.getElementById("againTime").textContent = formatInterval(nextInterval(card, "again"));
@@ -937,8 +1004,65 @@ function showAnswer() {
 }
 
 
+// Движение карточки. Если на устройстве выключена анимация, его нет
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+// Карточка переворачивается к ответу
+function turnCard() {
+    if (calm.matches) {
+        return;
+    }
+    document.getElementById("flashcard").animate([
+        { transform: "perspective(1400px) rotateY(-88deg) scale(0.97)" },
+        { transform: "perspective(1400px) rotateY(6deg)", offset: 0.75 },
+        { transform: "perspective(1400px) rotateY(0)" }
+    ], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+}
+
+// Оценённую карточку уносит ветром, как листы на картине.
+// Улетает копия, а настоящая карточка сразу показывает следующее слово
+function blowAway(rating) {
+    if (calm.matches) {
+        return;
+    }
+    const card = document.getElementById("flashcard");
+    const copy = card.cloneNode(true);
+    copy.removeAttribute("id");
+    copy.classList.add("is-flying");
+    copy.style.width = card.offsetWidth + "px";
+    copy.style.height = card.offsetHeight + "px";
+    copy.style.left = card.offsetLeft + "px";
+    copy.style.top = card.offsetTop + "px";
+    copy.setAttribute("aria-hidden", "true");
+    card.parentNode.appendChild(copy);
+
+    // «Не знаю» падает вниз и вернётся, остальные летят прочь
+    const away = {
+        again: "translate(-6%, 70%) rotate(-7deg) scale(0.86)",
+        normal: "translate(70%, -30%) rotate(14deg) scale(0.8)",
+        know: "translate(95%, -75%) rotate(26deg) scale(0.66)"
+    };
+    copy.animate([
+        { transform: "none", opacity: 1 },
+        { transform: away[rating], opacity: 0 }
+    ], { duration: rating === "again" ? 460 : 620, easing: "cubic-bezier(0.4, 0.05, 0.7, 0.4)" }).onfinish = function() {
+        copy.remove();
+    };
+    card.animate([
+        { transform: "translateY(18px) scale(0.97)", opacity: 0 },
+        { transform: "none", opacity: 1 }
+    ], { duration: 340, delay: 60, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+
+    if (window.artWeather && rating !== "again") {
+        window.artWeather.gust();
+    }
+}
+
+
 // Пользователь нажал «Не знаю», «Нормально» или «Знаю»
 function rateCard(rating) {
+    blowAway(rating);
+
     // shift() достаёт первую карточку из очереди
     const card = studyQueue.shift();
 
@@ -955,13 +1079,23 @@ function rateCard(rating) {
 }
 
 
-function finishStudy() {
-    document.getElementById("doneCount").textContent = studiedCount;
-    document.getElementById("doneText").textContent =
-        "Столько раз вы оценили карточки в этом занятии. " +
-        "Следующие карточки появятся, когда подойдёт их время.";
+// Адрес вида cards.html#study держится, пока идёт повторение:
+// если обновить страницу, повторение продолжится
+function clearAddress() {
+    if (/^#(study|deck)/.test(location.hash)) {
+        history.replaceState(null, "", location.pathname + location.search);
+    }
+}
 
-    showScreen("doneScreen");
+
+function finishStudy() {
+    clearAddress();
+    const words = countCards(studiedCount).split(" ");
+    window.smoothChange(function() {
+        document.getElementById("doneCount").textContent = words[0];
+        document.getElementById("doneText").textContent = words[1];
+        showScreen("doneScreen");
+    });
 }
 
 
@@ -1072,7 +1206,7 @@ function refreshImagePreviews() {
     }
     document.getElementById("pictureEmpty").hidden = has;
     document.getElementById("frontImageClear").hidden = !has;
-    document.getElementById("frontImageButton").textContent = has ? "Другое фото" : "Фото из галереи или камеры";
+    document.getElementById("frontImageButton").textContent = has ? "Другое фото" : "Выбрать фото";
 }
 
 
@@ -1097,28 +1231,33 @@ function normalizePictureLink(text) {
 }
 
 
+// Строка под полем ссылки видна, только когда есть что сказать
+function showLinkHint(text, bad) {
+    const hint = document.getElementById("linkHint");
+    hint.textContent = text;
+    hint.hidden = !text;
+    hint.classList.toggle("hint-error", !!bad);
+}
+
+
 function usePictureLink() {
     const input = document.getElementById("imageLinkInput");
-    const hint = document.getElementById("linkHint");
     const link = normalizePictureLink(input.value);
     if (!link) {
-        hint.textContent = "Это не похоже на ссылку. Она должна начинаться с https://";
-        hint.classList.add("hint-error");
+        showLinkHint("Ссылка должна начинаться с https://", true);
         return;
     }
-    hint.textContent = "Проверяю ссылку…";
-    hint.classList.remove("hint-error");
+    showLinkHint("Проверяю ссылку…");
     const test = new Image();
     test.referrerPolicy = "no-referrer";
     test.onload = function() {
         editFrontImage = link;
         input.value = "";
-        hint.textContent = "Картинка добавлена.";
+        showLinkHint("");
         refreshImagePreviews();
     };
     test.onerror = function() {
-        hint.textContent = "По этой ссылке картинка не открылась. Нужна ссылка на саму картинку: подержи палец на картинке и выбери «Копировать адрес изображения».";
-        hint.classList.add("hint-error");
+        showLinkHint("Картинка не открылась. Нужен адрес самой картинки: подержи на ней палец и выбери «Копировать адрес изображения».", true);
     };
     test.src = link;
 }
@@ -1201,3 +1340,30 @@ document.getElementById("kindPictureButton").onclick = function() {
 // Первый показ страницы
 renderReadyDecks();
 renderDecks();
+
+/*
+    С главной можно попасть сразу к делу:
+    cards.html#study        — повторять колоду, где больше всего ждёт карточек
+    cards.html#study=номер  — повторять эту колоду
+    cards.html#deck=номер   — открыть эту колоду
+*/
+(function openFromAddress() {
+    const match = /^#(study|deck)(?:=(.+))?$/.exec(location.hash);
+    if (!match) {
+        return;
+    }
+
+    const id = match[2] ? decodeURIComponent(match[2]) : "";
+    const deck = id
+        ? decks.find(function(item) { return item.id === id; })
+        : decks.slice().sort(function(a, b) { return countDue(b) - countDue(a); })[0];
+
+    if (!deck) {
+        return;
+    }
+    if (match[1] === "study" && countDue(deck) > 0) {
+        startStudy(deck);
+    } else {
+        openDeck(deck);
+    }
+})();
