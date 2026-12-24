@@ -231,6 +231,13 @@
         return p;
     }
 
+    // Экраны сменяются плавно (smoothChange в nav.js)
+    function go(show) {
+        return function () {
+            window.smoothChange(show);
+        };
+    }
+
     /* ---------- Переключатель «Карточки / Тесты» ---------- */
 
     function setMode(tests) {
@@ -268,16 +275,16 @@
         card.appendChild(head);
         const errs = mistakesOf(src).length;
         const row = el("div", "t-card-actions");
-        const start = btn("primary-button", "Начать", function () { showStart(src.key); });
+        const start = btn("primary-button", "Начать", go(function () { showStart(src.key); }));
         start.disabled = !src.questions.length;
         row.appendChild(start);
         if (errs) {
-            const fix = btn("secondary-button", "Ошибки ", function () { startRun(src.key, true); });
+            const fix = btn("secondary-button", "Ошибки ", go(function () { startRun(src.key, true); }));
             fix.appendChild(el("span", "stamp", errs));
             row.appendChild(fix);
         }
         if (src.kind === "my") {
-            row.appendChild(btn("secondary-button", "Изменить", function () { showEditor(src.id); }));
+            row.appendChild(btn("secondary-button", "Изменить", go(function () { showEditor(src.id); })));
         }
         card.appendChild(row);
         return card;
@@ -315,7 +322,7 @@
 
         const mineHead = el("div", "section-head");
         mineHead.appendChild(el("h2", "", "Мои тесты"));
-        mineHead.appendChild(btn("secondary-button small-button", "Создать тест", function () { showEditor(null); }));
+        mineHead.appendChild(btn("secondary-button small-button", "Создать тест", go(function () { showEditor(null); })));
         p.appendChild(mineHead);
         const mineGrid = el("div", "t-grid");
         all.mine.forEach(function (s) { mineGrid.appendChild(sourceCard(s)); });
@@ -334,16 +341,16 @@
             return;
         }
         const p = panel();
-        p.appendChild(btn("secondary-button small-button t-back", "К тестам", showHome));
+        p.appendChild(btn("secondary-button small-button t-back", "К тестам", go(showHome)));
         p.appendChild(el("h2", "", src.name));
         p.appendChild(el("p", "t-ask", "Сколько вопросов?"));
         const max = Math.min(MAX_QUESTIONS, src.questions.length);
         const options = [10, 20, 30, 40].filter(function (n) { return n < max; }).concat([max]);
         const row = el("div", "t-count-row");
         options.forEach(function (n) {
-            row.appendChild(btn(n === max ? "primary-button" : "secondary-button", n === max && n === src.questions.length && n < MAX_QUESTIONS ? "Все " + n : String(n), function () {
+            row.appendChild(btn(n === max ? "primary-button" : "secondary-button", n === max && n === src.questions.length && n < MAX_QUESTIONS ? "Все " + n : String(n), go(function () {
                 startRun(key, false, n);
-            }));
+            })));
         });
         p.appendChild(row);
     }
@@ -375,17 +382,18 @@
         showQuestion();
     }
 
-    function showQuestion() {
+    // slide: следующий вопрос въезжает сбоку, нажимать можно сразу
+    function showQuestion(slide) {
         const item = run.items[run.index];
         const p = panel();
         const top = el("div", "t-run-top");
-        top.appendChild(btn("secondary-button small-button", "Закончить", function () {
+        top.appendChild(btn("secondary-button small-button", "Закончить", go(function () {
             if (run.items.some(function (x) { return x.chosen !== null; })) {
                 showResult();
             } else {
                 showHome();
             }
-        }));
+        })));
         top.appendChild(el("span", "t-run-name", run.src.name + (run.fromMistakes ? ": ошибки" : "")));
         top.appendChild(el("span", "t-run-step", (run.index + 1) + " / " + run.items.length));
         p.appendChild(top);
@@ -403,9 +411,9 @@
         const next = btn("primary-button t-next", run.index + 1 < run.items.length ? "Дальше" : "Результат", function () {
             run.index += 1;
             if (run.index < run.items.length) {
-                showQuestion();
+                showQuestion(true);
             } else {
-                showResult();
+                window.smoothChange(showResult);
             }
         });
         next.hidden = true;
@@ -457,6 +465,15 @@
         p.appendChild(list);
         p.appendChild(feedback);
         p.appendChild(next);
+
+        if (slide === true && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            [p.querySelector(".t-question"), list].forEach(function (part, i) {
+                part.animate([
+                    { transform: "translateX(" + (34 + i * 16) + "px)", opacity: 0 },
+                    { transform: "none", opacity: 1 }
+                ], { duration: 320 + i * 60, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+            });
+        }
     }
 
     function showResult() {
@@ -490,12 +507,12 @@
         const left = src ? mistakesOf(src).length : 0;
         const row = el("div", "t-card-actions");
         if (left) {
-            row.appendChild(btn("primary-button", "Решить ошибки (" + left + ")", function () { startRun(run.src.key, true); }));
+            row.appendChild(btn("primary-button", "Решить ошибки (" + left + ")", go(function () { startRun(run.src.key, true); })));
         }
         if (!run.fromMistakes) {
             row.appendChild(btn("secondary-button", "Пройти ещё раз", function () { showStart(run.src.key); }));
         }
-        row.appendChild(btn("secondary-button", "К тестам", showHome));
+        row.appendChild(btn("secondary-button", "К тестам", go(showHome)));
         p.appendChild(row);
     }
 
@@ -544,7 +561,7 @@
         let editingQ = null;
 
         const p = panel();
-        p.appendChild(btn("secondary-button small-button t-back", "К тестам", showHome));
+        p.appendChild(btn("secondary-button small-button t-back", "К тестам", go(showHome)));
         p.appendChild(el("h2", "", isNew ? "Новый тест" : "Изменить тест"));
 
         const nameGroup = el("div", "t-field");

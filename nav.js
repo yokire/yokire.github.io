@@ -49,6 +49,7 @@
 
     function apply(theme) {
         root.setAttribute("data-theme", theme);
+        window.dispatchEvent(new Event("themechange"));
 
         if (button) {
             button.setAttribute(
@@ -63,7 +64,9 @@
     if (button) {
         button.addEventListener("click", function () {
             const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
-            apply(next);
+            window.changeLook(function () {
+                apply(next);
+            }, button);
             try {
                 localStorage.setItem("siteTheme", next);
             } catch (e) {}
@@ -94,6 +97,8 @@ window.smoothChange = function (update) {
     }
     // Переход могут прервать, например быстрым вторым нажатием. Это не ошибка
     const move = document.startViewTransition(update);
+    // Если ещё расходился круг смены вида, он уступает место этому переходу
+    document.documentElement.classList.remove("look-change");
     move.ready.catch(function () {});
     move.finished.catch(function () {});
 };
@@ -105,12 +110,13 @@ window.smoothChange = function (update) {
     ещё до нажатия, и переход получается без ожидания.
 */
 (function () {
-    const PICS = { "books.html": "ishiyama", "cards.html": "ejiri", "finance.html": "mitsui", "plans.html": "dragon" };
+    const PAGES = { "books.html": "books", "cards.html": "cards", "finance.html": "finance", "plans.html": "plans", "index.html": "home" };
     const asked = {};
 
     function prepare(event) {
         const link = event.target.closest && event.target.closest("a[href]");
-        const pic = link && PICS[(link.getAttribute("href") || "").split("#")[0]];
+        const art = link && PAGES[(link.getAttribute("href") || "").split("#")[0]];
+        const pic = art && window.season.pic(art);
         if (!pic || asked[pic]) {
             return;
         }
@@ -123,4 +129,171 @@ window.smoothChange = function (update) {
     document.addEventListener("pointerover", prepare, { passive: true });
     document.addEventListener("touchstart", prepare, { passive: true });
     document.addEventListener("focusin", prepare);
+})();
+
+/*
+    СМЕНА ВСЕГО ВИДА: ВРЕМЯ ГОДА ИЛИ ТЕМА
+
+    Новый вид расходится кругом от нажатой кнопки, как капля краски.
+    changeLook(что поменять, от какой кнопки)
+*/
+window.changeLook = function (update, button) {
+    const root = document.documentElement;
+    // Номер перехода: если быстро выбрать другое, прошлый не помешает новому
+    const number = window.changeLook.last = (window.changeLook.last || 0) + 1;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm || document.hidden || !document.startViewTransition) {
+        update();
+        return;
+    }
+    const r = button.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+    root.classList.add("look-change");
+    const move = document.startViewTransition(update);
+    move.ready.then(function () {
+        root.animate({
+            clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + Math.ceil(far) + "px at " + x + "px " + y + "px)"]
+        }, {
+            duration: 850,
+            easing: "cubic-bezier(0.45, 0, 0.2, 1)",
+            pseudoElement: "::view-transition-new(root)"
+        });
+    }).catch(function () {});
+    move.finished.catch(function () {}).then(function () {
+        if (number === window.changeLook.last) {
+            root.classList.remove("look-change");
+        }
+    });
+};
+
+
+/*
+    КНОПКА ВРЕМЕНИ ГОДА
+
+    Открывает четыре маленькие картины: весна, лето, осень, зима.
+    Нажал картину, и сайт меняется целиком (season.js).
+    Зимой, пока идут праздники, внизу есть выключатель новогоднего.
+*/
+(function () {
+    const button = document.getElementById("seasonToggle");
+    const season = window.season;
+    if (!button || !season) {
+        return;
+    }
+    const NAMES = { spring: "Весна", summer: "Лето", autumn: "Осень", winter: "Зима" };
+    let menu = null;
+    let wanted = "";
+
+    function build() {
+        menu = document.createElement("div");
+        menu.className = "season-menu";
+        menu.setAttribute("role", "group");
+        menu.setAttribute("aria-label", "Время года");
+        season.list.forEach(function (name) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "season-pick";
+            b.dataset.pick = name;
+            const img = new Image();
+            img.src = "art/season-" + name + ".webp";
+            img.alt = "";
+            const label = document.createElement("span");
+            label.textContent = NAMES[name];
+            b.append(img, label);
+            b.addEventListener("click", function () {
+                choose(name);
+            });
+            menu.appendChild(b);
+        });
+
+        const holiday = document.createElement("label");
+        holiday.className = "season-holiday";
+        const text = document.createElement("span");
+        text.textContent = "Новогоднее";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.className = "switch";
+        box.addEventListener("change", function () {
+            season.setFestive(box.checked);
+        });
+        holiday.append(text, box);
+        menu.appendChild(holiday);
+        button.after(menu);
+    }
+
+    // Обводит выбранное время года: нынешнее или то, что сейчас загружается
+    function mark(name) {
+        const chosen = name || season.name;
+        button.setAttribute("aria-label", "Время года: " + NAMES[season.name].toLowerCase());
+        if (!menu) {
+            return;
+        }
+        menu.querySelectorAll(".season-pick").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.dataset.pick === chosen ? "true" : "false");
+        });
+        menu.querySelector(".season-holiday").hidden = !season.newYear;
+        menu.querySelector(".switch").checked = document.documentElement.getAttribute("data-festive") === "on";
+    }
+
+    function open(yes) {
+        if (yes && !menu) {
+            build();
+        }
+        if (menu) {
+            menu.hidden = !yes;
+            mark();
+        }
+        button.setAttribute("aria-expanded", yes ? "true" : "false");
+    }
+
+    // Сначала грузим картины, потом меняем: без пустых мест посреди перехода.
+    // Если успели выбрать другое, побеждает последнее нажатие
+    function choose(name) {
+        wanted = name;
+        mark(name);
+        season.preload(name).then(function () {
+            if (name !== wanted || name === season.name) {
+                return;
+            }
+            window.changeLook(function () {
+                season.set(name);
+                mark();
+                // На телефоне меню закрывает картину, поэтому сразу уходит
+                if (window.innerWidth < 1012) {
+                    open(false);
+                }
+            }, button);
+        });
+    }
+
+    button.addEventListener("click", function () {
+        open(!menu || menu.hidden);
+    });
+    document.addEventListener("click", function (event) {
+        if (menu && !menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) {
+            open(false);
+        }
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && menu && !menu.hidden) {
+            open(false);
+            button.focus();
+        }
+    });
+    mark();
+})();
+
+
+/* Полоска браузера над сайтом того же цвета, что и меню */
+(function () {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    function paint() {
+        meta.content = getComputedStyle(document.documentElement).getPropertyValue("--menu").trim() || meta.content;
+    }
+    paint();
+    window.addEventListener("seasonchange", paint);
+    window.addEventListener("themechange", paint);
 })();
