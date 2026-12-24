@@ -648,6 +648,18 @@ footer {
     background: var(--gh-danger-subtle, rgba(248, 81, 73, 0.1));
 }
 
+.t-group {
+    margin: 22px 0 6px;
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--gh-canvas-subtle, #151b23);
+}
+
+.t-group-title {
+    margin: 0 0 12px;
+    font-size: 17px;
+}
+
 .t-why {
     display: block;
     margin-top: 6px;

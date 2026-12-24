@@ -113,6 +113,7 @@
                 kind: "bank",
                 id: t.id,
                 name: t.name,
+                group: t.group || "",
                 description: t.description || "",
                 questions: (t.questions || []).map(cleanQuestion).filter(Boolean)
             };
@@ -289,11 +290,27 @@
         p.appendChild(el("h2", "page-title", "Готовые тесты"));
         p.appendChild(el("p", "page-description", "Выбери тему и начни: до 40 вопросов вразброс. Неверные ответы сохраняются, их можно решить отдельно."));
         const bankGrid = el("div", "t-grid");
-        all.bank.forEach(function (s) { bankGrid.appendChild(sourceCard(s)); });
+        all.bank.filter(function (s) { return !s.group; }).forEach(function (s) { bankGrid.appendChild(sourceCard(s)); });
         if (!all.bank.length) {
             bankGrid.appendChild(el("p", "empty-message", "Тем пока нет."));
         }
         p.appendChild(bankGrid);
+
+        // Разделы из нескольких тем, например «Магистратура»: английский и ТГО
+        const groups = [];
+        all.bank.forEach(function (s) {
+            if (s.group && groups.indexOf(s.group) === -1) {
+                groups.push(s.group);
+            }
+        });
+        groups.forEach(function (g) {
+            const box = el("section", "t-group");
+            box.appendChild(el("h3", "t-group-title", g));
+            const grid = el("div", "t-grid");
+            all.bank.filter(function (s) { return s.group === g; }).forEach(function (s) { grid.appendChild(sourceCard(s)); });
+            box.appendChild(grid);
+            p.appendChild(box);
+        });
 
         const mineHead = el("div", "t-section-head");
         mineHead.appendChild(el("h2", "page-title", "Мои тесты"));
