@@ -1,0 +1,979 @@
+/*
+    ВИД «ПАНЕЛЬ УПРАВЛЕНИЯ» (как образец Eduplex)
+
+    Подключается на всех страницах самым последним, поэтому его правила
+    главнее остальных файлов стилей.
+
+    Что меняет:
+    1. Цвета: светлый серый фон, белые скруглённые карточки, тёмное меню
+       и салатовый главный цвет. Есть и тёмная тема в тех же цветах.
+    2. На компьютере вкладки становятся тёмным меню слева, как в образце.
+       На телефоне меню остаётся внизу экрана.
+    3. Шрифт Plus Jakarta Sans, крупные скругления, мягкие тени.
+
+    Главный цвет меняется в --dash-lime.
+*/
+
+/* ---------- Цвета ---------- */
+
+:root,
+:root[data-theme="light"] {
+    --dash-bg: #f3f3f1;
+    --dash-card: #ffffff;
+    --dash-card-2: #f7f7f5;
+    --dash-line: #ebebef;
+    --dash-text: #1d1d27;
+    --dash-muted: #8b8b9a;
+
+    --dash-side: #1f1f2b;
+    --dash-side-text: #b4b4c3;
+    --dash-side-hover: #2b2b39;
+
+    --dash-lime: #d6f36a;
+    --dash-lime-hover: #c8ea4e;
+    --dash-lime-ink: #1d1d27;
+    --dash-purple: #6b57e8;
+    --dash-purple-soft: #ebe7fd;
+
+    /* Мягкие подложки для значков, как в образце */
+    --dash-peach: #fde4d6;
+    --dash-mint: #eef8c9;
+    --dash-lilac: #e8e3fc;
+    --dash-rose: #fde1e7;
+    --dash-sky: #dff0fb;
+
+    --dash-radius: 20px;
+    --dash-radius-small: 14px;
+    --dash-shadow: 0 1px 2px rgba(29, 29, 39, 0.04), 0 6px 20px rgba(29, 29, 39, 0.05);
+    --dash-font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+:root[data-theme="dark"] {
+    --dash-bg: #121218;
+    --dash-card: #1c1c25;
+    --dash-card-2: #23232e;
+    --dash-line: #2c2c39;
+    --dash-text: #f2f2f6;
+    --dash-muted: #9a9aab;
+
+    --dash-side: #0b0b10;
+    --dash-side-text: #a5a5b6;
+    --dash-side-hover: #1d1d27;
+
+    --dash-purple: #a99bff;
+    --dash-purple-soft: rgba(169, 155, 255, 0.14);
+
+    --dash-peach: rgba(253, 180, 140, 0.16);
+    --dash-mint: rgba(214, 243, 106, 0.14);
+    --dash-lilac: rgba(169, 155, 255, 0.16);
+    --dash-rose: rgba(253, 150, 175, 0.15);
+    --dash-sky: rgba(120, 190, 240, 0.15);
+
+    --dash-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* Старые переменные из github.css и theme.css берут новые цвета,
+   поэтому все разделы перекрашиваются без правки их файлов */
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+    --gh-canvas: var(--dash-card);
+    --gh-canvas-subtle: var(--dash-card-2);
+    --gh-canvas-inset: var(--dash-bg);
+    --gh-header: var(--dash-card);
+    --gh-border: var(--dash-line);
+    --gh-border-muted: var(--dash-line);
+    --gh-fg: var(--dash-text);
+    --gh-fg-muted: var(--dash-muted);
+    --gh-accent: var(--dash-purple);
+    --gh-accent-subtle: var(--dash-purple-soft);
+    --gh-btn-bg: var(--dash-card-2);
+    --gh-btn-hover: var(--dash-line);
+    --gh-btn-border: var(--dash-line);
+    --gh-btn-primary: var(--dash-lime);
+    --gh-btn-primary-hover: var(--dash-lime-hover);
+    --gh-btn-primary-border: transparent;
+    --gh-tab-active: var(--dash-lime);
+    --gh-shadow: var(--dash-shadow);
+
+    --bg: var(--dash-bg);
+    --bg-2: var(--dash-bg);
+    --surface: var(--dash-card);
+    --surface-2: var(--dash-card-2);
+    --surface-3: var(--dash-line);
+    --line: var(--dash-line);
+    --line-strong: var(--dash-line);
+    --text: var(--dash-text);
+    --muted: var(--dash-muted);
+    --accent: var(--dash-purple);
+    --accent-2: var(--dash-purple);
+    --accent-soft: var(--dash-purple-soft);
+    --radius: var(--dash-radius);
+    --radius-small: var(--dash-radius-small);
+}
+
+/* ---------- Основа ---------- */
+
+html,
+body {
+    background: var(--dash-bg) !important;
+    color: var(--dash-text);
+    font-family: var(--dash-font);
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+    letter-spacing: -0.01em;
+}
+
+/* Кнопки: главная салатовая, остальные светлые таблетки */
+:root .primary-button,
+:root .gh-btn-primary,
+:root .fx-btn-solid {
+    background: var(--dash-lime) !important;
+    color: var(--dash-lime-ink) !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    font-weight: 700;
+    box-shadow: none !important;
+}
+
+:root .primary-button:hover:not(:disabled),
+:root .fx-btn-solid:hover {
+    background: var(--dash-lime-hover) !important;
+}
+
+:root .secondary-button,
+:root .fx-btn-ghost,
+:root .fx-btn-outline {
+    border-radius: 12px !important;
+    border: 1px solid var(--dash-line) !important;
+    background: var(--dash-card) !important;
+    color: var(--dash-text) !important;
+}
+
+:root input,
+:root select,
+:root textarea {
+    border-radius: 12px !important;
+    border-color: var(--dash-line) !important;
+    background: var(--dash-card) !important;
+    color: var(--dash-text) !important;
+    font-family: var(--dash-font);
+}
+
+:root input:focus,
+:root select:focus,
+:root textarea:focus {
+    outline: 2px solid var(--dash-lime) !important;
+    outline-offset: 1px;
+}
+
+/* Коробки и карточки разделов: белые, скруглённые, без жёстких рамок */
+:root .gh-box,
+:root .gh-card,
+:root .gh-sidebar-block,
+:root .pl-card,
+:root .pl-series,
+:root .pl-list,
+:root .pl-board,
+:root .deck-card,
+:root .card,
+:root .panel {
+    border-radius: var(--dash-radius) !important;
+    border-color: var(--dash-line) !important;
+    box-shadow: var(--dash-shadow);
+}
+
+/* Шапка раздела: тёмная карточка, как «Go Premium» в образце */
+:root .page-hero {
+    background: var(--dash-side) !important;
+    border: 0 !important;
+    border-radius: 24px !important;
+    color: #ffffff;
+    box-shadow: var(--dash-shadow);
+}
+
+:root .page-hero::before {
+    background: radial-gradient(circle at 85% 30%, rgba(214, 243, 106, 0.35), transparent 55%) !important;
+    opacity: 1 !important;
+}
+
+:root .page-hero h1 {
+    color: #ffffff !important;
+}
+
+:root .page-hero p {
+    color: #b4b4c3 !important;
+}
+
+/* Таблетки-фильтры (Все / Аниме / ...): активная салатовая */
+:root [aria-pressed="true"].pl-chip,
+:root .pl-chip.is-active,
+:root .pl-chip[aria-selected="true"] {
+    background: var(--dash-lime) !important;
+    color: var(--dash-lime-ink) !important;
+    border-color: transparent !important;
+}
+
+/* ---------- Шапка на телефоне и планшете ---------- */
+
+.gh-header {
+    background: var(--dash-card) !important;
+    border-bottom: 1px solid var(--dash-line) !important;
+}
+
+.gh-logo {
+    background: var(--dash-lime) !important;
+    color: var(--dash-lime-ink) !important;
+    border: 0 !important;
+    font-weight: 800;
+}
+
+.gh-tabs a[aria-current="page"]::after {
+    background: var(--dash-lime) !important;
+}
+
+/* Нижнее меню телефона: тёмная плашка с салатовой активной кнопкой */
+@media (max-width: 767px) {
+    .gh-bottom-nav {
+        left: 10px !important;
+        right: 10px !important;
+        bottom: 10px !important;
+        width: auto !important;
+        border-radius: 22px !important;
+        background: var(--dash-side) !important;
+        border: 0 !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25) !important;
+        padding: 6px !important;
+    }
+
+    .gh-bottom-nav a {
+        color: var(--dash-side-text) !important;
+        border-radius: 16px !important;
+    }
+
+    .gh-bottom-nav a[aria-current="page"] {
+        background: var(--dash-lime) !important;
+        color: var(--dash-lime-ink) !important;
+    }
+
+    .gh-bottom-nav a > *,
+    .gh-bottom-nav a[aria-current="page"] > * {
+        background: none !important;
+        box-shadow: none !important;
+    }
+
+    .gh-bottom-nav a[aria-current="page"]::before,
+    .gh-bottom-nav a[aria-current="page"]::after {
+        display: none !important;
+    }
+}
+
+/* ---------- Компьютер: тёмное меню слева ---------- */
+
+@media (min-width: 1012px) {
+    body {
+        padding-left: 272px !important;
+    }
+
+    .gh-header {
+        position: fixed !important;
+        top: 16px;
+        bottom: 16px;
+        left: 16px;
+        width: 240px;
+        z-index: 60;
+        display: grid !important;
+        grid-template-columns: 40px 1fr;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas:
+            "logo name"
+            "tabs tabs"
+            "acts acts";
+        column-gap: 10px;
+        row-gap: 28px;
+        padding: 22px 14px 18px;
+        background: var(--dash-side) !important;
+        border: 0 !important;
+        border-radius: 24px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+        overflow: visible;
+    }
+
+    .gh-header-row {
+        display: contents !important;
+    }
+
+    .gh-logo {
+        grid-area: logo;
+        width: 40px !important;
+        height: 40px !important;
+        border-radius: 12px !important;
+        font-size: 18px;
+        align-self: center;
+    }
+
+    .gh-breadcrumb {
+        grid-area: name;
+        align-self: center;
+        min-width: 0;
+    }
+
+    .gh-breadcrumb .gh-owner,
+    .gh-breadcrumb .gh-slash {
+        display: none !important;
+    }
+
+    .gh-breadcrumb .gh-repo {
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 15px;
+        line-height: 1.2;
+        white-space: normal;
+    }
+
+    .gh-tabs {
+        grid-area: tabs;
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+    }
+
+    .gh-tabs a {
+        display: flex !important;
+        align-items: center;
+        gap: 12px;
+        height: 46px;
+        padding: 0 14px !important;
+        border-radius: 14px;
+        color: var(--dash-side-text) !important;
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+        transition: background 0.15s, color 0.15s;
+    }
+
+    .gh-tabs a::before,
+    .gh-tabs a::after {
+        display: none !important;
+    }
+
+    .gh-tabs a:hover {
+        background: var(--dash-side-hover);
+        color: #ffffff !important;
+    }
+
+    .gh-tabs a svg {
+        width: 18px !important;
+        height: 18px !important;
+        stroke: currentColor !important;
+        color: inherit !important;
+    }
+
+    .gh-tabs a[aria-current="page"] {
+        background: var(--dash-lime) !important;
+        color: var(--dash-lime-ink) !important;
+    }
+
+    .gh-header-actions {
+        grid-area: acts;
+        display: flex !important;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin: 0 !important;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .gh-header-actions .theme-toggle,
+    .gh-header-actions .fx-toggle,
+    .gh-header-actions .acc-btn {
+        background: var(--dash-side-hover) !important;
+        border-color: transparent !important;
+        color: #ffffff !important;
+        margin: 0 !important;
+    }
+
+    .gh-header-actions .theme-toggle svg,
+    .gh-header-actions .fx-toggle svg {
+        stroke: #ffffff;
+        color: #ffffff;
+    }
+
+    /* Меню аккаунта открывается вверх, раз кнопка внизу меню */
+    .acc-menu {
+        top: auto !important;
+        bottom: 42px;
+        left: 0;
+        right: auto !important;
+    }
+
+    /* Гирлянда тянулась под шапкой во всю ширину, в боковом меню она лишняя */
+    .gh-header > svg {
+        display: none !important;
+    }
+
+    .gh-bottom-nav {
+        display: none !important;
+    }
+
+    main,
+    footer {
+        max-width: 1240px;
+    }
+}
+
+/* ---------- Главная: панель управления ---------- */
+
+.dash {
+    padding: 28px 24px 110px;
+    margin: 0 auto;
+}
+
+.dash-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.dash-hello {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 800;
+    color: var(--dash-text);
+}
+
+.dash-sub {
+    margin: 4px 0 0;
+    color: var(--dash-muted);
+    font-size: 14px;
+}
+
+.dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+    align-items: start;
+}
+
+.dash-main,
+.dash-side {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+
+.dash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.dash-head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--dash-text);
+}
+
+.dash-link {
+    font-size: 13px;
+    color: var(--dash-muted);
+    text-decoration: underline;
+}
+
+.dash-box {
+    background: var(--dash-card);
+    border-radius: var(--dash-radius);
+    padding: 18px;
+    box-shadow: var(--dash-shadow);
+    min-width: 0;
+}
+
+.dash-note {
+    margin: -6px 0 10px;
+    font-size: 12px;
+    color: var(--dash-muted);
+}
+
+/* Подложки значков */
+.dash-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 12px;
+    color: var(--dash-text);
+    font-weight: 700;
+    overflow: hidden;
+}
+
+.dash-chip svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.chip-peach { background: var(--dash-peach); }
+.chip-mint { background: var(--dash-mint); }
+.chip-lilac { background: var(--dash-lilac); }
+.chip-rose { background: var(--dash-rose); }
+.chip-sky { background: var(--dash-sky); }
+
+/* Плитки разделов */
+.dash-sections {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 0;
+}
+
+.dash-sec {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 16px;
+    border-radius: var(--dash-radius);
+    background: var(--dash-card);
+    box-shadow: var(--dash-shadow);
+    color: var(--dash-text);
+    text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.dash-sec:hover {
+    transform: translateY(-2px);
+}
+
+.dash-sec .dash-chip {
+    grid-row: span 2;
+}
+
+.dash-sec strong {
+    font-size: 14px;
+    align-self: end;
+}
+
+.dash-sec small {
+    font-size: 12px;
+    color: var(--dash-muted);
+}
+
+.dash-sec-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.dash-sec-row em {
+    display: block;
+    font-style: normal;
+    font-weight: 500;
+    color: var(--dash-muted);
+    font-size: 11px;
+    margin-bottom: 2px;
+}
+
+.dash-sec-row b {
+    font-size: 14px;
+}
+
+.dash-two {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+}
+
+/* Столбики повторений */
+.dash-chart {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    height: 170px;
+    align-items: end;
+}
+
+.dash-bar {
+    display: grid;
+    grid-template-rows: 18px 1fr 18px;
+    justify-items: center;
+    height: 100%;
+    gap: 4px;
+}
+
+.dash-bar-value {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--dash-muted);
+}
+
+.dash-bar-track {
+    position: relative;
+    width: 10px;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+}
+
+.dash-bar-fill {
+    width: 100%;
+    border-radius: 6px;
+    background: var(--dash-text);
+}
+
+.dash-bar.is-today .dash-bar-fill {
+    background: var(--dash-lime);
+}
+
+.dash-bar-value:empty {
+    visibility: hidden;
+}
+
+.dash-bar.is-today .dash-bar-value {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--dash-side);
+    color: #ffffff;
+}
+
+.dash-bar-label {
+    font-size: 11px;
+    color: var(--dash-muted);
+}
+
+/* Списки: «На сегодня», «Из плана», «Колоды» */
+.dash-todo,
+.dash-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.dash-todo-item,
+.dash-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--dash-text);
+    text-decoration: none;
+    border-radius: var(--dash-radius-small);
+    padding: 6px;
+    margin: -6px;
+    transition: background 0.15s;
+}
+
+.dash-todo-item:hover,
+.dash-row:hover {
+    background: var(--dash-card-2);
+}
+
+.dash-todo-text,
+.dash-row-text {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+}
+
+.dash-todo-text strong,
+.dash-row-text strong {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-todo-text small,
+.dash-row-text small {
+    font-size: 11px;
+    color: var(--dash-muted);
+}
+
+.dash-go {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    background: var(--dash-card-2);
+    flex: none;
+}
+
+.dash-go svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--dash-text);
+    stroke-width: 2;
+}
+
+.dash-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dash-row-side {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    flex: none;
+}
+
+.dash-ring {
+    --p: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: conic-gradient(#3aa856 calc(var(--p) * 1%), var(--dash-line) 0);
+    -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px);
+    mask: radial-gradient(circle, transparent 6px, #000 7px);
+}
+
+.dash-badge {
+    flex: none;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.badge-lilac {
+    background: var(--dash-lilac);
+    color: var(--dash-text);
+}
+
+.badge-lime {
+    background: var(--dash-mint);
+    color: var(--dash-text);
+}
+
+.dash-empty {
+    font-size: 13px;
+    color: var(--dash-muted);
+    line-height: 1.5;
+}
+
+.dash-plus {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    background: var(--dash-lime);
+}
+
+.dash-plus svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--dash-lime-ink);
+    stroke-width: 2.4;
+}
+
+/* Тёмная карточка читалки, как «Go Premium» */
+.dash-promo {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    padding: 20px;
+    min-height: 190px;
+    border-radius: var(--dash-radius);
+    background: var(--dash-side);
+    color: #ffffff;
+    text-decoration: none;
+    overflow: hidden;
+    box-shadow: var(--dash-shadow);
+}
+
+.dash-promo-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dash-promo-logo .gh-logo {
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 8px !important;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dash-promo strong {
+    max-width: 62%;
+    font-size: 19px;
+    line-height: 1.25;
+    font-weight: 800;
+}
+
+.dash-promo-text {
+    max-width: 60%;
+    font-size: 12px;
+    color: #b4b4c3;
+}
+
+.dash-promo-btn {
+    justify-self: start;
+    margin-top: 6px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: var(--dash-lime);
+    color: var(--dash-lime-ink);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dash-promo-art {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 120px;
+    height: 120px;
+}
+
+/* Календарь */
+.dash-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.dash-cal-head strong {
+    font-size: 14px;
+}
+
+.dash-cal-head button {
+    width: 30px;
+    height: 30px;
+    min-width: 0;
+    padding: 0 !important;
+    border-radius: 50%;
+    border: 1px solid var(--dash-line);
+    background: var(--dash-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.dash-cal-head svg {
+    flex: none;
+    width: 14px !important;
+    height: 14px !important;
+    fill: none;
+    stroke: var(--dash-text);
+    stroke-width: 2;
+}
+
+.dash-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+}
+
+.dash-cal-wd {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--dash-muted);
+    padding: 6px 0;
+    background: var(--dash-card-2);
+    border-radius: 8px;
+}
+
+.dash-cal-day {
+    font-size: 12px;
+    padding: 6px 0;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dash-cal-day.is-other {
+    color: var(--dash-muted);
+    opacity: 0.5;
+}
+
+.dash-cal-day.is-today {
+    background: var(--dash-lime);
+    color: var(--dash-lime-ink);
+    font-weight: 800;
+}
+
+/* Планшет и телефон */
+@media (max-width: 1240px) {
+    .dash-sections {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1100px) {
+    .dash-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dash-side {
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .dash-chart {
+        height: 130px;
+    }
+
+    .dash {
+        padding: 18px 14px 110px;
+    }
+
+    .dash-two {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dash-sections {
+        gap: 10px;
+    }
+
+    .dash-sec {
+        padding: 14px;
+    }
+}
