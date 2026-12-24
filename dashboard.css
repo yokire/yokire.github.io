@@ -5,7 +5,8 @@
     лежат в слое base, поэтому правила отсюда всегда главнее их.
 
     Идея: у каждого раздела своя японская гравюра (папка art), и она
-    живёт: ветер носит бумагу, светит луна, летят брызги (art.js).
+    живёт: летят лепестки, идёт дождь, кружат листья, падает снег (art.js).
+    Четыре времени года, у каждого свои картины и цвета (season.js).
     Картина здесь единственное яркое, всё остальное спокойное.
 
     По порядку:
@@ -19,7 +20,8 @@
                          14. Движение и переходы между страницами
                          15. Телефон
 
-    Главный цвет меняется в --grass, цвет печати в --seal.
+    Цвета времён года меняются в разделе 2: главный --grass,
+    чернила --ink. Цвет красной печати общий, --seal.
 */
 
 
@@ -78,17 +80,17 @@
 
 
 /* =========================================================
-   2. ЦВЕТА. Взяты с самих гравюр
+   2. ЦВЕТА. У каждого времени года свои, взяты с его гравюр
+
+   --ink          чернила: меню, тёмные панели, надписи на светлом
+   --grass        главный цвет: кнопки и открытый раздел
+   --page --card  страница и листы на ней
+   --shade        тень под белыми надписями (числа для rgb)
+   --pattern      узор внизу меню: сакура, волны, клён, асаноха
    ========================================================= */
 
 :root {
-    --ink: #10243b;            /* берлинская лазурь: меню и надписи */
-    --ink-soft: #1b3654;
-    --ink-text: #b9c9d5;
-    --grass: #d4ec5e;          /* молодая трава: кнопки и открытый раздел */
-    --grass-deep: #c4de45;
     --seal: #c0402d;           /* красная печать: пора повторить */
-    --paper: #f8f0dd;          /* бумага гравюры: карточка со словом */
 
     --display: "Dela", "Onest", "Segoe UI", sans-serif;
     --plain: "Onest", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -99,41 +101,204 @@
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-:root,
 :root[data-theme="light"] {
-    --page: #e3ebeb;
-    --card: #fcfdfd;
-    --card-2: #eef3f3;
-    --line: #d3dedf;
-    --line-strong: #bccbcf;
-    --text: #10243b;
-    --muted: #55697a;
-    --link: #1c5682;
-    --panel: #10243b;          /* тёмная панель среди светлых */
-    --fin-bar: #2a6791;
-    --fin-bar-hover: #17456a;
-    --fin-cell-focus: #f1f8cf;
-    --fin-weekend: #f3f7f7;
-    --fin-today: #f3f9d8;
     color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-    --page: #091523;
-    --card: #11233a;
-    --card-2: #19304c;
-    --line: #203a57;
-    --line-strong: #33506f;
-    --text: #edf3f6;
-    --muted: #97acbd;
-    --link: #93c7e2;
-    --panel: #14304d;
-    --fin-bar: #6fa9cb;
-    --fin-bar-hover: #a3cde4;
-    --fin-cell-focus: #2a3b2c;
-    --fin-weekend: #0e1e33;
-    --fin-today: #22344a;
     color-scheme: dark;
+}
+
+/* Весна */
+:root[data-season="spring"] {
+    --paper: #f9ece1;
+    --paper-tint: #fff0ee;
+    --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76' viewBox='0 0 76 76'%3E%3Cg fill='none' stroke='%23b9cdc5' stroke-width='1.1' stroke-linejoin='round'%3E%3Cpath d='M20.29 19.92C14.64 14.88 16.45 8.47 20.11 7.17L21.75 9.52L23.98 7.71C27.14 9.98 27.12 16.64 20.29 19.92M22.07 21.64C25.11 14.7 31.77 14.44 34.14 17.53L32.41 19.81L34.82 21.37C33.64 25.08 27.3 27.11 22.07 21.64M20.99 23.85C28.52 24.6 30.82 30.85 28.62 34.06L25.92 33.13L25.18 35.89C21.29 35.93 17.4 30.52 20.99 23.85M18.54 23.51C20.16 30.91 14.92 35.03 11.19 33.93L11.25 31.06L8.39 31.22C7.15 27.53 11.09 22.16 18.54 23.51M18.11 21.08C11.58 24.9 6.04 21.2 5.93 17.31L8.68 16.48L7.64 13.8C10.77 11.49 17.1 13.58 18.11 21.08'/%3E%3Cpath d='M58.19 54.94C54.39 47.25 59.01 41.28 63.42 41.47L64.14 44.63L67.24 43.68C69.61 47.4 66.75 54.39 58.19 54.94M59.33 57.49C65.47 51.5 72.57 54.05 73.76 58.3L70.97 59.97L72.84 62.63C70.03 66.03 62.5 65.47 59.33 57.49M57.25 59.37C64.85 63.35 64.61 70.9 60.94 73.34L58.49 71.2L56.54 73.8C52.44 72.18 50.65 64.85 57.25 59.37M54.83 57.97C53.38 66.43 46.13 68.54 42.68 65.8L43.95 62.81L40.88 61.76C41.15 57.36 47.57 53.38 54.83 57.97M55.41 55.23C46.92 56.47 42.67 50.23 44.21 46.1L47.44 46.39L47.49 43.14C51.77 42.04 57.53 46.92 55.41 55.23'/%3E%3Cpath d='M58.86 13.28C58.41 9.27 61.42 7.37 63.34 8.16L63.15 9.68L64.67 9.76C65.12 11.78 62.73 14.41 58.86 13.28M58.95 14.59C62.63 12.93 65.36 15.2 65.2 17.27L63.7 17.56L64.1 19.04C62.31 20.09 59.07 18.63 58.95 14.59M57.73 15.09C60.45 18.07 59.13 21.37 57.11 21.86L56.37 20.52L55.09 21.36C53.54 19.98 53.93 16.45 57.73 15.09M56.88 14.08C54.88 17.59 51.34 17.35 50.25 15.58L51.3 14.47L50.11 13.51C50.94 11.61 54.41 10.88 56.88 14.08M57.58 12.96C53.63 12.14 52.75 8.7 54.1 7.12L55.48 7.77L56.03 6.34C58.09 6.54 59.86 9.63 57.58 12.96'/%3E%3Cpath d='M17.43 58.82C14.74 55.16 16.6 51.62 18.92 51.31L19.59 52.9L21.12 52.11C22.69 53.83 21.84 57.74 17.43 58.82M18.26 60.04C20.91 56.35 24.85 57.03 25.86 59.14L24.56 60.26L25.77 61.48C24.62 63.51 20.65 63.91 18.26 60.04M17.35 61.21C21.68 62.59 22.25 66.55 20.56 68.16L19.08 67.27L18.31 68.8C16.02 68.33 14.41 64.68 17.35 61.21M15.96 60.7C15.98 65.25 12.4 67.01 10.34 65.9L10.73 64.23L9.03 63.96C8.77 61.64 11.75 58.98 15.96 60.7M16.01 59.22C11.69 60.65 8.91 57.79 9.33 55.49L11.04 55.35L10.77 53.65C12.9 52.68 16.35 54.69 16.01 59.22'/%3E%3C/g%3E%3C/svg%3E");
+    --pattern-size: 76px 76px;
+    --ink: #143c31;
+    --ink-soft: #245144;
+    --ink-text: #b9cdc5;
+    --shade: 1 20 14;
+    --grass: #ffbbc8;
+    --grass-deep: #ffa7b7;
+    --page: #efe7e8;
+    --card: #fdfcfc;
+    --card-2: #f4eeef;
+    --line: #e1d6d7;
+    --line-strong: #cabbbd;
+    --text: #132c24;
+    --muted: #526961;
+    --link: #136147;
+    --menu: #143c31;
+    --panel: #143c31;
+    --fin-bar: #c35775;
+    --fin-bar-hover: #9a3353;
+    --fin-cell-focus: #ffe4ea;
+    --fin-weekend: #f9f5f5;
+    --fin-today: #ffebef;
+}
+
+:root[data-season="spring"][data-theme="dark"] {
+    --page: #071611;
+    --card: #0e261f;
+    --card-2: #16342b;
+    --line: #204037;
+    --line-strong: #375b50;
+    --text: #ebf2ef;
+    --muted: #9ab3aa;
+    --link: #99d7bb;
+    --menu: #072019;
+    --menu-bottom: #11382d;
+    --panel: #114033;
+    --fin-bar: #ea95a7;
+    --fin-bar-hover: #ffb1c1;
+    --fin-cell-focus: #543238;
+    --fin-weekend: #0b201a;
+    --fin-today: #45282d;
+}
+
+/* Лето */
+:root[data-season="summer"] {
+    --paper: #f8f0dd;
+    --paper-tint: #ffffff;
+    --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='%230a3454' stroke='%23bbc9d6' stroke-width='1.2'%3E%3Cg id='a'%3E%3Ccircle cx='0' cy='12' r='23.4'/%3E%3Ccircle cx='0' cy='12' r='17'/%3E%3Ccircle cx='0' cy='12' r='10.6'/%3E%3Ccircle cx='0' cy='12' r='4.2'/%3E%3C/g%3E%3Cuse href='%23a' x='48'/%3E%3Cuse href='%23a' x='24' y='12'/%3E%3Cuse href='%23a' y='24'/%3E%3Cuse href='%23a' x='48' y='24'/%3E%3Cuse href='%23a' x='24' y='36'/%3E%3C/g%3E%3C/svg%3E");
+    --pattern-size: 48px 24px;
+    --ink: #0a3454;
+    --ink-soft: #1b486d;
+    --ink-text: #bbc9d6;
+    --shade: 5 16 28;
+    --grass: #d7ec5f;
+    --grass-deep: #cadf4a;
+    --page: #e0ecef;
+    --card: #fafdfd;
+    --card-2: #e9f2f4;
+    --line: #cbdde1;
+    --line-strong: #acc4ca;
+    --text: #182837;
+    --muted: #566574;
+    --link: #005b89;
+    --menu: #0a3454;
+    --panel: #0a3454;
+    --fin-bar: #1e79ad;
+    --fin-bar-hover: #005688;
+    --fin-cell-focus: #edf5d3;
+    --fin-weekend: #f1f7f9;
+    --fin-today: #f1f7df;
+}
+
+:root[data-season="summer"][data-theme="dark"] {
+    --page: #0a141d;
+    --card: #132331;
+    --card-2: #1c2f40;
+    --line: #273b4e;
+    --line-strong: #3e556b;
+    --text: #ecf1f5;
+    --muted: #9eafbf;
+    --link: #9bcff4;
+    --menu: #0d1c2a;
+    --menu-bottom: #1b3247;
+    --panel: #1d3951;
+    --fin-bar: #74b8db;
+    --fin-bar-hover: #94d1f1;
+    --fin-cell-focus: #3b4121;
+    --fin-weekend: #101d29;
+    --fin-today: #303519;
+}
+
+/* Осень */
+:root[data-season="autumn"] {
+    --paper: #f7e9cf;
+    --paper-tint: #fff2dd;
+    --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%23d6c1c2' stroke-width='1.1' stroke-linejoin='round'%3E%3Cpath d='M14.22 22.29L8.18 18.01L15.49 19.13L19.81 20.7L18.1 15.84L17.19 8.03L21.51 14.6L23.32 19.42L25.62 15.44L30.5 9.89L28.63 17.05L26.57 21.11L29.62 20.63L35.75 20.35L30.4 23.35L27.56 24.48L27.01 25.22L29.6 27.51L26.26 26.64L24.57 28.31L22.2 28.11L20.2 30.94L20.72 27.51L19.81 27.3L16.92 28.26L10.89 29.39L15.76 25.67L23.81 26.24ZM23.29 24.8L30.08 38.52'/%3E%3Cpath d='M57.12 53.88L56.21 46.1L60.52 52.64L62.34 57.15L64.95 52.36L70.45 46.11L68.34 54.17L65.83 59.01L70.59 58L78.42 57.91L71.46 61.5L66.8 62.76L69.34 64.82L73.91 69.44L67.75 67.36L64.86 65.93L63.87 66.02L63.92 69.68L62.23 66.43L59.72 66.29L58.2 64.28L54.56 64.71L57.62 62.69L57.14 61.83L54.34 60.23L49.17 56.29L55.56 57.49L60.82 64.23ZM61.58 62.79L55.59 77.85'/%3E%3Cpath d='M67 11.83L69.52 8.28L68.87 12.59L67.94 15.12L70.8 14.12L75.4 13.58L71.53 16.12L68.69 17.19L71.03 18.54L74.3 21.41L70.09 20.31L67.7 19.1L67.98 20.89L68.15 24.5L66.38 21.35L65.72 19.69L65.28 19.36L63.93 20.88L64.45 18.91L63.46 17.92L63.58 16.53L61.92 15.35L63.93 15.66L64.06 15.12L63.49 13.42L62.83 9.87L65.02 12.74L64.68 17.48ZM65.53 17.17L57.46 21.16'/%3E%3Cpath d='M15.2 69.24L10.48 70.04L14.34 67.2L17.03 65.95L14.02 64.51L10.03 61.35L15.02 62.38L18.05 63.76L17.28 60.89L16.98 56.11L19.39 60.24L20.31 63.05L21.48 61.43L24.16 58.5L23.09 62.32L22.31 64.13L22.39 64.73L24.63 64.58L22.7 65.72L22.69 67.26L21.52 68.25L21.89 70.46L20.56 68.65L20.05 68.97L19.17 70.73L16.93 74.01L17.45 70.07L21.4 66.65ZM20.5 66.23L29.88 69.4'/%3E%3C/g%3E%3C/svg%3E");
+    --pattern-size: 84px 84px;
+    --ink: #411e22;
+    --ink-soft: #582f34;
+    --ink-text: #d6c1c2;
+    --shade: 27 10 11;
+    --grass: #ffb957;
+    --grass-deep: #f7a73b;
+    --page: #efe8e5;
+    --card: #fdfcfb;
+    --card-2: #f4efec;
+    --line: #e1d7d2;
+    --line-strong: #cabcb6;
+    --text: #361f21;
+    --muted: #735d5e;
+    --link: #8b3720;
+    --menu: #411e22;
+    --panel: #411e22;
+    --fin-bar: #be5128;
+    --fin-bar-hover: #952c00;
+    --fin-cell-focus: #ffecd0;
+    --fin-weekend: #f8f5f3;
+    --fin-today: #fff1dd;
+}
+
+:root[data-season="autumn"][data-theme="dark"] {
+    --page: #1c0e0f;
+    --card: #2f1a1c;
+    --card-2: #3f2527;
+    --line: #4d3033;
+    --line-strong: #6a484b;
+    --text: #f5eeee;
+    --muted: #bfa5a7;
+    --link: #f4b7a6;
+    --menu: #291416;
+    --menu-bottom: #452629;
+    --panel: #4f2a2e;
+    --fin-bar: #e89e64;
+    --fin-bar-hover: #feba86;
+    --fin-cell-focus: #4d391e;
+    --fin-weekend: #281617;
+    --fin-today: #402e16;
+}
+
+/* Зима */
+:root[data-season="winter"] {
+    --paper: #f3f0e8;
+    --paper-tint: #eff3fb;
+    --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='69.28' viewBox='0 0 40 69.28'%3E%3Cpath fill='none' stroke='%23bfc8d7' stroke-width='1' d='M-20 11.55L0 0M-40 0L0 0M0 0L-20 34.64M-20 57.74L0 69.28M-40 69.28L0 69.28M0 69.28L-20 34.64M20 11.55L0 0M20 11.55L40 0M20 11.55L20 34.64M0 0L40 0M40 0L20 34.64M20 34.64L0 0M0 23.09L0 0M0 23.09L20 34.64M0 23.09L-20 34.64M20 34.64L-20 34.64M20 57.74L20 34.64M20 57.74L0 69.28M20 57.74L40 69.28M20 34.64L0 69.28M0 69.28L40 69.28M40 69.28L20 34.64M0 46.19L-20 34.64M0 46.19L20 34.64M0 46.19L0 69.28M60 11.55L40 0M40 0L80 0M60 34.64L40 0M40 23.09L40 0M40 23.09L60 34.64M40 23.09L20 34.64M60 34.64L20 34.64M60 57.74L40 69.28M60 34.64L40 69.28M40 69.28L80 69.28M40 46.19L20 34.64M40 46.19L60 34.64M40 46.19L40 69.28'/%3E%3C/svg%3E");
+    --pattern-size: 40px 69.28px;
+    --ink: #172641;
+    --ink-soft: #283959;
+    --ink-text: #bfc8d7;
+    --shade: 8 15 28;
+    --grass: #afe2f8;
+    --grass-deep: #95d7f4;
+    --page: #e4eaf1;
+    --card: #fbfcfe;
+    --card-2: #ecf1f6;
+    --line: #d2dae4;
+    --line-strong: #b5c0cf;
+    --text: #1d2638;
+    --muted: #5a6475;
+    --link: #25578e;
+    --menu: #172641;
+    --panel: #172641;
+    --fin-bar: #4074ad;
+    --fin-bar-hover: #1d5187;
+    --fin-cell-focus: #d1f7ff;
+    --fin-weekend: #f3f6fa;
+    --fin-today: #def9ff;
+}
+
+:root[data-season="winter"][data-theme="dark"] {
+    --page: #0d131d;
+    --card: #182132;
+    --card-2: #222d42;
+    --line: #2d394f;
+    --line-strong: #45536c;
+    --text: #edf0f6;
+    --muted: #a2adc0;
+    --link: #a5cbf8;
+    --menu: #121b2b;
+    --menu-bottom: #233049;
+    --panel: #273653;
+    --fin-bar: #88bbe0;
+    --fin-bar-hover: #a6d4f6;
+    --fin-cell-focus: #1c4251;
+    --fin-weekend: #141c2a;
+    --fin-today: #153643;
 }
 
 /* Старые имена цветов из слоя base берут новые цвета */
@@ -157,7 +322,7 @@
     --gh-danger-subtle: color-mix(in srgb, var(--seal) 12%, var(--card));
     --gh-success: #237a48;
     --gh-success-subtle: color-mix(in srgb, #3fae6c 16%, var(--card));
-    --gh-shadow: 0 18px 44px rgba(9, 21, 35, 0.24);
+    --gh-shadow: 0 18px 44px rgb(var(--shade) / 0.24);
     --bg: var(--page);
     --surface: var(--card);
     --surface-2: var(--card-2);
@@ -265,14 +430,13 @@ main h3 {
 /* Кнопка на картине */
 .glass-button {
     color: #ffffff;
-    background: rgba(9, 21, 35, 0.5);
-    border-color: rgba(255, 255, 255, 0.3);
-    backdrop-filter: blur(10px);
+    background: rgb(var(--shade) / 0.66);
+    border-color: rgba(255, 255, 255, 0.34);
 }
 
 .glass-button:hover:not(:disabled) {
     color: #ffffff;
-    background: rgba(9, 21, 35, 0.75);
+    background: rgb(var(--shade) / 0.86);
     text-decoration: none;
 }
 
@@ -485,14 +649,10 @@ kbd {
     padding: env(safe-area-inset-top, 0px) 0 0;
     text-align: left;
     color: #ffffff;
-    background: var(--ink);
+    background: var(--menu);
     border: 0;
     backdrop-filter: none;
     overflow: visible;
-}
-
-:root[data-theme="dark"] .gh-header {
-    background: #0d1e33;
 }
 
 .gh-header-row {
@@ -554,7 +714,7 @@ kbd {
     margin: 0;
 }
 
-:is(.theme-toggle, .fx-toggle, .acc-btn) {
+:is(.theme-toggle, .season-toggle, .acc-btn) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -573,22 +733,155 @@ kbd {
     transition: background-color 0.15s ease;
 }
 
-:is(.theme-toggle, .fx-toggle, .acc-btn):hover:not(:disabled) {
+:is(.theme-toggle, .season-toggle, .acc-btn):hover:not(:disabled) {
     color: #ffffff;
     background: rgba(255, 255, 255, 0.2);
 }
 
-:is(.theme-toggle, .fx-toggle, .acc-btn) svg {
+:is(.theme-toggle, .season-toggle, .acc-btn) svg {
     width: 17px;
     height: 17px;
 }
 
-.fx-toggle[aria-pressed="true"] {
+/* Кнопка времени года: значок показывает, какое сейчас на сайте */
+.season-toggle {
     color: var(--grass);
 }
 
-.fx-toggle[aria-pressed="true"]:hover:not(:disabled) {
+.season-toggle:hover:not(:disabled) {
     color: var(--grass);
+}
+
+.season-toggle svg {
+    display: none;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.5s var(--ease);
+}
+
+.season-toggle:hover svg {
+    transform: rotate(18deg) scale(1.1);
+}
+
+[data-season="spring"] .season-toggle .is-spring,
+[data-season="summer"] .season-toggle .is-summer,
+[data-season="autumn"] .season-toggle .is-autumn,
+[data-season="winter"] .season-toggle .is-winter {
+    display: block;
+}
+
+/* Четыре маленькие картины */
+.season-menu {
+    position: absolute;
+    bottom: 50px;
+    left: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 304px;
+    padding: 10px;
+    box-sizing: border-box;
+    color: var(--text);
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: var(--gh-shadow);
+    transform-origin: 34% 100%;
+    animation: pop 0.22s var(--ease);
+}
+
+.season-pick {
+    position: relative;
+    display: block;
+    height: 94px;
+    padding: 0;
+    background: var(--ink);
+    border: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.season-pick img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s var(--ease);
+}
+
+.season-pick:hover img {
+    transform: scale(1.08);
+}
+
+.season-pick::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to top, rgb(var(--shade) / 0.8), rgb(var(--shade) / 0) 62%);
+}
+
+.season-pick[aria-pressed="true"]::after {
+    box-shadow: inset 0 0 0 4px var(--grass);
+}
+
+.season-pick span {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    z-index: 1;
+    font: 700 15px/1 var(--plain);
+    color: #ffffff;
+}
+
+.season-holiday {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 5px 4px 3px 8px;
+    font: 600 15px/1.3 var(--plain);
+    cursor: pointer;
+}
+
+.switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    margin: 0;
+    background: var(--line-strong);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.switch::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.28s var(--ease);
+}
+
+.switch:checked {
+    background: #24844a;
+}
+
+.switch:checked::before {
+    transform: translateX(18px);
 }
 
 .acc-btn {
@@ -724,16 +1017,16 @@ kbd {
         width: 100%;
     }
 
-    /* Узор «волны» внизу меню, тот же, что на японских тканях */
+    /* Узор внизу меню, как на японских тканях. У каждого времени года свой */
     .gh-header::after {
         content: "";
         position: absolute;
         inset: auto 0 0 0;
-        height: 46%;
+        height: 50%;
         border-radius: inherit;
-        opacity: 0.16;
+        opacity: 0.17;
         pointer-events: none;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='%2310243b' stroke='%239fc1cf' stroke-width='1.2'%3E%3Cg id='a'%3E%3Ccircle cx='0' cy='12' r='23.4'/%3E%3Ccircle cx='0' cy='12' r='17'/%3E%3Ccircle cx='0' cy='12' r='10.6'/%3E%3Ccircle cx='0' cy='12' r='4.2'/%3E%3C/g%3E%3Cuse href='%23a' x='48'/%3E%3Cuse href='%23a' x='24' y='12'/%3E%3Cuse href='%23a' y='24'/%3E%3Cuse href='%23a' x='48' y='24'/%3E%3Cuse href='%23a' x='24' y='36'/%3E%3C/g%3E%3C/svg%3E");
+        background: var(--pattern) 0 100% / var(--pattern-size);
         -webkit-mask-image: linear-gradient(transparent, #000 85%);
         mask-image: linear-gradient(transparent, #000 85%);
     }
@@ -770,7 +1063,6 @@ kbd {
     border-radius: var(--round-big);
     box-shadow: none;
     overflow: hidden;
-    transition: min-height 0.5s var(--ease);
 }
 
 .page-hero::before {
@@ -788,7 +1080,7 @@ body:has(#cardsMain:not([hidden]) > #deckScreen.active, #monthScreen.active, #te
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(9, 21, 35, 0.84), rgba(9, 21, 35, 0.42) 32%, rgba(9, 21, 35, 0) 66%);
+    background: linear-gradient(to top, rgb(var(--shade) / 0.84), rgb(var(--shade) / 0.42) 32%, rgb(var(--shade) / 0) 66%);
     pointer-events: none;
 }
 
@@ -801,7 +1093,7 @@ body:has(#cardsMain:not([hidden]) > #deckScreen.active, #monthScreen.active, #te
     background: none;
     border: 0;
     text-wrap: balance;
-    text-shadow: 0 2px 22px rgba(9, 21, 35, 0.4);
+    text-shadow: 0 2px 22px rgb(var(--shade) / 0.4);
 }
 
 .hero-tools {
@@ -822,7 +1114,7 @@ body:has(#cardsMain:not([hidden]) > #deckScreen.active, #monthScreen.active, #te
 /* Картина чуть больше рамки: есть запас, чтобы двигаться */
 .art-move {
     position: absolute;
-    inset: -22px;
+    inset: -14px;
     will-change: transform;
 }
 
@@ -857,18 +1149,53 @@ body:has(#cardsMain:not([hidden]) > #deckScreen.active, #monthScreen.active, #te
     filter: brightness(0.9);
 }
 
-/* Какую часть картины видно: первое число для телефона (влево-вправо),
-   второе для широкой шапки (вверх-вниз) */
-[data-scene="ishiyama"] { --focus: 50% 3%; }
-[data-scene="ejiri"] { --focus: 50% 52%; }
-[data-scene="mitsui"] { --focus: 50% 27%; }
-[data-scene="dragon"] { --focus: 50% 8%; }
-[data-scene="kanbara"] { --focus: 58% 92%; }
-[data-scene="kameyama"] { --focus: 46% 4%; }
-[data-scene="wave"] { --focus: 38% 24%; }
+/* Какую часть картины видно: первое число для узких мест, телефона и плиток
+   (влево-вправо), второе для широкой шапки (вверх-вниз) */
+[data-scene="yoshino"] { --focus: 14% 12%; }
+[data-scene="arashiyama"] { --focus: 34% 24%; }
+[data-scene="gotenyama"] { --focus: 46% 66%; }
+[data-scene="umezawa"] { --focus: 24% 20%; }
+[data-scene="mitsui"] { --focus: 86% 27%; }
+[data-scene="rider"] { --focus: 38% 22%; }
 [data-scene="redfuji"] { --focus: 84% 24%; }
+[data-scene="wave"] { --focus: 38% 24%; }
 [data-scene="ryogoku"] { --focus: 74% 60%; }
+[data-scene="ryogokunight"] { --focus: 70% 14%; }
+[data-scene="karasaki"] { --focus: 52% 12%; }
+[data-scene="kazusa"] { --focus: 60% 58%; }
+[data-scene="onden"] { --focus: 16% 26%; }
+[data-scene="dragon"] { --focus: 27% 9%; }
+[data-scene="tatsuta"] { --focus: 20% 10%; }
+[data-scene="mii"] { --focus: 50% 8%; }
 [data-scene="nagakubo"] { --focus: 46% 8%; }
+[data-scene="ishiyama"] { --focus: 66% 3%; }
+[data-scene="ejiri"] { --focus: 38% 54%; }
+[data-scene="nihonbashi"] { --focus: 22% 48%; }
+[data-scene="daimotsu"] { --focus: 26% 46%; }
+[data-scene="kameyama"] { --focus: 46% 4%; }
+[data-scene="kanbara"] { --focus: 58% 92%; }
+[data-scene="koishikawa"] { --focus: 14% 38%; }
+[data-scene="gion"] { --focus: 44% 10%; }
+[data-scene="hira"] { --focus: 78% 30%; }
+[data-scene="ronin"] { --focus: 42% 10%; }
+
+/* При прокрутке картина чуть отстаёт от страницы. Двигает её сам браузер,
+   без скрипта, поэтому без рывков */
+@supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .page-hero .art {
+            animation: drift linear both;
+            animation-timeline: scroll(root block);
+            animation-range: 0 620px;
+        }
+
+        @keyframes drift {
+            to {
+                transform: translateY(96px);
+            }
+        }
+    }
+}
 
 main {
     width: min(1720px, calc(100% - 32px));
@@ -944,17 +1271,12 @@ footer {
 }
 
 .tile .art::after {
-    background: linear-gradient(to top, rgba(9, 21, 35, 0.84), rgba(9, 21, 35, 0) 58%);
+    background: linear-gradient(to top, rgb(var(--shade) / 0.84), rgb(var(--shade) / 0) 58%);
 }
 
 .tile .art img {
     transition: transform 0.9s var(--ease);
 }
-
-.tile[data-art="books"] { --focus: 66% 0%; }
-.tile[data-art="cards"] { --focus: 38% 60%; }
-.tile[data-art="finance"] { --focus: 88% 40%; }
-.tile[data-art="plans"] { --focus: 27% 10%; }
 
 .tile:hover {
     color: #ffffff;
@@ -1257,10 +1579,9 @@ footer {
     max-width: none;
     margin: 0;
     padding: 4px;
-    background: rgba(9, 21, 35, 0.5);
+    background: rgb(var(--shade) / 0.66);
     border: 1px solid rgba(255, 255, 255, 0.3);
     border-radius: 15px;
-    backdrop-filter: blur(10px);
 }
 
 .mode-switch .mode-tab {
@@ -1489,7 +1810,7 @@ footer {
     background: #ffffff;
     border: 4px solid #ffffff;
     border-radius: 9px;
-    box-shadow: 0 3px 12px rgba(9, 21, 35, 0.22);
+    box-shadow: 0 3px 12px rgb(var(--shade) / 0.22);
     transform: rotate(calc(var(--n) * var(--fan)));
     transform-origin: 50% 200%;
     transition: transform 0.45s var(--ease);
@@ -1651,8 +1972,8 @@ footer {
 .done-box,
 .lock-card,
 .rl-card {
-    --text: #10243b;
-    --muted: #5a6470;
+    --text: var(--ink);
+    --muted: #5a6068;
     --card: #fffaf0;
     --card-2: #eee3ca;
     --line: rgba(16, 36, 59, 0.16);
@@ -1662,10 +1983,11 @@ footer {
     position: relative;
     box-sizing: border-box;
     color: var(--text);
-    background: var(--paper) url("art/paper.webp");
+    background: var(--paper-tint) url("art/paper.webp");
+    background-blend-mode: multiply;
     border: 0;
     border-radius: 12px;
-    box-shadow: 0 2px 5px rgba(9, 21, 35, 0.3), 0 28px 70px rgba(9, 21, 35, 0.5);
+    box-shadow: 0 2px 5px rgb(var(--shade) / 0.3), 0 28px 70px rgb(var(--shade) / 0.5);
     view-transition-name: sheet;
 }
 
@@ -1691,12 +2013,17 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
     margin: 0;
 }
 
+/* Картина на весь экран стоит на месте, при прокрутке не отстаёт */
+body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]) > #doneScreen.active, #lockScreen.active, .rl-lock) .page-hero .art {
+    animation: none;
+}
+
 body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]) > #doneScreen.active, #lockScreen.active, .rl-lock) .page-hero > :not(.art) {
     display: none;
 }
 
 body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]) > #doneScreen.active, #lockScreen.active, .rl-lock) .page-hero .art::after {
-    background: rgba(9, 21, 35, 0.22);
+    background: rgb(var(--shade) / 0.22);
 }
 
 body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]) > #doneScreen.active, #lockScreen.active) main:not([hidden]) {
@@ -1729,9 +2056,8 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
     padding: 6px 18px 6px 6px;
     font: 600 15px/1.3 var(--plain);
     color: #ffffff;
-    background: rgba(9, 21, 35, 0.76);
+    background: rgb(var(--shade) / 0.76);
     border-radius: 16px;
-    backdrop-filter: blur(10px);
 }
 
 .study-top #studyDeckName {
@@ -1768,7 +2094,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
 .t-progress {
     height: 6px;
     margin: 0 0 14px;
-    background: rgba(9, 21, 35, 0.6);
+    background: rgb(var(--shade) / 0.6);
     border-radius: 3px;
     overflow: hidden;
 }
@@ -2224,7 +2550,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
     padding: 8px;
     background: var(--card);
     border-radius: 18px;
-    box-shadow: 0 8px 26px rgba(9, 21, 35, 0.1);
+    box-shadow: 0 8px 26px rgb(var(--shade) / 0.1);
 }
 
 .pl-toolbar {
@@ -2364,7 +2690,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
     padding: 0 9px;
     font: 600 12px/24px var(--plain);
     color: #ffffff;
-    background: rgba(9, 21, 35, 0.74);
+    background: rgb(var(--shade) / 0.74);
     border-radius: 8px;
 }
 
@@ -2375,7 +2701,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
     height: 38px;
     font: 700 17px/1 var(--plain);
     color: rgba(255, 255, 255, 0.85);
-    background: rgba(9, 21, 35, 0.6);
+    background: rgb(var(--shade) / 0.6);
     border: 0;
     border-radius: 50%;
     transition: transform 0.2s var(--ease), background-color 0.15s ease;
@@ -3103,7 +3429,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
 }
 
 :root[data-theme="dark"] .book-open::after {
-    background: linear-gradient(#33506f 0 3px, #203a57 3px);
+    background: linear-gradient(var(--line-strong) 0 3px, var(--line) 3px);
 }
 
 :is(.book-title, .book-meta) {
@@ -3113,7 +3439,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
 .book-cover {
     border-radius: 3px 8px 0 0;
     background: var(--card-2);
-    box-shadow: 5px 0 12px -5px rgba(9, 21, 35, 0.42);
+    box-shadow: 5px 0 12px -5px rgb(var(--shade) / 0.42);
     transform-origin: 50% 100%;
     transition: transform 0.35s var(--ease);
 }
@@ -3121,7 +3447,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
 /* Книгу чуть вытягивает с полки */
 .book-open:is(:hover, :focus-visible) .book-cover {
     transform: translateY(-10px);
-    box-shadow: 5px 0 12px -5px rgba(9, 21, 35, 0.42);
+    box-shadow: 5px 0 12px -5px rgb(var(--shade) / 0.42);
 }
 
 .book-title {
@@ -3166,7 +3492,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
     right: 21px;
     width: 36px;
     height: 36px;
-    background: rgba(9, 21, 35, 0.6);
+    background: rgb(var(--shade) / 0.6);
     border: 0;
     border-radius: 50%;
 }
@@ -3207,10 +3533,10 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
     text-align: left;
     overflow-wrap: break-word;
     hyphens: auto;
-    color: #10243b;
+    color: var(--ink);
     background: var(--paper);
     border: 0;
-    box-shadow: inset 0 0 0 1px rgba(16, 36, 59, 0.4), 0 1px 4px rgba(9, 21, 35, 0.4);
+    box-shadow: inset 0 0 0 1px rgba(16, 36, 59, 0.4), 0 1px 4px rgb(var(--shade) / 0.4);
     -webkit-line-clamp: 5;
     -webkit-box-orient: vertical;
     overflow: hidden;
@@ -3221,7 +3547,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
     padding: 2px 7px;
     font: 500 12px/1.3 var(--plain);
     text-align: left;
-    color: #10243b;
+    color: var(--ink);
     background: var(--paper);
     opacity: 1;
 }
@@ -3279,8 +3605,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
 
 .pl-dialog::backdrop,
 .acc-modal {
-    background: rgba(9, 21, 35, 0.62);
-    backdrop-filter: blur(5px);
+    background: rgb(var(--shade) / 0.62);
 }
 
 .pl-dialog-head {
@@ -3485,7 +3810,7 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
 
 
 /* =========================================================
-   13. НОВОГОДНЕЕ. Снег идёт внутри картины (festive.js)
+   13. НОВОГОДНЕЕ. Печать со счётом дней и гирлянда (festive.js)
    ========================================================= */
 
 /* Счёт дней до Нового года: красная печать в углу картины на главной,
@@ -3524,15 +3849,6 @@ body:has(#cardsMain:not([hidden]) > #studyScreen.active, #cardsMain:not([hidden]
 
 :root[data-theme] .gh-logo {
     box-shadow: none;
-}
-
-:root[data-festive="on"] .fx-toggle svg {
-    animation: none;
-}
-
-.fx-toggle:hover svg {
-    transform: rotate(60deg);
-    transition: transform 0.5s var(--ease);
 }
 
 @media (min-width: 1012px) {
@@ -3721,11 +4037,17 @@ html.fx-intro[data-theme="dark"]::after {
     [data-art="finance"] :is(.tile-name, h1) { view-transition-name: title-finance; }
     [data-art="plans"] :is(.tile-name, h1) { view-transition-name: title-plans; }
 
+    .t-panel { view-transition-name: test-panel; }
     .page-hero > :is(.hero-tools, .mode-switch) { view-transition-name: hero-tools; }
     .page-hero .hero-note { view-transition-name: hero-note; }
     .study-top { view-transition-name: study-top; }
     .study-bar { view-transition-name: study-bar; }
     .study-actions { view-transition-name: study-actions; }
+
+    /* Нажимать можно, не дожидаясь конца перехода */
+    ::view-transition {
+        pointer-events: none;
+    }
 
     ::view-transition-group(*) {
         animation-duration: 0.5s;
@@ -3798,6 +4120,18 @@ html.fx-intro[data-theme="dark"]::after {
 
     ::view-transition-old(sheet):only-child {
         animation: sheet-out 0.3s ease-in both;
+    }
+
+    /* Смена времени года и темы: новый вид расходится кругом от кнопки
+       (changeLook в nav.js), поэтому страница едет одним куском */
+    html.look-change :not(html) {
+        view-transition-name: none !important;
+    }
+
+    html.look-change::view-transition-old(root),
+    html.look-change::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
     }
 
     @keyframes sheet-in {
@@ -3882,6 +4216,18 @@ html.fx-intro[data-theme="dark"]::after {
         transform-origin: 100% 0;
     }
 
+    .gh-header-actions {
+        position: relative;
+    }
+
+    .season-menu {
+        top: 52px;
+        right: 0;
+        bottom: auto;
+        left: auto;
+        transform-origin: 86% 0;
+    }
+
     .home-row,
     .home-row.is-wide-left {
         grid-template-columns: minmax(0, 1fr);
@@ -3950,7 +4296,7 @@ html.fx-intro[data-theme="dark"]::after {
         display: none;
     }
 
-    :is(.theme-toggle, .fx-toggle, .acc-btn) {
+    :is(.theme-toggle, .season-toggle, .acc-btn) {
         width: 42px;
         height: 42px;
     }
@@ -4019,14 +4365,14 @@ html.fx-intro[data-theme="dark"]::after {
         grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 2px;
         padding: 6px;
-        background: var(--ink);
+        background: var(--menu);
         border: 0;
         border-radius: 22px;
-        box-shadow: 0 12px 34px rgba(9, 21, 35, 0.42);
+        box-shadow: 0 12px 34px rgb(var(--shade) / 0.42);
     }
 
     :root[data-theme="dark"] .gh-bottom-nav {
-        background: #1a3350;
+        background: var(--menu-bottom);
     }
 
     .gh-bottom-nav a {
@@ -4228,9 +4574,10 @@ html.fx-intro[data-theme="dark"]::after {
         align-self: stretch;
     }
 
+    /* Карточка посередине, вокруг неё видно картину, кнопки у большого пальца */
     .flashcard {
-        flex: 1;
-        min-height: 260px;
+        min-height: 46vh;
+        margin: auto 0;
         padding: 30px 26px;
     }
 

@@ -84,7 +84,7 @@
         const full = meta && (meta.full_name || meta.name);
         name = full ? ", " + String(full).split(" ")[0] : "";
     } catch (e) {}
-    document.getElementById("dashHello").textContent = HELLO[window.setHomeArt()] + name;
+    document.getElementById("dashHello").textContent = HELLO[window.season.part] + name;
 
     const dateText = new Date(now).toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
     document.getElementById("dashDate").textContent = dateText.charAt(0).toUpperCase() + dateText.slice(1);

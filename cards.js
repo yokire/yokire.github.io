@@ -1053,8 +1053,11 @@ function blowAway(rating) {
         { transform: "none", opacity: 1 }
     ], { duration: 340, delay: 60, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
 
+    // Из-под карточки вылетает горсть того, что летает на картине
     if (window.artWeather && rating !== "again") {
-        window.artWeather.gust();
+        const place = card.getBoundingClientRect();
+        window.artWeather.gust(rating === "know" ? 4 : 2.2);
+        window.artWeather.puff(place.left + place.width * 0.6, place.top + place.height * 0.4);
     }
 }
 
