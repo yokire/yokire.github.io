@@ -1,7 +1,8 @@
 /*
-    АККАУНТ: ВХОД ЧЕРЕЗ GOOGLE И ОБЩИЕ ЗАПИСИ НА ТЕЛЕФОНЕ И ПК
+    АККАУНТ: РЕГИСТРАЦИЯ ПО ПОЧТЕ И ОБЩИЕ ЗАПИСИ НА ТЕЛЕФОНЕ И ПК
 
-    Кнопка «Войти» справа вверху. После входа записи разделов
+    Кнопка «Войти»: вход и регистрация по почте и паролю (вход
+    через Google в проекте Supabase выключен). После входа записи разделов
     («Финансы», «План ТВ», карточки, тесты, настройки читалки и PIN-код
     финансов) хранятся в аккаунте и одинаковы на всех устройствах.
     Без входа всё работает как раньше: записи лежат только в этом
@@ -350,11 +351,21 @@
         ".acc-card{max-width:420px;width:100%;padding:20px;border-radius:12px;border:1px solid var(--gh-border,#3d444d);background:var(--gh-canvas,#0d1117);color:var(--gh-fg,#f0f6fc)}",
         ".acc-card h2{margin:0 0 8px;font-size:18px}.acc-card p{margin:0 0 16px;color:var(--gh-fg-muted,#9198a1);line-height:1.5}",
         ".acc-card .acc-actions{display:flex;flex-direction:column;gap:8px}",
+        ".acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 16px;border-radius:12px;background:var(--gh-canvas-subtle,#151b23)}",
+        ".acc-tabs button{height:36px;border:0;border-radius:9px;background:transparent;color:var(--gh-fg-muted,#9198a1);font:inherit;font-weight:600;cursor:pointer}",
+        ".acc-tabs button[aria-selected=true]{background:var(--gh-canvas,#0d1117);color:var(--gh-fg,#f0f6fc);box-shadow:0 1px 3px rgba(0,0,0,.12)}",
+        ".acc-field{display:grid;gap:6px;margin-bottom:12px;font-size:13px;font-weight:600}",
+        ".acc-field input{height:42px;padding:0 12px;font:inherit;font-size:15px;font-weight:400}",
+        ".acc-err{margin:0 0 12px!important;color:var(--gh-danger,#f85149)!important;font-size:13px}",
+        ".acc-ok{margin:0 0 12px!important;color:var(--gh-success,#3fb950)!important;font-size:13px}",
+        ".acc-small{font-size:12px!important;margin:12px 0 0!important}",
+        ".acc-linkbtn{background:none;border:0;padding:0;color:var(--gh-accent,#4493f8);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}",
         ".acc-toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:1002;padding:10px 14px;border-radius:8px;background:var(--gh-canvas-subtle,#151b23);border:1px solid var(--gh-border,#3d444d);color:var(--gh-fg,#f0f6fc);font-size:13px;box-shadow:var(--gh-shadow,0 8px 24px rgba(1,4,9,.8));max-width:90vw}",
         "@media (max-width:640px){.acc-btn .acc-label{display:none}.acc-btn{padding:0 8px}}"
     ].join("");
     document.head.appendChild(style);
 
+    const USER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
     const GOOGLE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>';
 
     const actions = document.querySelector(".gh-header-actions");
@@ -379,9 +390,9 @@
     function render() {
         button.textContent = "";
         if (!user) {
-            button.innerHTML = GOOGLE_ICON + '<span class="acc-label">Войти</span>';
-            button.title = "Войти через Google: записи будут общими на телефоне и ПК";
-            button.setAttribute("aria-label", "Войти через Google");
+            button.innerHTML = USER_ICON + '<span class="acc-label">Войти</span>';
+            button.title = "Войти или зарегистрироваться: записи будут общими на телефоне и ПК";
+            button.setAttribute("aria-label", "Войти или зарегистрироваться");
             return;
         }
         const meta = user.user_metadata || {};
@@ -474,14 +485,7 @@
             return;
         }
         if (!user) {
-            client.auth.signInWithOAuth({
-                provider: "google",
-                options: { redirectTo: location.origin + location.pathname }
-            }).then(function (r) {
-                if (r && r.error) {
-                    toast("Вход через Google пока не включён.");
-                }
-            });
+            openAuth("login");
             return;
         }
         if (menu) {
@@ -523,6 +527,216 @@
         });
     }
 
+
+    /* ---------- Вход и регистрация по почте и паролю ---------- */
+
+    // Пароль вводит сам человек, сайт его не хранит: его проверяет Supabase.
+    // После регистрации Supabase присылает письмо со ссылкой: пока почта
+    // не подтверждена, войти нельзя.
+    const AUTH_ERRORS = [
+        [/invalid login credentials/i, "Неверная почта или пароль."],
+        [/email not confirmed/i, "Почта ещё не подтверждена. Откройте письмо от Supabase и нажмите ссылку в нём."],
+        [/already registered|already been registered|user already exists/i, "Эта почта уже зарегистрирована. Войдите на вкладке «Вход»."],
+        [/password should be at least|weak password|password is too weak/i, "Пароль слишком простой. Нужно не меньше 8 знаков, лучше с буквами и цифрами."],
+        [/rate limit|too many|security purposes/i, "Слишком много попыток. Подождите немного и попробуйте снова."],
+        [/invalid email|unable to validate email/i, "Почта написана с ошибкой."],
+        [/failed to fetch|network/i, "Нет связи с сервером. Проверьте интернет."]
+    ];
+
+    function authError(err) {
+        const text = (err && (err.message || err.msg)) || "";
+        for (let i = 0; i < AUTH_ERRORS.length; i++) {
+            if (AUTH_ERRORS[i][0].test(text)) {
+                return AUTH_ERRORS[i][1];
+            }
+        }
+        return "Не получилось. " + (text ? "Ответ сервера: " + text : "Попробуйте ещё раз.");
+    }
+
+    let authModal = null;
+    let lastEmail = "";
+
+    function closeAuth() {
+        if (authModal) {
+            authModal.remove();
+            authModal = null;
+        }
+    }
+
+    function field(label, type, name, auto) {
+        return '<label class="acc-field">' + label +
+            '<input type="' + type + '" name="' + name + '" autocomplete="' + auto + '" required></label>';
+    }
+
+    function openAuth(mode) {
+        closeMenu();
+        closeAuth();
+        if (!client) {
+            toast("Подожди секунду, вход ещё загружается.");
+            loadLib();
+            return;
+        }
+        authModal = document.createElement("div");
+        authModal.className = "acc-modal";
+        const card = document.createElement("div");
+        card.className = "acc-card";
+        card.setAttribute("role", "dialog");
+        card.setAttribute("aria-modal", "true");
+        authModal.appendChild(card);
+
+        function draw(m, note) {
+            mode = m;
+            let html = "";
+            if (m === "reset") {
+                html = '<h2>Восстановить пароль</h2><p>Напишите почту аккаунта. Придёт письмо со ссылкой, по ней откроется сайт и окно для нового пароля.</p>' +
+                    '<form novalidate>' + field("Почта", "email", "email", "email") +
+                    '<p class="acc-err" hidden></p><div class="acc-actions">' +
+                    '<button type="submit" class="primary-button">Отправить письмо</button>' +
+                    '<button type="button" class="secondary-button" data-go="login">Назад ко входу</button></div></form>';
+            } else if (m === "newpass") {
+                html = '<h2>Новый пароль</h2><p>Придумайте новый пароль для аккаунта, не меньше 8 знаков.</p>' +
+                    '<form novalidate>' + field("Новый пароль", "password", "password", "new-password") +
+                    field("Повторите пароль", "password", "repeat", "new-password") +
+                    '<p class="acc-err" hidden></p><div class="acc-actions">' +
+                    '<button type="submit" class="primary-button">Сохранить пароль</button></div></form>';
+            } else {
+                const reg = m === "register";
+                html = '<div class="acc-tabs" role="tablist">' +
+                    '<button type="button" role="tab" data-go="login" aria-selected="' + !reg + '">Вход</button>' +
+                    '<button type="button" role="tab" data-go="register" aria-selected="' + reg + '">Регистрация</button></div>' +
+                    '<p>' + (reg
+                        ? "Аккаунт нужен, чтобы записи «Финансов», «Плана ТВ», карточек и тестов были одинаковыми на телефоне и компьютере."
+                        : "Войдите, и записи разделов станут общими на всех устройствах, где вы вошли.") + '</p>' +
+                    '<form novalidate>' + field("Почта", "email", "email", "email") +
+                    field(reg ? "Пароль, не меньше 8 знаков" : "Пароль", "password", "password", reg ? "new-password" : "current-password") +
+                    (reg ? field("Повторите пароль", "password", "repeat", "new-password") : "") +
+                    '<p class="acc-err" hidden></p><div class="acc-actions">' +
+                    '<button type="submit" class="primary-button">' + (reg ? "Зарегистрироваться" : "Войти") + '</button>' +
+                    '<button type="button" class="secondary-button" data-go="close">Отмена</button></div>' +
+                    (reg ? "" : '<p class="acc-small"><button type="button" class="acc-linkbtn" data-go="reset">Забыли пароль?</button></p>') +
+                    '</form>';
+            }
+            card.innerHTML = html;
+            const err = card.querySelector(".acc-err");
+            if (note) {
+                err.textContent = note;
+                err.className = "acc-ok";
+                err.hidden = false;
+            }
+            const mail = card.querySelector('input[name="email"]');
+            if (mail && lastEmail) {
+                mail.value = lastEmail;
+            }
+            const first = card.querySelector(mail && lastEmail ? 'input[name="password"]' : "input");
+            if (first) {
+                first.focus();
+            }
+            card.querySelector("form").addEventListener("submit", function (e) {
+                e.preventDefault();
+                submit(this, err);
+            });
+        }
+
+        function fail(err, text) {
+            err.className = "acc-err";
+            err.textContent = text;
+            err.hidden = false;
+        }
+
+        function submit(form, err) {
+            const email = form.email ? form.email.value.trim() : "";
+            if (email) {
+                lastEmail = email;
+            }
+            const pass = form.password ? form.password.value : "";
+            const repeat = form.repeat ? form.repeat.value : "";
+            const btn = form.querySelector('button[type="submit"]');
+            err.hidden = true;
+
+            if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                fail(err, "Напишите почту полностью, например name@mail.ru.");
+                return;
+            }
+            if ((mode === "register" || mode === "newpass") && pass.length < 8) {
+                fail(err, "Пароль должен быть не меньше 8 знаков.");
+                return;
+            }
+            if ((mode === "register" || mode === "newpass") && pass !== repeat) {
+                fail(err, "Пароли не совпадают.");
+                return;
+            }
+            if (mode === "login" && !pass) {
+                fail(err, "Введите пароль.");
+                return;
+            }
+
+            btn.disabled = true;
+            let job;
+            if (mode === "login") {
+                job = client.auth.signInWithPassword({ email: email, password: pass });
+            } else if (mode === "register") {
+                job = client.auth.signUp({
+                    email: email,
+                    password: pass,
+                    options: { emailRedirectTo: location.origin + location.pathname }
+                });
+            } else if (mode === "reset") {
+                job = client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+            } else {
+                job = client.auth.updateUser({ password: pass });
+            }
+
+            job.then(function (r) {
+                btn.disabled = false;
+                if (r && r.error) {
+                    fail(err, authError(r.error));
+                    return;
+                }
+                if (mode === "register") {
+                    if (r.data && r.data.session) {
+                        closeAuth();
+                        toast("Аккаунт создан, вы вошли.");
+                    } else {
+                        draw("login", "Аккаунт создан. На " + email + " пришло письмо: нажмите ссылку в нём, потом войдите здесь. Письмо может попасть в «Спам».");
+                    }
+                } else if (mode === "reset") {
+                    draw("login", "Если такой аккаунт есть, на " + email + " пришло письмо со ссылкой для нового пароля.");
+                } else if (mode === "newpass") {
+                    closeAuth();
+                    toast("Новый пароль сохранён.");
+                } else {
+                    closeAuth();
+                    toast("Вы вошли.");
+                }
+            }).catch(function (e) {
+                btn.disabled = false;
+                fail(err, authError(e));
+            });
+        }
+
+        card.addEventListener("click", function (e) {
+            const go = e.target.getAttribute && e.target.getAttribute("data-go");
+            if (go === "close") {
+                closeAuth();
+            } else if (go) {
+                draw(go);
+            }
+        });
+        authModal.addEventListener("click", function (e) {
+            if (e.target === authModal && mode !== "newpass") {
+                closeAuth();
+            }
+        });
+        document.body.appendChild(authModal);
+        draw(mode);
+    }
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && authModal) {
+            closeAuth();
+        }
+    });
+
     render();
 
     /* ---------- Запуск ---------- */
@@ -557,6 +771,10 @@
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         });
         client.auth.onAuthStateChange(function (event, session) {
+            // Открыли ссылку из письма «новый пароль»: спрашиваем новый пароль
+            if (event === "PASSWORD_RECOVERY") {
+                setTimeout(function () { openAuth("newpass"); }, 0);
+            }
             // сеть и запросы запускаем после обработчика, как советует Supabase
             setTimeout(function () { onSession(session); }, 0);
         });
