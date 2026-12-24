@@ -648,6 +648,31 @@ footer {
     background: var(--gh-danger-subtle, rgba(248, 81, 73, 0.1));
 }
 
+.t-why {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--gh-fg-muted, #9198a1);
+}
+
+.t-why b {
+    font-weight: 700;
+}
+
+.t-why.is-right b {
+    color: var(--gh-success, #3fb950);
+}
+
+.t-why.is-wrong b {
+    color: var(--gh-danger, #f85149);
+}
+
+.t-option.is-other {
+    opacity: 0.85;
+}
+
 .t-feedback {
     margin: 16px 0 0;
     font-weight: bold;

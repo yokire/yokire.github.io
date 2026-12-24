@@ -80,19 +80,29 @@
         if (!q || typeof q.q !== "string" || typeof q.right !== "string") {
             return null;
         }
-        const wrong = (Array.isArray(q.wrong) ? q.wrong : [])
-            .filter(function (w) { return typeof w === "string" && w.trim(); })
+        // why — почему верный ответ верный; wrongWhy[i] — почему wrong[i] неверный
+        const reasons = Array.isArray(q.wrongWhy) ? q.wrongWhy : [];
+        const pairs = (Array.isArray(q.wrong) ? q.wrong : [])
+            .map(function (w, i) { return { w: w, why: reasons[i] }; })
+            .filter(function (p) { return typeof p.w === "string" && p.w.trim(); })
             .slice(0, MAX_WRONG);
-        if (!q.q.trim() || !q.right.trim() || !wrong.length) {
+        if (!q.q.trim() || !q.right.trim() || !pairs.length) {
             return null;
         }
-        return {
+        const out = {
             id: String(q.id || textId(q.q)),
             q: q.q.trim(),
             right: q.right.trim(),
-            wrong: wrong.map(function (w) { return w.trim(); }),
+            wrong: pairs.map(function (p) { return p.w.trim(); }),
             explain: typeof q.explain === "string" ? q.explain.trim() : ""
         };
+        if (typeof q.why === "string" && q.why.trim()) {
+            out.why = q.why.trim();
+        }
+        if (pairs.some(function (p) { return typeof p.why === "string" && p.why.trim(); })) {
+            out.wrongWhy = pairs.map(function (p) { return typeof p.why === "string" ? p.why.trim() : ""; });
+        }
+        return out;
     }
 
     // Источник вопросов: тема из базы или свой тест
@@ -390,12 +400,29 @@
                 item.chosen = text;
                 const ok = text === item.q.right;
                 recordAnswer(run.src, item.q, ok, run.fromMistakes);
+                // Режим обучения: под каждым ответом сразу видно, почему он верный или неверный
+                const why = {};
+                (item.q.wrong || []).forEach(function (w, i) {
+                    if (item.q.wrongWhy && item.q.wrongWhy[i]) {
+                        why[w] = item.q.wrongWhy[i];
+                    }
+                });
                 list.querySelectorAll(".t-option").forEach(function (o) {
                     o.disabled = true;
-                    if (o.dataset.value === item.q.right) {
+                    const isRight = o.dataset.value === item.q.right;
+                    if (isRight) {
                         o.classList.add("is-right");
                     } else if (o.dataset.value === text) {
                         o.classList.add("is-wrong");
+                    } else {
+                        o.classList.add("is-other");
+                    }
+                    const reason = isRight ? item.q.why : why[o.dataset.value];
+                    if (reason) {
+                        const r = el("span", "t-why " + (isRight ? "is-right" : "is-wrong"));
+                        r.appendChild(el("b", "", isRight ? "Почему верно: " : "Почему неверно: "));
+                        r.appendChild(document.createTextNode(reason));
+                        o.querySelector(".t-option-text").appendChild(r);
                     }
                 });
                 feedback.textContent = (ok ? "Верно." : "Неверно. Правильный ответ: " + item.q.right + ".") + (item.q.explain ? " " + item.q.explain : "");
