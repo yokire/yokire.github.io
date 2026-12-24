@@ -1093,7 +1093,7 @@ body:has(#cardsMain:not([hidden]) > #deckScreen.active, #monthScreen.active, #te
     background: none;
     border: 0;
     text-wrap: balance;
-    text-shadow: 0 2px 22px rgb(var(--shade) / 0.4);
+    text-shadow: 0 1px 2px rgb(var(--shade) / 0.3), 0 2px 24px rgb(var(--shade) / 0.5);
 }
 
 .hero-tools {
@@ -4309,6 +4309,16 @@ html.fx-intro[data-theme="dark"]::after {
     .page-hero {
         min-height: clamp(240px, 38vh, 330px);
         padding: 22px 16px 20px;
+    }
+
+    /* На телефоне название стоит выше, над кнопками: тень поднимается к нему */
+    .page-hero .art::after {
+        background: linear-gradient(to top, rgb(var(--shade) / 0.86), rgb(var(--shade) / 0.6) 34%, rgb(var(--shade) / 0.44) 56%, rgb(var(--shade) / 0) 88%);
+    }
+
+    /* В финансах кнопок три, название ещё выше */
+    .page-hero[data-art="finance"] .art::after {
+        background: linear-gradient(to top, rgb(var(--shade) / 0.86), rgb(var(--shade) / 0.62) 42%, rgb(var(--shade) / 0.5) 62%, rgb(var(--shade) / 0) 97%);
     }
 
     .page-hero.home-hero {

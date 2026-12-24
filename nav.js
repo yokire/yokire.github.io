@@ -97,6 +97,8 @@ window.smoothChange = function (update) {
     }
     // Переход могут прервать, например быстрым вторым нажатием. Это не ошибка
     const move = document.startViewTransition(update);
+    // Если ещё расходился круг смены вида, он уступает место этому переходу
+    document.documentElement.classList.remove("look-change");
     move.ready.catch(function () {});
     move.finished.catch(function () {});
 };
@@ -137,6 +139,8 @@ window.smoothChange = function (update) {
 */
 window.changeLook = function (update, button) {
     const root = document.documentElement;
+    // Номер перехода: если быстро выбрать другое, прошлый не помешает новому
+    const number = window.changeLook.last = (window.changeLook.last || 0) + 1;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (calm || document.hidden || !document.startViewTransition) {
         update();
@@ -159,7 +163,9 @@ window.changeLook = function (update, button) {
         });
     }).catch(function () {});
     move.finished.catch(function () {}).then(function () {
-        root.classList.remove("look-change");
+        if (number === window.changeLook.last) {
+            root.classList.remove("look-change");
+        }
     });
 };
 
@@ -179,7 +185,7 @@ window.changeLook = function (update, button) {
     }
     const NAMES = { spring: "Весна", summer: "Лето", autumn: "Осень", winter: "Зима" };
     let menu = null;
-    let busy = false;
+    let wanted = "";
 
     function build() {
         menu = document.createElement("div");
@@ -218,13 +224,15 @@ window.changeLook = function (update, button) {
         button.after(menu);
     }
 
-    function mark() {
+    // Обводит выбранное время года: нынешнее или то, что сейчас загружается
+    function mark(name) {
+        const chosen = name || season.name;
         button.setAttribute("aria-label", "Время года: " + NAMES[season.name].toLowerCase());
         if (!menu) {
             return;
         }
         menu.querySelectorAll(".season-pick").forEach(function (b) {
-            b.setAttribute("aria-pressed", b.dataset.pick === season.name ? "true" : "false");
+            b.setAttribute("aria-pressed", b.dataset.pick === chosen ? "true" : "false");
         });
         menu.querySelector(".season-holiday").hidden = !season.newYear;
         menu.querySelector(".switch").checked = document.documentElement.getAttribute("data-festive") === "on";
@@ -241,14 +249,15 @@ window.changeLook = function (update, button) {
         button.setAttribute("aria-expanded", yes ? "true" : "false");
     }
 
-    // Сначала грузим картины, потом меняем: без пустых мест посреди перехода
+    // Сначала грузим картины, потом меняем: без пустых мест посреди перехода.
+    // Если успели выбрать другое, побеждает последнее нажатие
     function choose(name) {
-        if (busy || name === season.name) {
-            return;
-        }
-        busy = true;
+        wanted = name;
+        mark(name);
         season.preload(name).then(function () {
-            busy = false;
+            if (name !== wanted || name === season.name) {
+                return;
+            }
             window.changeLook(function () {
                 season.set(name);
                 mark();

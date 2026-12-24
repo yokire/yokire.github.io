@@ -43,6 +43,12 @@
         }
     };
     const NAMES = Object.keys(PICS);
+    // Какая ширина нужна картине: по ней браузер берёт большой или маленький файл
+    const SIZES = "(min-width: 768px) 100vw, 150vw";
+
+    function files(name) {
+        return "art/" + name + "-s.webp 900w, art/" + name + ".webp 1800w";
+    }
 
     function read(key) {
         try {
@@ -95,7 +101,7 @@
             if (mover) {
                 // Пока большая картина грузится, под ней видна маленькая
                 mover.style.backgroundImage = "url(art/" + name + "-s.webp)";
-                img.srcset = "art/" + name + "-s.webp 900w, art/" + name + ".webp 1800w";
+                img.srcset = files(name);
                 img.src = "art/" + name + ".webp";
             } else {
                 img.src = "art/" + name + "-s.webp";
@@ -110,8 +116,8 @@
             const file = pic(box.getAttribute("data-art"), name);
             const img = new Image();
             if (box.querySelector(".art-move")) {
-                img.sizes = "(min-width: 768px) 100vw, 150vw";
-                img.srcset = "art/" + file + "-s.webp 900w, art/" + file + ".webp 1800w";
+                img.sizes = SIZES;
+                img.srcset = files(file);
             } else {
                 img.src = "art/" + file + "-s.webp";
             }
@@ -160,6 +166,16 @@
 
     const saved = read("siteSeason");
     apply(NAMES.indexOf(saved) !== -1 ? saved : byCalendar());
+
+    // Картину этой страницы начинаем качать сразу, не дожидаясь стилей
+    const page = location.pathname.split("/").pop().replace(".html", "");
+    const early = document.createElement("link");
+    early.rel = "preload";
+    early.as = "image";
+    early.fetchPriority = "high";
+    early.imageSizes = SIZES;
+    early.imageSrcset = files(pic(PICS.spring[page] ? page : "home"));
+    document.head.appendChild(early);
 
     /* ---------- Светлая или тёмная тема ---------- */
 
