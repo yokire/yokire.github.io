@@ -2,7 +2,7 @@
     ВКЛАДКИ ПОД НАЗВАНИЕМ САЙТА
 
     Вкладка открытой страницы получает aria-current="page".
-    По нему github.css рисует оранжевую полоску снизу.
+    По нему dashboard.css красит её в салатовый.
 */
 
 (function () {
@@ -50,11 +50,6 @@
     function apply(theme) {
         root.setAttribute("data-theme", theme);
 
-        const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) {
-            meta.setAttribute("content", theme === "light" ? "#f6f8fa" : "#010409");
-        }
-
         if (button) {
             button.setAttribute(
                 "aria-label",
@@ -81,4 +76,51 @@
             apply(systemLight.matches ? "light" : "dark");
         }
     });
+})();
+
+/*
+    ПЛАВНАЯ СМЕНА ЭКРАНА ВНУТРИ СТРАНИЦЫ
+
+    smoothChange(function () { … что поменять … })
+    Браузер сам дорисовывает переход: картина вырастает на весь экран,
+    лист с карточкой прилетает и улетает (раздел 14 в dashboard.css).
+    Старый браузер или выключенная анимация: экран меняется сразу.
+*/
+window.smoothChange = function (update) {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm || document.hidden || !document.startViewTransition) {
+        update();
+        return;
+    }
+    // Переход могут прервать, например быстрым вторым нажатием. Это не ошибка
+    const move = document.startViewTransition(update);
+    move.ready.catch(function () {});
+    move.finished.catch(function () {});
+};
+
+/*
+    КАРТИНА ЗАРАНЕЕ
+
+    Навёл мышку или коснулся раздела: его картина начинает грузиться
+    ещё до нажатия, и переход получается без ожидания.
+*/
+(function () {
+    const PICS = { "books.html": "ishiyama", "cards.html": "ejiri", "finance.html": "mitsui", "plans.html": "dragon" };
+    const asked = {};
+
+    function prepare(event) {
+        const link = event.target.closest && event.target.closest("a[href]");
+        const pic = link && PICS[(link.getAttribute("href") || "").split("#")[0]];
+        if (!pic || asked[pic]) {
+            return;
+        }
+        asked[pic] = true;
+        const img = new Image();
+        img.sizes = "(min-width: 768px) 100vw, 150vw";
+        img.srcset = "art/" + pic + "-s.webp 900w, art/" + pic + ".webp 1800w";
+    }
+
+    document.addEventListener("pointerover", prepare, { passive: true });
+    document.addEventListener("touchstart", prepare, { passive: true });
+    document.addEventListener("focusin", prepare);
 })();

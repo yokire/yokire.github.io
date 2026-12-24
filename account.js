@@ -335,7 +335,7 @@
     /* ---------- Кнопка и окна ---------- */
 
     const style = document.createElement("style");
-    style.textContent = [
+    style.textContent = "@layer base{" + [
         ".acc-wrap{position:relative;display:inline-flex}",
         ".acc-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--gh-btn-border,#3d444d);background:var(--gh-btn-bg,#212830);color:var(--gh-fg,#f0f6fc);font:inherit;font-size:13px;cursor:pointer;margin-right:8px;white-space:nowrap}",
         ".acc-btn:hover{background:var(--gh-btn-hover,#262c36)}",
@@ -362,7 +362,7 @@
         ".acc-linkbtn{background:none;border:0;padding:0;color:var(--gh-accent,#4493f8);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}",
         ".acc-toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:1002;padding:10px 14px;border-radius:8px;background:var(--gh-canvas-subtle,#151b23);border:1px solid var(--gh-border,#3d444d);color:var(--gh-fg,#f0f6fc);font-size:13px;box-shadow:var(--gh-shadow,0 8px 24px rgba(1,4,9,.8));max-width:90vw}",
         "@media (max-width:640px){.acc-btn .acc-label{display:none}.acc-btn{padding:0 8px}}"
-    ].join("");
+    ].join("") + "}";
     document.head.appendChild(style);
 
     const USER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
@@ -425,22 +425,23 @@
     function fillMenu() {
         menu.textContent = "";
         const p = document.createElement("p");
-        p.appendChild(document.createTextNode("Вы вошли как "));
         const b = document.createElement("strong");
         b.textContent = user.email || "аккаунт Google";
         p.appendChild(b);
         menu.appendChild(p);
         const s = document.createElement("p");
         s.textContent = state === "error"
-            ? "Не получилось связаться с аккаунтом. Записи сохранены в браузере и уйдут позже."
+            ? "Нет связи с аккаунтом. Записи сохранены в браузере и уйдут позже."
             : state === "sync"
                 ? "Синхронизация…"
-                : "Записи общие на всех устройствах, где ты вошёл." + (lastSync ? " Последняя синхронизация в " + new Date(lastSync).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + "." : "");
+                : lastSync
+                    ? "Обновлено в " + new Date(lastSync).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
+                    : "";
         menu.appendChild(s);
         const again = document.createElement("button");
         again.type = "button";
         again.className = "secondary-button";
-        again.textContent = "Синхронизировать сейчас";
+        again.textContent = "Обновить сейчас";
         again.addEventListener("click", function () { syncNow(); });
         menu.appendChild(again);
         const out = document.createElement("button");
@@ -588,14 +589,14 @@
             mode = m;
             let html = "";
             if (m === "reset") {
-                html = '<h2>Восстановить пароль</h2><p>Напишите почту аккаунта. Придёт письмо со ссылкой, по ней откроется сайт и окно для нового пароля.</p>' +
+                html = '<h2>Восстановить пароль</h2>' +
                     '<form novalidate>' + field("Почта", "email", "email", "email") +
                     '<p class="acc-err" hidden></p><div class="acc-actions">' +
                     '<button type="submit" class="primary-button">Отправить письмо</button>' +
                     '<button type="button" class="secondary-button" data-go="login">Назад ко входу</button></div></form>';
             } else if (m === "newpass") {
-                html = '<h2>Новый пароль</h2><p>Придумайте новый пароль для аккаунта, не меньше 8 знаков.</p>' +
-                    '<form novalidate>' + field("Новый пароль", "password", "password", "new-password") +
+                html = '<h2>Новый пароль</h2>' +
+                    '<form novalidate>' + field("Новый пароль, не меньше 8 знаков", "password", "password", "new-password") +
                     field("Повторите пароль", "password", "repeat", "new-password") +
                     '<p class="acc-err" hidden></p><div class="acc-actions">' +
                     '<button type="submit" class="primary-button">Сохранить пароль</button></div></form>';
@@ -604,9 +605,6 @@
                 html = '<div class="acc-tabs" role="tablist">' +
                     '<button type="button" role="tab" data-go="login" aria-selected="' + !reg + '">Вход</button>' +
                     '<button type="button" role="tab" data-go="register" aria-selected="' + reg + '">Регистрация</button></div>' +
-                    '<p>' + (reg
-                        ? "Аккаунт нужен, чтобы записи «Финансов», «Плана ТВ», карточек и тестов были одинаковыми на телефоне и компьютере."
-                        : "Войдите, и записи разделов станут общими на всех устройствах, где вы вошли.") + '</p>' +
                     '<form novalidate>' + field("Почта", "email", "email", "email") +
                     field(reg ? "Пароль, не меньше 8 знаков" : "Пароль", "password", "password", reg ? "new-password" : "current-password") +
                     (reg ? field("Повторите пароль", "password", "repeat", "new-password") : "") +

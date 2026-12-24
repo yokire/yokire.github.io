@@ -207,6 +207,10 @@
 
     let currentIndex = 0;
 
+    // Столбики графиков вырастают, когда экран открывают,
+    // а при вводе сумм просто меняют высоту
+    let growBars = true;
+
     function showScreen(id) {
         document.querySelectorAll(".screen").forEach(function (s) {
             s.classList.toggle("active", s.id === id);
@@ -221,6 +225,7 @@
         list.textContent = "";
 
         const totals = MONTHS.map(monthTotals);
+        const dearest = Math.max.apply(null, totals.map(function (t) { return t.total; }));
         let grand = 0;
 
         MONTHS.forEach(function (item, index) {
@@ -232,27 +237,20 @@
 
             const name = makeEl("span", "fin-month-name");
             name.appendChild(makeEl("span", "fin-month-title", monthTitle(item)));
-            name.appendChild(makeEl(
-                "span",
-                "fin-month-sub",
-                t.activeDays ? "Дней с расходами: " + t.activeDays : "Пока пусто"
-            ));
             row.appendChild(name);
 
-            row.appendChild(makeEl("span", "fin-month-total" + (t.total ? "" : " is-empty"), money(t.total)));
+            row.appendChild(makeEl("span", "fin-month-total" + (t.total ? "" : " is-empty"), t.total ? money(t.total) : "—"));
 
-            const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-            arrow.setAttribute("viewBox", "0 0 24 24");
-            arrow.setAttribute("class", "fin-chevron");
-            arrow.setAttribute("aria-hidden", "true");
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", "M9 6l6 6-6 6");
-            arrow.appendChild(path);
-            row.appendChild(arrow);
+            // Полоска снизу: этот месяц рядом с самым дорогим
+            const share = makeEl("span", "fin-month-share");
+            const fill = makeEl("span");
+            fill.style.width = Math.round(t.total / Math.max(1, dearest) * 100) + "%";
+            share.appendChild(fill);
+            row.appendChild(share);
 
             if (isCurrentMonth(item)) {
                 row.classList.add("is-current");
-                row.querySelector(".fin-month-title").appendChild(makeEl("span", "gh-label fin-now", "сейчас"));
+                row.setAttribute("aria-current", "date");
             }
 
             row.addEventListener("click", function () {
@@ -289,6 +287,7 @@
 
     function openMonth(index) {
         currentIndex = index;
+        growBars = true;
         // Сначала показываем экран: графику нужна его настоящая ширина
         showScreen("monthScreen");
         renderMonth();
@@ -432,6 +431,7 @@
 
         renderCategoryBars(t);
         updateMobileTotals(t);
+        growBars = false;
     }
 
     /* ---------- Вид для телефона: один день за раз ---------- */
@@ -823,7 +823,7 @@
 
         const svg = svgEl("svg", {
             viewBox: "0 0 " + width + " " + height,
-            class: "fin-chart",
+            class: "fin-chart" + (growBars ? " is-growing" : ""),
             role: "img"
         });
         svg.setAttribute("aria-label", opts.tips.join("; "));
@@ -840,6 +840,7 @@
             svg.appendChild(label);
         });
 
+        let sub = "";
         opts.values.forEach(function (v, i) {
             const x = left + i * slot + (slot - barW) / 2;
             const h = v > 0 ? Math.max(2, (v / max) * plotH) : 0;
@@ -854,11 +855,14 @@
                     "H" + (x + barW - r) +
                     "Q" + (x + barW) + "," + (y0 - h) + " " + (x + barW) + "," + (y0 - h + r) +
                     "V" + y0 + "Z";
-                svg.appendChild(svgEl("path", { d: d, class: "fin-bar", "data-i": i }));
+                const bar = svgEl("path", { d: d, class: "fin-bar", "data-i": i });
+                bar.style.setProperty("--i", i);
+                svg.appendChild(bar);
             }
 
             const labelY = opts.subLabels ? height - 22 : height - 8;
-            if (i % labelEvery === 0 || (opts.labelEvery > 1 && i === n - 1)) {
+            const labelled = i % labelEvery === 0 || (opts.labelEvery > 1 && i === n - 1);
+            if (labelled) {
                 const label = svgEl("text", {
                     x: left + i * slot + slot / 2,
                     y: labelY,
@@ -869,15 +873,21 @@
                 svg.appendChild(label);
             }
 
+            // Год стоит только под подписанным месяцем, иначе на телефоне
+            // «2026» и «2027» налезают друг на друга
             if (opts.subLabels && opts.subLabels[i]) {
+                sub = opts.subLabels[i];
+            }
+            if (sub && labelled) {
                 const year = svgEl("text", {
                     x: left + i * slot + slot / 2,
                     y: height - 6,
                     class: "fin-tick fin-tick-year",
                     "text-anchor": "middle"
                 });
-                year.textContent = opts.subLabels[i];
+                year.textContent = sub;
                 svg.appendChild(year);
+                sub = "";
             }
 
             // Невидимая полоса во всю высоту: по ней удобно попадать мышкой и пальцем
@@ -935,7 +945,7 @@
             .sort(function (a, b) { return b.value - a.value; });
 
         if (items.length === 0) {
-            box.appendChild(makeEl("p", "fin-chart-empty", "Впишите расходы в таблицу, и здесь появятся полоски по категориям."));
+            box.appendChild(makeEl("p", "fin-chart-empty", "Пока пусто"));
             return;
         }
 
@@ -960,8 +970,28 @@
     /* ---------- Кнопки ---------- */
 
     document.getElementById("backToMonthsButton").addEventListener("click", function () {
+        growBars = true;
         showScreen("monthsScreen");
         renderMonths();
+        growBars = false;
+    });
+
+    // «Записать расход»: сразу сегодняшний день, курсор в первой клетке
+    const todayButton = document.getElementById("todayButton");
+    const todayIndex = MONTHS.findIndex(isCurrentMonth);
+    todayButton.hidden = todayIndex === -1;
+    todayButton.addEventListener("click", function () {
+        openMonth(todayIndex);
+        const day = new Date().getDate();
+        const cell = table.querySelector('.fin-cell[data-day="' + day + '"][data-col="0"]');
+        if (cell && cell.offsetParent) {
+            cell.closest(".fin-table-wrap").scrollIntoView({ block: "center" });
+            cell.focus();
+            cell.scrollIntoView({ block: "center", inline: "nearest" });
+        } else {
+            selectDay(day);
+            document.getElementById("mobileDay").scrollIntoView({ block: "start" });
+        }
     });
 
     // Когда меняется ширина окна (например, телефон повернули), графики перерисовываются
@@ -1001,7 +1031,6 @@
     const pinRepeat = document.getElementById("pinRepeat");
     const pinRepeatGroup = document.getElementById("pinRepeatGroup");
     const lockTitle = document.getElementById("lockTitle");
-    const lockText = document.getElementById("lockText");
     const lockError = document.getElementById("lockError");
     const lockSubmit = document.getElementById("lockSubmit");
     const lockCancel = document.getElementById("lockCancel");
@@ -1063,15 +1092,15 @@
 
         if (mode === "setup") {
             lockTitle.textContent = hasPin ? "Новый PIN-код" : "Придумайте PIN-код";
-            lockText.textContent = "От 4 до 8 цифр. Его будут спрашивать каждый раз, когда открывают этот раздел.";
+            pinInput.placeholder = "4–8 цифр";
             pinRepeatGroup.hidden = false;
-            lockSubmit.textContent = "Сохранить PIN-код";
+            lockSubmit.textContent = "Сохранить";
             lockCancel.hidden = !(hasPin && isUnlocked());
             forgotButton.hidden = true;
             pinInput.autocomplete = "new-password";
         } else {
-            lockTitle.textContent = "Введите PIN-код";
-            lockText.textContent = "Раздел «Финансовый расчёт» закрыт PIN-кодом.";
+            lockTitle.textContent = "PIN-код";
+            pinInput.placeholder = "";
             pinRepeatGroup.hidden = true;
             lockSubmit.textContent = "Открыть";
             lockCancel.hidden = true;
@@ -1090,8 +1119,15 @@
 
     function openSection() {
         setUnlocked(true);
+        growBars = true;
         showScreen("monthsScreen");
         renderMonths();
+        growBars = false;
+    }
+
+    // После PIN-кода картина плавно уменьшается, и под ней появляются записи
+    function openSmoothly() {
+        window.smoothChange(openSection);
     }
 
     // В поля PIN-кода тоже можно вписать только цифры
@@ -1126,7 +1162,7 @@
             if (hash === saved.hash) {
                 wrongTries = 0;
                 pinInput.value = "";
-                openSection();
+                openSmoothly();
             } else {
                 wrongTries++;
                 pinInput.value = "";
@@ -1165,7 +1201,7 @@
             }
             pinInput.value = "";
             pinRepeat.value = "";
-            openSection();
+            openSmoothly();
         });
     }
 
@@ -1178,9 +1214,7 @@
         }
     });
 
-    lockCancel.addEventListener("click", function () {
-        openSection();
-    });
+    lockCancel.addEventListener("click", openSmoothly);
 
     // Забыли код: открыть раздел без него нельзя, можно только всё стереть
     forgotButton.addEventListener("click", function () {
@@ -1203,11 +1237,15 @@
 
     document.getElementById("lockNowButton").addEventListener("click", function () {
         setUnlocked(false);
-        showLock("unlock");
+        window.smoothChange(function () {
+            showLock("unlock");
+        });
     });
 
     document.getElementById("changePinButton").addEventListener("click", function () {
-        showLock("setup");
+        window.smoothChange(function () {
+            showLock("setup");
+        });
     });
 
     function start() {

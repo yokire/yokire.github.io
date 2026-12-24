@@ -222,7 +222,7 @@
             if (!books.length) {
                 const empty = document.createElement("div");
                 empty.className = "empty-message";
-                empty.textContent = "Полка пока пустая. Нажмите «Загрузить книгу» и выберите файл ePub или PDF.";
+                empty.textContent = "Полка пока пустая";
                 els.shelf.appendChild(empty);
                 return;
             }
@@ -262,10 +262,6 @@
             cover.appendChild(makeDrawnCover(book));
         }
 
-        const format = document.createElement("span");
-        format.className = "book-format";
-        format.textContent = book.type === "pdf" ? "PDF" : "ePub";
-        cover.appendChild(format);
 
         open.appendChild(cover);
 
@@ -284,8 +280,19 @@
         const meta = document.createElement("span");
         meta.className = "book-meta";
         const percent = Math.round((book.progress || 0) * 100);
-        meta.textContent = percent > 0 ? "Прочитано " + percent + "%" : "Не начата";
-        open.appendChild(meta);
+        meta.textContent = percent + "%";
+        meta.title = "Прочитано";
+        // Полоска под книгой: сколько уже прочитано
+        const bar = document.createElement("span");
+        bar.className = "book-progress";
+        const fill = document.createElement("span");
+        fill.style.width = percent + "%";
+        bar.appendChild(fill);
+        if (percent > 0) {
+            meta.className += " book-percent";
+            meta.appendChild(bar);
+            open.appendChild(meta);
+        }
 
         open.addEventListener("click", function () {
             openReader(book.id);
@@ -313,7 +320,7 @@
         return item;
     }
 
-    // Обложка, если в самой книге её нет: цветная, с названием
+    // Обложка, если в самой книге её нет: кусочек гравюры и название
     function makeDrawnCover(book) {
         const div = document.createElement("div");
         div.className = "drawn-cover";
@@ -323,6 +330,7 @@
             hash = (hash * 31 + book.title.charCodeAt(i)) % 360;
         }
         div.style.setProperty("--cover-hue", String(hash));
+        div.style.backgroundImage = "url(" + window.artCover(book.title) + ")";
 
         const t = document.createElement("span");
         t.className = "drawn-cover-title";
