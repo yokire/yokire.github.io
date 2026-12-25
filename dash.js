@@ -4,6 +4,7 @@
     Всё берётся из записей на этом устройстве (или из аккаунта,
     account.js кладёт их сюда же):
     - карточки: myFlashcardDecks, у каждой карточки due — когда повторять;
+    - игра «Дорога Токайдо»: roadGame.mem, последнее число — когда повторять;
     - «План ТВ»: plansData.items;
     - ошибки в тестах: testMistakes.
     Финансы и книги закрыты PIN-кодом, поэтому их цифр здесь нет.
@@ -63,6 +64,10 @@
     const decksRaw = read("myFlashcardDecks");
     const decks = Array.isArray(decksRaw) ? decksRaw.filter(function (d) { return d && Array.isArray(d.cards); }) : [];
 
+    // Когда пора повторить каждое слово из игры
+    const road = read("roadGame");
+    const roadDue = road && road.mem ? Object.keys(road.mem).map(function (w) { return Number(road.mem[w][4]) || 0; }) : [];
+
     const plans = read("plansData");
     const items = plans && Array.isArray(plans.items) ? plans.items : [];
 
@@ -73,7 +78,8 @@
         return deck.cards.filter(function (c) { return (Number(c.due) || 0) <= now; }).length;
     }
 
-    const dueTotal = decks.reduce(function (s, d) { return s + dueIn(d); }, 0);
+    const dueTotal = decks.reduce(function (s, d) { return s + dueIn(d); }, 0) +
+        roadDue.filter(function (t) { return t <= now; }).length;
 
     /* ---------- Приветствие на картине ---------- */
 
@@ -100,9 +106,9 @@
         }
 
         if (dueTotal) {
-            link("primary-button", "Повторить " + dueTotal + " " + plural(dueTotal, ["карточку", "карточки", "карточек"]), "cards.html#study");
+            link("primary-button", "Повторить " + dueTotal + " " + plural(dueTotal, ["карточку", "карточки", "карточек"]), "cards.html#play");
         } else {
-            link("primary-button", "Читать книгу", "books.html");
+            link("primary-button", "В путь", "cards.html#play");
         }
         if (mistakes) {
             link("glass-button", "Разобрать " + mistakes + " " + plural(mistakes, ["ошибку", "ошибки", "ошибок"]), "cards.html#tests");
@@ -121,14 +127,14 @@
     (function chart() {
         const box = document.getElementById("dashChart");
         const counts = [0, 0, 0, 0, 0, 0, 0];
-        decks.forEach(function (d) {
-            d.cards.forEach(function (c) {
-                const due = Number(c.due) || 0;
-                const day = due <= now ? 0 : Math.floor((startOfDay(due) - today) / DAY);
-                if (day >= 0 && day < 7) {
-                    counts[day] += 1;
-                }
-            });
+        const all = decks.reduce(function (list, d) {
+            return list.concat(d.cards.map(function (c) { return Number(c.due) || 0; }));
+        }, roadDue);
+        all.forEach(function (due) {
+            const day = due <= now ? 0 : Math.round((startOfDay(due) - today) / DAY);
+            if (day >= 0 && day < 7) {
+                counts[day] += 1;
+            }
         });
         const max = Math.max.apply(null, counts.concat([1]));
 
@@ -144,7 +150,7 @@
         });
     })();
 
-    /* ---------- Колоды: нажатие сразу начинает повторение ---------- */
+    /* ---------- Колоды: нажатие сразу начинает игру этой колодой ---------- */
 
     (function deckList() {
         const list = document.getElementById("dashDecks");
@@ -164,7 +170,7 @@
                 const due = dueIn(d);
                 const li = el("li");
                 const a = el("a", "deck-row");
-                a.href = "cards.html#" + (due ? "study=" : "deck=") + encodeURIComponent(d.id);
+                a.href = "cards.html#" + (due ? "play=" : "deck=") + encodeURIComponent(d.id);
                 const text = el("span", "deck-row-text");
                 text.appendChild(el("strong", "", d.name || "Колода"));
                 text.appendChild(el("small", "", d.cards.length + " " + plural(d.cards.length, CARDS)));

@@ -31,16 +31,18 @@ window.artCover = function (title) {
 };
 
 
-(function () {
+/*
+    artLive(место) оживляет картину. Обычно это шапка страницы, а в игре
+    ещё и готовая гравюра. Название картины берётся из data-scene.
+    Обратно приходит пульт: gust, puff, pause, stop.
+*/
+window.artLive = function (hero) {
     "use strict";
 
-    const hero = document.querySelector(".page-hero");
-    const box = hero && hero.querySelector(".art");
-    const mover = box && box.querySelector(".art-move");
-    const img = mover && mover.querySelector("img");
-    if (!img) {
-        return;
-    }
+    // В шапке внутри лежит сама картина, поверх гравюры в игре — только погода
+    const box = hero.querySelector(".art") || hero;
+    const mover = box.querySelector(".art-move") || box;
+    const img = mover.querySelector("img");
 
     /*
         Сколько чего летает на картине размером с ноутбучный экран.
@@ -77,14 +79,31 @@ window.artCover = function (title) {
         koishikawa: { snow: 110 },
         gion: { snow: 160 },
         hira: { snow: 120 },
-        ronin: { snow: 150 }
+        ronin: { snow: 150 },
+
+        // Станции дороги Токайдо (game.js)
+        "road-0": { bird: 4 }, "road-1": { bird: 5 }, "road-2": { bird: 4 }, "road-3": { bird: 5 }, "road-4": { leaf: 12 },
+        "road-5": { dragonfly: 2 }, "road-6": { bird: 5 }, "road-7": { bird: 4 }, "road-8": { rain: 120, wind: 0.8 }, "road-9": { bird: 5 },
+        "road-10": { mist: 3 }, "road-11": { mist: 5 }, "road-12": { mist: 3 }, "road-13": { crane: 3 }, "road-14": { leaf: 14 },
+        "road-15": { snow: 170 }, "road-16": { bird: 6 }, "road-17": { drop: 14 }, "road-18": { bird: 7 }, "road-19": { drop: 20 },
+        "road-20": { petal: 30 }, "road-21": { maple: 18 }, "road-22": { leaf: 8 }, "road-23": { bird: 5 }, "road-24": { goose: 9 },
+        "road-25": { leaf: 12 }, "road-26": { leaf: 30, wind: 2.2 }, "road-27": { mist: 3 }, "road-28": { mist: 4 }, "road-29": { mist: 3 },
+        "road-30": { bird: 6, drop: 14 }, "road-31": { bird: 5 }, "road-32": { petal: 20 }, "road-33": { goose: 7 }, "road-34": { bird: 5 },
+        "road-35": { mist: 3 }, "road-36": { dragonfly: 2 }, "road-37": { goose: 7 }, "road-38": { bird: 5 }, "road-39": { dragonfly: 4 },
+        "road-40": { bird: 4 }, "road-41": { leaf: 8 }, "road-42": { drop: 34 }, "road-43": { leaf: 34, wind: 2.8 }, "road-44": { bird: 5 },
+        "road-45": { rain: 190, wind: 2.6 }, "road-46": { snow: 70 }, "road-47": { mist: 3 }, "road-48": { mist: 3, petal: 14 }, "road-49": { rain: 140, wind: 0.3 },
+        "road-50": { dragonfly: 4 }, "road-51": { bird: 5 }, "road-52": { leaf: 8 }, "road-53": { petal: 16 }, "road-54": { bird: 7 }
     };
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const canvas = document.createElement("canvas");
     canvas.className = "art-weather";
-    mover.after(canvas);
+    if (img) {
+        mover.after(canvas);
+    } else {
+        box.appendChild(canvas);
+    }
     const ctx = canvas.getContext("2d");
 
     let w = 0;
@@ -869,7 +888,7 @@ window.artCover = function (title) {
     // Картина обрезана по краям, поэтому считаем, где луна оказалась на экране
     function findMoon() {
         moon = null;
-        if (!scene.moon || !img.naturalWidth) {
+        if (!scene.moon || !img || !img.naturalWidth) {
             return;
         }
         const pw = mover.offsetWidth;
@@ -930,7 +949,9 @@ window.artCover = function (title) {
         findMoon();
     }
 
-    img.addEventListener("load", findMoon);
+    if (img) {
+        img.addEventListener("load", findMoon);
+    }
 
 
     /* =====================================================
@@ -947,6 +968,7 @@ window.artCover = function (title) {
     let frame = 0;
     let last = 0;
     let visible = true;
+    let paused = false;
 
     function tick(stamp) {
         frame = requestAnimationFrame(tick);
@@ -959,7 +981,7 @@ window.artCover = function (title) {
         const soft = 1 - Math.exp(-dt * 4);
         const nx = shiftX + (aimX - shiftX) * soft;
         const ny = shiftY + (aimY - shiftY) * soft;
-        if (Math.abs(nx - shiftX) > 0.004 || Math.abs(ny - shiftY) > 0.004) {
+        if (img && (Math.abs(nx - shiftX) > 0.004 || Math.abs(ny - shiftY) > 0.004)) {
             mover.style.transform = "translate3d(" + nx.toFixed(2) + "px, " + ny.toFixed(2) + "px, 0)";
         }
         shiftX = nx;
@@ -1021,7 +1043,7 @@ window.artCover = function (title) {
     function refresh() {
         cancelAnimationFrame(frame);
         frame = 0;
-        if (reduce.matches || document.hidden || !visible) {
+        if (reduce.matches || document.hidden || !visible || paused) {
             return;
         }
         last = performance.now();
@@ -1075,19 +1097,21 @@ window.artCover = function (title) {
     /* ---------- Размер, видимость, время года ---------- */
 
     let timer = 0;
-    new ResizeObserver(function () {
+    const sizes = new ResizeObserver(function () {
         clearTimeout(timer);
         timer = setTimeout(function () {
             if (box.clientWidth !== w || box.clientHeight !== h) {
                 setup();
             }
         }, 60);
-    }).observe(box);
+    });
+    sizes.observe(box);
 
-    new IntersectionObserver(function (entries) {
+    const sight = new IntersectionObserver(function (entries) {
         visible = entries[entries.length - 1].isIntersecting;
         refresh();
-    }).observe(hero);
+    });
+    sight.observe(hero);
 
     document.addEventListener("visibilitychange", refresh);
     reduce.addEventListener("change", function () {
@@ -1100,7 +1124,21 @@ window.artCover = function (title) {
 
     // Для карточек: порыв ветра и горсть лепестков, листьев или снега
     // из-под карточки. x и y — точка на экране
-    window.artWeather = {
+    return {
+        // На время игры погода в шапке отдыхает
+        pause: function (yes) {
+            paused = yes;
+            refresh();
+        },
+        stop: function () {
+            paused = true;
+            refresh();
+            sizes.disconnect();
+            sight.disconnect();
+            document.removeEventListener("visibilitychange", refresh);
+            window.removeEventListener("seasonchange", setup);
+            canvas.remove();
+        },
         gust: function (power) {
             gust = power || 3.4;
         },
@@ -1123,4 +1161,11 @@ window.artCover = function (title) {
             }
         }
     };
+};
+
+(function () {
+    const hero = document.querySelector(".page-hero");
+    if (hero && hero.querySelector(".art-move img")) {
+        window.artWeather = window.artLive(hero);
+    }
 })();

@@ -14,18 +14,19 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
     <!-- Время года и тема ставятся до показа страницы, чтобы не мигали другие цвета -->
-    <script src="season.js?v=20261224q"></script>
+    <script src="season.js?v=20261225g"></script>
 
     <!-- Шрифты и картины лежат на самом сайте, в папках fonts и art -->
     <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dela-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 
     <!-- Основа. Последним всегда dashboard.css: в нём весь нынешний вид сайта -->
-    <link rel="stylesheet" href="cards.css?v=20261224q">
-    <link rel="stylesheet" href="theme.css?v=20261224q">
-    <link rel="stylesheet" href="github.css?v=20261224q">
-    <link rel="stylesheet" href="festive.css?v=20261224q">
-    <link rel="stylesheet" href="dashboard.css?v=20261224q">
+    <link rel="stylesheet" href="cards.css?v=20261225g">
+    <link rel="stylesheet" href="theme.css?v=20261225g">
+    <link rel="stylesheet" href="github.css?v=20261225g">
+    <link rel="stylesheet" href="festive.css?v=20261225g">
+    <link rel="stylesheet" href="dashboard.css?v=20261225g">
+    <link rel="stylesheet" href="game.css?v=20261225g">
     <!-- Стили применяются сразу, и страница показывается уже собранной:
          без этого переход между страницами срабатывал бы через раз -->
     <script>getComputedStyle(document.documentElement).opacity;</script>
@@ -92,14 +93,20 @@
     </div>
     <script>season.paint();</script>
     <h1>Карточки</h1>
-    <!-- Переключатель: карточки или тесты -->
+    <!-- Переключатель: игра, колоды или тесты -->
     <div class="mode-switch" role="tablist" aria-label="Что открыть">
-        <button type="button" class="mode-tab is-active" id="modeCards" role="tab" aria-selected="true">Колоды</button>
+        <button type="button" class="mode-tab is-active" id="modeGame" role="tab" aria-selected="true">Игра</button>
+        <button type="button" class="mode-tab" id="modeCards" role="tab" aria-selected="false">Колоды</button>
         <button type="button" class="mode-tab" id="modeTests" role="tab" aria-selected="false">Тесты</button>
     </div>
 </section>
 
-<main id="cardsMain">
+<!-- ИГРА: дорога Токайдо. Всё рисует game.js -->
+<main id="gameMain">
+    <div id="gameRoot"></div>
+</main>
+
+<main id="cardsMain" hidden>
 
     <!-- 1. СПИСОК КОЛОД -->
 
@@ -113,7 +120,7 @@
             </div>
             <button class="secondary-button" id="importButton" type="button">Загрузить из файла</button>
             <!-- Скрытое поле выбора файла. Открывается кнопкой выше -->
-            <input type="file" id="importInput" accept=".json,application/json" hidden>
+            <input type="file" id="importInput" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" hidden>
         </div>
 
         <div id="decksContainer"></div>
@@ -132,7 +139,8 @@
         <div class="section-head deck-top">
             <button class="secondary-button small-button" id="backToDecksButton" type="button">Колоды</button>
             <h2 id="deckTitle"></h2>
-            <button class="primary-button" id="studyFromDeckButton" type="button">Повторять</button>
+            <button class="secondary-button" id="studyFromDeckButton" type="button">Повторять</button>
+            <button class="primary-button" id="playFromDeckButton" type="button">Играть</button>
         </div>
 
         <div class="deck-layout">
@@ -144,6 +152,7 @@
                 <div class="kind-switch" role="group" aria-label="Вид карточки">
                     <button type="button" class="kind-button" id="kindWordButton" aria-pressed="true">Слово</button>
                     <button type="button" class="kind-button" id="kindPictureButton" aria-pressed="false">Картинка</button>
+                    <button type="button" class="kind-button" id="kindListButton" aria-pressed="false">Список</button>
                 </div>
 
                 <div class="form-group" id="wordFields">
@@ -168,7 +177,11 @@
                     <p class="hint" id="linkHint" hidden></p>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" id="listFields" hidden>
+                    <textarea id="listInput" class="list-input" aria-label="Слова списком" placeholder="glare;свирепо смотреть&#10;charade;фарс, притворство&#10;raging;бушующий"></textarea>
+                </div>
+
+                <div class="form-group" id="backFields">
                     <label for="backInput" id="backLabel">Перевод или ответ</label>
                     <textarea id="backInput" placeholder="огнетушитель"></textarea>
                 </div>
@@ -281,14 +294,18 @@
     </svg>
 </footer>
 
-<script src="nav.js?v=20261224q"></script>
-<script src="art.js?v=20261224q"></script>
-<script src="festive.js?v=20261224q"></script>
-<script src="account.js?v=20261224q"></script>
-<script src="cards-bank.js?v=20261224q"></script>
-<script src="cards.js?v=20261224q"></script>
-<script src="tests-bank.js?v=20261224q"></script>
-<script src="tests.js?v=20261224q"></script>
+<script src="nav.js?v=20261225g"></script>
+<script src="art.js?v=20261225g"></script>
+<script src="festive.js?v=20261225g"></script>
+<script src="account.js?v=20261225g"></script>
+<script src="srs.js?v=20261225g"></script>
+<script src="cards-bank.js?v=20261225g"></script>
+<script src="road.js?v=20261225g"></script>
+<script src="print.js?v=20261225g"></script>
+<script src="tests-bank.js?v=20261225g"></script>
+<script src="tests.js?v=20261225g"></script>
+<script src="game.js?v=20261225g"></script>
+<script src="cards.js?v=20261225g"></script>
 <i id="ready" hidden></i>
 </body>
 </html>
