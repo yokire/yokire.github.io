@@ -566,3 +566,404 @@ li.is-me {
         padding-top: 14px;
     }
 }
+
+/* ---------- Арена (arena.js) ---------- */
+
+.qz-main {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+
+.qz-game.is-wide {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.qz-game.is-lobby {
+    grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.qz-game.is-lobby .qz-code strong {
+    font-size: clamp(30px, 3.4vw, 44px);
+    letter-spacing: 0.08em;
+}
+
+.qz-game.is-play {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+}
+
+.qz-side {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+
+.qz-game.is-play .qz-play .qz-q {
+    font-size: clamp(19px, 1.6vw, 24px);
+}
+
+/* Арена не шире 1000 точек: иначе на большом экране она выше окна */
+.qa-arena {
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+/* Во время турнира картина сверху не нужна: арена и вопрос сразу видны */
+body:has(.qz-game) .page-hero {
+    display: none;
+}
+
+.qz-game.is-count .qz-count,
+.qz-game.is-final .qz-final {
+    max-width: none;
+}
+
+.qa-arena {
+    overflow: hidden;
+    color: #ffffff;
+    background: var(--ink);
+    border-radius: var(--round-big, 24px);
+    box-shadow: 0 14px 40px rgb(var(--shade, 0 0 0) / 0.28);
+}
+
+.qa-view {
+    position: relative;
+}
+
+.qa-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: none;
+    cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.qa-canvas:focus {
+    outline: none;
+}
+
+.qa-canvas:focus-visible {
+    outline: 3px solid var(--grass);
+    outline-offset: -3px;
+}
+
+.qa-hint {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    max-width: min(34%, 300px);
+    padding: 6px 12px;
+    font: 600 13px/1.35 var(--plain);
+    text-align: center;
+    color: #ffffff;
+    background: rgb(0 0 0 / 0.5);
+    border-radius: 14px;
+    pointer-events: none;
+}
+
+.qa-hint:empty {
+    display: none;
+}
+
+/* Джойстик виден только на сенсорных экранах */
+.qa-stick {
+    display: none;
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    width: 112px;
+    height: 112px;
+    background: rgb(255 255 255 / 0.12);
+    border: 2px solid rgb(255 255 255 / 0.28);
+    border-radius: 50%;
+    touch-action: none;
+}
+
+.qa-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    background: rgb(255 255 255 / 0.6);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+@media (pointer: coarse) {
+    .qa-stick {
+        display: block;
+    }
+}
+
+.qa-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: rgb(0 0 0 / 0.2);
+}
+
+.qa-reacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.qa-react {
+    padding: 7px 11px;
+    font: 600 13px/1 var(--plain);
+    color: #ffffff;
+    background: rgb(255 255 255 / 0.12);
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.qa-react:hover {
+    background: rgb(255 255 255 / 0.22);
+}
+
+.qa-bar .secondary-button {
+    color: #ffffff;
+    background: rgb(255 255 255 / 0.12);
+    border-color: transparent;
+}
+
+.qa-bar .secondary-button:hover {
+    background: rgb(255 255 255 / 0.22);
+}
+
+.qa-online {
+    margin-left: auto;
+    font: 600 12px/1.3 var(--plain);
+    opacity: 0.8;
+}
+
+/* Буквы вариантов того же цвета, что зоны на поле */
+.t-option-letter.qz-zone-0 { color: #ffffff; background: #ff6b5b; }
+.t-option-letter.qz-zone-1 { color: #ffffff; background: #3d8bfd; }
+.t-option-letter.qz-zone-2 { color: #3a2c00; background: #f4c430; }
+.t-option-letter.qz-zone-3 { color: #ffffff; background: #9b6bff; }
+.t-option-letter.qz-zone-4 { color: #ffffff; background: #1abc9c; }
+.t-option-letter.qz-zone-5 { color: #3a1d00; background: #ff9f43; }
+.t-option-letter.qz-zone-6 { color: #ffffff; background: #ff6fa5; }
+.t-option-letter.qz-zone-7 { color: #ffffff; background: #8e9aaf; }
+
+.qz-mode {
+    margin-top: 12px;
+    padding: 0;
+    font: 600 13px/1.4 var(--plain);
+    color: var(--muted);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Маленькие аватарки в списках */
+.qz-face,
+.qz-me-face {
+    display: inline-flex;
+    flex: none;
+    overflow: hidden;
+    background: var(--card-2);
+    border-radius: 50%;
+}
+
+.qz-face canvas,
+.qz-me-face canvas {
+    display: block;
+}
+
+.qz-players li .qz-face {
+    margin-right: 2px;
+}
+
+/* ---------- Окно «Аватарка» ---------- */
+
+.qa-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgb(0 0 0 / 0.55);
+}
+
+.qa-card {
+    width: 100%;
+    max-width: 660px;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 22px;
+    color: var(--text);
+    background: var(--card);
+    border-radius: var(--round-big, 24px);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+
+.qa-card h2 {
+    margin: 0 0 6px;
+}
+
+.qa-muted {
+    margin: 0 0 16px;
+    color: var(--muted);
+}
+
+.qa-ed {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.qa-stage {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 12px 12px 14px;
+    background: var(--ink);
+    border-radius: var(--round, 18px);
+}
+
+.qa-preview {
+    display: block;
+    width: 100%;
+    height: 230px;
+}
+
+.qa-stage-nick {
+    max-width: 100%;
+    overflow: hidden;
+    font: 700 15px/1.2 var(--plain);
+    color: #ffffff;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qa-row {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.qa-label {
+    font: 600 13px/1.3 var(--plain);
+    color: var(--muted);
+}
+
+.qa-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.qa-arrow {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font: 700 20px/1 var(--plain);
+    color: var(--text);
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.qa-value {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    text-align: center;
+}
+
+.qa-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.qa-swatch {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 2px solid rgb(0 0 0 / 0.12);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.qa-swatch[aria-checked="true"] {
+    outline: 3px solid var(--text);
+    outline-offset: 2px;
+}
+
+.qa-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+@media (max-width: 900px) {
+    .qz-game.is-lobby,
+    .qz-game.is-play {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .qz-game.is-play .qz-side {
+        display: contents;
+    }
+
+    .qz-game.is-play .qz-play {
+        order: -1;
+    }
+
+    .qz-game.is-play .qz-standing {
+        order: 2;
+    }
+
+    /* В лобби на телефоне сначала код и кнопка «Начать», потом арена */
+    .qz-game.is-lobby > .qz-lobby {
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .qa-ed {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .qa-preview {
+        height: 170px;
+    }
+
+    .qa-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    .qa-card {
+        padding: 18px;
+    }
+
+    .qa-bar {
+        padding: 8px 10px;
+    }
+
+    .qa-online {
+        flex-basis: 100%;
+        margin-left: 0;
+    }
+}

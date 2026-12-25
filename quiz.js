@@ -10,6 +10,12 @@
        одновременно. Верный ответ: 500 очков и ещё до 500 за скорость.
     5. В конце таблица мест. Победы попадают в «Лучшие игроки».
 
+    Арена (arena.js): у каждого игрока своя аватарка. Пока ждём начала,
+    человечки ходят по арене и сидят на трибунах. Во время вопроса на поле
+    загораются зоны А, Б, В, Г: чтобы ответить, дойди до зоны и постой
+    в ней. Ответ всё равно уходит в базу (quiz_answer), очки считает база.
+    Кому неудобно ходить, может включить «Отвечать кнопками».
+
     Как это устроено:
     - Вопросы берутся из тестов сайта (tests-bank.js и свои тесты).
     - Турнир живёт в базе Supabase (функции quiz_* в файле
@@ -37,6 +43,9 @@
     let picked = null;      // мой ответ на текущий вопрос, пока база не подтвердила
     let busy = false;
     let homeData = { leaders: null, rooms: null };
+    let arena = null;       // арена с человечками (arena.js), одна на турнир
+    let arenaCode = null;
+    const BUTTONS_KEY = "quizButtons";
 
     /* ---------- Маленькие помощники ---------- */
 
@@ -232,7 +241,8 @@
         [
             "Один создаёт турнир и отправляет друзьям код или ссылку.",
             "Друзья входят по коду со своих телефонов или ПК.",
-            "Все отвечают на одни и те же вопросы одновременно.",
+            "Все собираются на арене со своими аватарками и ждут на трибунах.",
+            "На экране вопрос, на поле зоны А, Б, В, Г: дойди до зоны ответа и постой в ней.",
             "За верный ответ 500 очков и ещё до 500 за скорость."
         ].forEach(function (t) { ol.appendChild(el("li", null, t)); });
         p.appendChild(ol);
@@ -294,16 +304,19 @@
     }
 
     function afterNick() {
-        const code = codeFromLink() || savedRoom();
-        if (code) {
-            joinRoom(code, true);
-        } else {
-            change(showHome);
-        }
+        withAvatar(function () {
+            const code = codeFromLink() || savedRoom();
+            if (code) {
+                joinRoom(code, true);
+            } else {
+                change(showHome);
+            }
+        });
     }
 
     function showHome() {
         stopPolling();
+        dropArena();
         saveRoom(null);
         shownKey = "home";
         if (codeFromLink()) {
@@ -311,9 +324,22 @@
         }
 
         const who = el("div", "qz-me");
+        if (window.QuizArena) {
+            const face = el("span", "qz-me-face");
+            face.appendChild(window.QuizArena.avatarImage(avatarOf(me.nick), 44));
+            who.appendChild(face);
+        }
         who.appendChild(el("span", "qz-muted", "Твой ник"));
         who.appendChild(el("strong", null, me.nick));
-        who.appendChild(btn("secondary-button small-button", "Изменить", function () { change(function () { nickForm(true); }); }));
+        who.appendChild(btn("secondary-button small-button", "Изменить ник", function () { change(function () { nickForm(true); }); }));
+        if (window.QuizArena) {
+            who.appendChild(btn("secondary-button small-button", "Аватарка", function () {
+                window.QuizArena.openEditor({
+                    nick: me.nick,
+                    onDone: function () { change(showHome); }
+                });
+            }));
+        }
 
         // Создать турнир
         const make = el("section", "panel qz-panel");
@@ -549,6 +575,80 @@
         setTimeout(function () { t.remove(); }, 4000);
     }
 
+    /* ---------- Арена ---------- */
+
+    function buttonsMode() {
+        try {
+            return localStorage.getItem(BUTTONS_KEY) === "1" || !window.QuizArena;
+        } catch (e) {
+            return !window.QuizArena;
+        }
+    }
+
+    function setButtonsMode(on) {
+        try {
+            if (on) {
+                localStorage.setItem(BUTTONS_KEY, "1");
+            } else {
+                localStorage.removeItem(BUTTONS_KEY);
+            }
+        } catch (e) {}
+    }
+
+    function dropArena() {
+        if (arena) {
+            arena.destroy();
+        }
+        arena = null;
+        arenaCode = null;
+    }
+
+    function arenaNode() {
+        if (!window.QuizArena || !me || !me.nick) {
+            return null;
+        }
+        // В итогах турнир уже забыт (roomCode пустой), но арена с пьедесталом остаётся
+        if (arena && (!roomCode || arenaCode === roomCode)) {
+            return arena.node;
+        }
+        if (!roomCode) {
+            return null;
+        }
+        if (arena) {
+            dropArena();
+        }
+        if (!arena) {
+            arena = window.QuizArena.create({
+                client: client,
+                code: roomCode,
+                nick: me.nick,
+                deadline: function () { return deadline; },
+                onAnswer: function (i) { return answer(i); }
+            });
+            arenaCode = roomCode;
+        }
+        return arena.node;
+    }
+
+    function avatarOf(nick) {
+        if (arena) {
+            return arena.avatarOf(nick);
+        }
+        if (me && nick === me.nick && window.QuizArena && window.QuizArena.readAvatar()) {
+            return window.QuizArena.readAvatar();
+        }
+        return window.QuizArena ? window.QuizArena.avatarFor(nick) : null;
+    }
+
+    // Аватарка ещё не собрана: сначала окно «Аватарка», потом дальше
+    function withAvatar(then) {
+        if (window.QuizArena && !window.QuizArena.readAvatar()) {
+            window.QuizArena.openEditor({ nick: me.nick, first: true, onDone: then });
+        } else {
+            then();
+        }
+    }
+
     /* ---------- Опрос базы ---------- */
 
     function stopPolling() {
@@ -646,6 +746,9 @@
         } else {
             update(s);
         }
+        if (arena) {
+            arena.update(s);
+        }
     }
 
     function header(s, text) {
@@ -666,6 +769,11 @@
             const li = el("li", p.me ? "is-me" : "");
             if (mode !== "lobby") {
                 li.appendChild(el("span", "qz-place", String(i + 1)));
+            }
+            if (window.QuizArena) {
+                const face = el("span", "qz-face");
+                face.appendChild(window.QuizArena.avatarImage(avatarOf(p.nick), 28));
+                li.appendChild(face);
             }
             const name = el("span", "qz-nick", p.nick);
             if (p.host) {
@@ -748,20 +856,38 @@
         p.appendChild(foot);
         const hint = el("p", "qz-muted qz-hint");
         p.appendChild(hint);
-        show([p]);
+        show([stage([arenaNode()], p, "is-lobby")]);
         update(s);
+    }
+
+    // Экран турнира: слева арена (и экран с вопросом), справа таблица
+    function stage(main, side, cls) {
+        const wrap = el("div", "qz-game" + (cls ? " " + cls : "") + (side ? "" : " is-wide"));
+        const col = el("div", "qz-main");
+        main.forEach(function (n) {
+            if (n) {
+                col.appendChild(n);
+            }
+        });
+        wrap.appendChild(col);
+        if (side) {
+            wrap.appendChild(side);
+        }
+        return wrap;
     }
 
     function leave() {
         const code = roomCode;
         saveRoom(null);
         stopPolling();
+        dropArena();
         rpc("quiz_leave", { p_code: code }).catch(function () {});
         change(showHome);
     }
 
     function showClosed() {
         stopTick();
+        dropArena();
         saveRoom(null);
         const p = panel("Турнир отменён", "Хозяин закрыл этот турнир.");
         p.appendChild(btn("primary-button", "К турнирам", function () { change(showHome); }));
@@ -772,8 +898,10 @@
         const p = el("section", "panel qz-panel qz-count");
         p.appendChild(header(s, "Сейчас начнём"));
         p.appendChild(el("div", "qz-count-num", ""));
-        p.appendChild(el("p", "qz-muted", "Первый вопрос через пару секунд. Отвечай быстрее, чтобы получить больше очков."));
-        show([p]);
+        p.appendChild(el("p", "qz-muted", buttonsMode()
+            ? "Первый вопрос через пару секунд. Отвечай быстрее, чтобы получить больше очков."
+            : "Выходи на поле. Чтобы ответить, дойди до зоны ответа и постой в ней, пока не заполнится круг. Чем быстрее, тем больше очков."));
+        show([stage([p, arenaNode()], null, "is-count")]);
         startTick();
     }
 
@@ -790,10 +918,22 @@
 
         p.appendChild(el("h2", "t-question qz-q", s.question.q));
         const list = el("div", "t-options qz-options");
+        const walk = !buttonsMode();
         s.question.options.forEach(function (text, i) {
-            const b = btn("t-option", null, function () { answer(i); });
+            const b = btn("t-option", null, function () {
+                if (walk && arena) {
+                    arena.goToZone(i);
+                    const n2 = root.querySelector(".qz-note");
+                    if (n2 && !(state && state.my) && picked === null) {
+                        n2.className = "t-feedback qz-note";
+                        n2.textContent = "Иду к зоне " + LETTERS.charAt(i) + ". Постой в ней, чтобы ответить.";
+                    }
+                } else {
+                    answer(i);
+                }
+            });
             b.dataset.i = i;
-            b.appendChild(el("span", "t-option-letter", LETTERS.charAt(i)));
+            b.appendChild(el("span", "t-option-letter qz-zone-" + (i % 8), LETTERS.charAt(i)));
             b.appendChild(el("span", "t-option-text", text));
             list.appendChild(b);
         });
@@ -802,15 +942,37 @@
         const note = el("p", "t-feedback qz-note");
         p.appendChild(note);
 
+        if (window.QuizArena) {
+            p.appendChild(btn("qz-mode", walk ? "Отвечать кнопками, без арены" : "Отвечать на арене", function () {
+                setButtonsMode(walk);
+                shownKey = "";
+                draw(state);
+            }));
+        }
+
         const side = el("section", "panel qz-panel qz-standing");
         side.appendChild(el("h3", "qz-sub", reveal ? "Очки" : "Кто ответил"));
         const box = el("div", "qz-players-box");
         side.appendChild(box);
 
-        const wrap = el("div", "qz-game");
-        wrap.appendChild(p);
-        wrap.appendChild(side);
-        show([wrap]);
+        if (walk) {
+            // Арена большая слева, экран с вопросом и таблица справа.
+            // На телефоне: вопрос, под ним арена, потом таблица
+            const wrap2 = el("div", "qz-game is-play");
+            const col = el("div", "qz-main");
+            const an = arenaNode();
+            if (an) {
+                col.appendChild(an);
+            }
+            const right = el("div", "qz-side");
+            right.appendChild(p);
+            right.appendChild(side);
+            wrap2.appendChild(col);
+            wrap2.appendChild(right);
+            show([wrap2]);
+        } else {
+            show([stage([p], side, "")]);
+        }
         // Новый вопрос на телефоне: прокрутка к началу, чтобы был виден таймер
         if (!reveal && window.innerWidth < 768) {
             window.scrollTo(0, 0);
@@ -875,25 +1037,28 @@
         }
     }
 
+    // Ответ: по кнопке или с арены (постоял в зоне). Возвращает ответ базы
     function answer(i) {
         const s = state;
-        if (!s || s.phase !== "question" || picked !== null || (s.my && s.my.choice !== undefined)) {
-            return;
+        if (!s || s.phase !== "question" || picked !== null || (s.my && s.my.choice !== undefined && s.my.choice !== null)) {
+            return Promise.resolve({ error: "again" });
         }
         picked = i;
         update(s);
-        rpc("quiz_answer", { p_code: s.code, p_idx: s.idx, p_choice: i }).then(function (r) {
+        return rpc("quiz_answer", { p_code: s.code, p_idx: s.idx, p_choice: i }).then(function (r) {
             if (r.error === "late") {
                 toast("Не успел: время на этот вопрос вышло.");
             }
             poll();
-        }).catch(function () {
-            // Связь пропала: даём выбрать ещё раз, пока идёт время
+            return r;
+        }).catch(function (e) {
+            // Связь пропала: даём ответить ещё раз, пока идёт время
             if (state && state.idx === s.idx && state.phase === "question") {
                 picked = null;
                 update(state);
             }
-            toast("Ответ не дошёл. Нажми ещё раз.");
+            toast(buttonsMode() ? "Ответ не дошёл. Нажми ещё раз." : "Ответ не дошёл. Постой в зоне ещё раз.");
+            throw e;
         });
     }
 
@@ -933,7 +1098,7 @@
         const row = el("div", "qz-actions");
         row.appendChild(btn("primary-button", "Новый турнир", function () { change(showHome); }));
         p.appendChild(row);
-        show([p]);
+        show([stage(buttonsMode() ? [p] : [arenaNode(), p], null, "is-final")]);
     }
 
     /* ---------- Таймер на экране ---------- */

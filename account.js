@@ -24,7 +24,7 @@
     const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
 
     // Что хранится в аккаунте (ключи localStorage)
-    const KEYS = ["financeData", "financePin", "plansData", "plansClearedV1", "myFlashcardDecks", "readerSettings", "myTests", "testMistakes"];
+    const KEYS = ["financeData", "financePin", "plansData", "plansClearedV1", "myFlashcardDecks", "readerSettings", "myTests", "testMistakes", "quizAvatar", "quizButtons"];
     const META_KEY = "accountSync";
     const RELOAD_KEY = "accountReloaded";
 
