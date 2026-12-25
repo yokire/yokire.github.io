@@ -469,11 +469,15 @@
     /* ---------- Голос произносит английское слово ---------- */
 
     let voice = null;
+    let mute = !window.speechSynthesis;      // точно известно, что английского голоса нет
 
     function findVoice() {
-        const all = window.speechSynthesis ? speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); }) : [];
+        const every = speechSynthesis.getVoices();
+        const all = every.filter(function (v) { return /^en/i.test(v.lang); });
         voice = all.find(function (v) { return /en.US/i.test(v.lang) && /google|natural|samantha|aria|jenny/i.test(v.name); }) ||
             all.find(function (v) { return /en.US/i.test(v.lang); }) || all[0] || null;
+        // Некоторые телефоны не говорят, какие голоса у них есть, а произнести могут
+        mute = every.length > 0 && !voice;
     }
 
     if (window.speechSynthesis) {
@@ -482,7 +486,7 @@
     }
 
     function canSpeak(w) {
-        return !!voice && w.english && w.word.length < 60;
+        return !mute && w.english && w.word.length < 60;
     }
 
     // force: нажали на динамик, значит, говорим даже при выключенном звуке
@@ -490,10 +494,14 @@
         if (!canSpeak(w) || (!soundOn && !force)) {
             return;
         }
-        speechSynthesis.cancel();
+        if (speechSynthesis.speaking || speechSynthesis.pending) {
+            speechSynthesis.cancel();
+        }
         const u = new SpeechSynthesisUtterance(w.word);
-        u.voice = voice;
-        u.lang = voice.lang;
+        if (voice) {
+            u.voice = voice;
+        }
+        u.lang = voice ? voice.lang : "en-US";
         u.rate = 0.9;
         speechSynthesis.speak(u);
     }
@@ -1280,7 +1288,8 @@
         const short = w.word.length <= 26 && w.mean.length <= 60;
         const choice = short && !!w.mean && !!others(w, 3);
         const pics = w.clear && w.pic && !!others(w, 3, function (x) { return x.clear && x.pic; });
-        const hear = choice && canSpeak(w) && soundOn;
+        // На слух — только когда голос точно есть
+        const hear = choice && voice && canSpeak(w) && soundOn;
         if (t.step === "see") {
             return "see";
         }
@@ -1455,7 +1464,7 @@
                 if (play === mine) {
                     nextTask();
                 }
-            }, calm.matches ? 700 : soundOn && voice ? 1350 : 1050);
+            }, calm.matches ? 700 : soundOn && !mute ? 1350 : 1050);
             play.skip = function () {
                 clearTimeout(t);
                 nextTask();
