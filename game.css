@@ -2198,12 +2198,14 @@ body.is-playing > :not(.play, .print-view) * {
 
     .sand {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-content: space-evenly;
+        gap: 6px;
         margin: 0 8px calc(10px + env(safe-area-inset-bottom, 0px));
-        padding: 10px;
+        padding: 8px 8px 58px;
     }
 
     .shell {
-        width: min(100%, 17dvh);
+        width: min(100%, 18dvh);
     }
 }
 
@@ -2336,6 +2338,35 @@ body.is-playing > :not(.play, .print-view) * {
 
     .reader-mid {
         padding: 10px 12px 12px;
+    }
+}
+
+/* Высокий телефон: слова гравюры столбиком, перевод справа */
+@media (max-width: 767px) and (min-height: 740px) {
+    .print-words {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    .print-word {
+        min-height: 52px;
+    }
+
+    .print-word .ink-word {
+        display: flex;
+        flex: 1;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .print-word .ink-word b {
+        font-size: 18px;
+    }
+
+    .print-word .ink-word small {
+        font-size: 15px;
+        text-align: right;
     }
 }
 
