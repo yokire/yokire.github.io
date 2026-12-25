@@ -1043,6 +1043,7 @@ body.is-playing > :not(.play, .print-view) * {
 }
 
 .say-big {
+    padding: 0;
     display: grid;
     place-items: center;
     width: 112px;
