@@ -24,7 +24,7 @@
     const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
 
     // Что хранится в аккаунте (ключи localStorage)
-    const KEYS = ["financeData", "financePin", "plansData", "plansClearedV1", "myFlashcardDecks", "readerSettings", "myTests", "testMistakes"];
+    const KEYS = ["financeData", "financePin", "plansData", "plansClearedV1", "myFlashcardDecks", "roadGame", "readerSettings", "myTests", "testMistakes"];
     const META_KEY = "accountSync";
     const RELOAD_KEY = "accountReloaded";
 
@@ -90,11 +90,13 @@
         const fin = parse("financeData");
         const plans = parse("plansData");
         const decks = parse("myFlashcardDecks");
+        const road = parse("roadGame");
         return !!(
             (fin && hasNumber(fin.months)) ||
             localValue("financePin") ||
             (plans && Array.isArray(plans.items) && plans.items.length) ||
             (Array.isArray(decks) && decks.length) ||
+            (road && road.mem && Object.keys(road.mem).length) ||
             (Array.isArray(parse("myTests")) && parse("myTests").length)
         );
     }

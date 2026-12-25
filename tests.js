@@ -21,11 +21,8 @@
     const MAX_WRONG = 7;
 
     const root = document.getElementById("testsRoot");
-    const cardsMain = document.getElementById("cardsMain");
     const testsMain = document.getElementById("testsMain");
-    const tabCards = document.getElementById("modeCards");
-    const tabTests = document.getElementById("modeTests");
-    if (!root || !cardsMain || !testsMain) {
+    if (!root || !testsMain) {
         return;
     }
 
@@ -238,32 +235,8 @@
         };
     }
 
-    /* ---------- Переключатель «Карточки / Тесты» ---------- */
-
-    function setMode(tests) {
-        cardsMain.hidden = tests;
-        testsMain.hidden = !tests;
-        tabCards.classList.toggle("is-active", !tests);
-        tabTests.classList.toggle("is-active", tests);
-        tabCards.setAttribute("aria-selected", tests ? "false" : "true");
-        tabTests.setAttribute("aria-selected", tests ? "true" : "false");
-        if (tests) {
-            showHome();
-        }
-    }
-
-    tabCards.addEventListener("click", function () {
-        if (location.hash === "#tests") {
-            history.replaceState(null, "", location.pathname + location.search);
-        }
-        setMode(false);
-    });
-    tabTests.addEventListener("click", function () {
-        if (location.hash !== "#tests") {
-            history.replaceState(null, "", "#tests");
-        }
-        setMode(true);
-    });
+    // Вкладку «Тесты» открывает cards.js
+    window.showTests = showHome;
 
     /* ---------- Главный экран тестов ---------- */
 
@@ -781,5 +754,7 @@
 
     /* ---------- Запуск ---------- */
 
-    setMode(location.hash === "#tests");
+    if (!testsMain.hidden) {
+        showHome();
+    }
 })();

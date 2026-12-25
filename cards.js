@@ -4,17 +4,20 @@
     Как это устроено, коротко:
     1. Все колоды лежат в одном массиве decks.
        Каждая колода: { id, name, cards: [...] }.
-       Каждая карточка: { id, front, back, frontImage, backImage, interval, due, reviews }.
+       Каждая карточка: { id, front, back, frontImage, backImage, m, interval, due, reviews }.
          front    — лицевая сторона (вопрос), может быть пустой, если есть картинка
          back     — обратная сторона (ответ)
          frontImage, backImage — картинка стороны (data:image/…), необязательно
+         m        — память о карточке (srs.js), у новой её нет
          interval — через сколько дней показывать снова
          due      — момент (в миллисекундах), когда карточку пора повторить
          reviews  — сколько раз карточку уже повторяли
     2. Массив сохраняется в localStorage браузера,
        поэтому карточки остаются после обновления страницы.
     3. При повторении берём карточки, у которых due уже наступил,
-       и после оценки «Не знаю / Нормально / Знаю» считаем новый due.
+       и после оценки «Не знаю / Нормально / Знаю» система FSRS-7
+       (srs.js) решает, когда карточка вернётся.
+    4. Этими же карточками играет игра (game.js).
 */
 
 
@@ -135,57 +138,67 @@ function countDue(deck) {
 // ======================================================
 
 /*
-    Это и есть «интервальное повторение».
-    Чем лучше вы знаете карточку, тем дольше пауза до следующего показа.
+    Это и есть «интервальное повторение». Чем крепче вы помните карточку,
+    тем дольше пауза до следующего показа. Паузу считает FSRS-7 (srs.js):
+    карточка возвращается, когда вспомнить её ещё получается, но уже с трудом.
 
-    Не знаю   — интервал сбрасывается, карточка вернётся через минуту,
-                то есть ещё раз в этом же занятии.
-    Нормально — интервал растёт в 1,5 раза (новая карточка: через 1 день).
-    Знаю      — интервал растёт в 2,5 раза (новая карточка: через 3 дня).
-
-    Функция ничего не меняет, она только считает новый интервал.
-    Так её удобно использовать и для подписей на кнопках.
+    Не знаю   — карточка вернётся ещё раз в этом же занятии;
+    Нормально — вспомнили с усилием, пауза вырастет немного;
+    Знаю      — вспомнили сразу, пауза вырастет сильно.
 */
+const GRADES = { again: 1, normal: 2, know: 3 };
+
+
+// Память о карточке. У карточек со старым расписанием её ещё нет:
+// находим такую, при которой карточка ждала бы столько же
+function memoryOf(card) {
+    return card.m || window.SRS.fromOld(card);
+}
+
+
+// Через сколько дней карточка вернётся при такой оценке.
+// Ничего не меняет, поэтому годится и для подписей на кнопках
 function nextInterval(card, rating) {
     if (rating === "again") {
         return 0;
     }
-
-    if (rating === "normal") {
-        return card.interval === 0 ? 1 : Math.ceil(card.interval * 1.5);
-    }
-
-    // rating === "know"
-    return card.interval === 0 ? 3 : Math.ceil(card.interval * 2.5);
+    const memory = window.SRS.review(memoryOf(card), GRADES[rating]);
+    return (window.SRS.due(memory) - Date.now()) / DAY;
 }
 
 
-// Применяем оценку к карточке: новый интервал и новое время показа
-function applyRating(card, rating) {
-    const days = nextInterval(card, rating);
-
-    card.interval = days;
+// Записываем ответ: новая память и новое время показа.
+// grade: 1 забыл, 2 с трудом, 3 вспомнил, 4 знал и так
+function rateMemory(card, grade) {
+    card.m = window.SRS.review(memoryOf(card), grade);
     card.reviews = (card.reviews || 0) + 1;
-
-    if (days === 0) {
-        card.due = Date.now() + MINUTE;
-    } else {
-        card.due = Date.now() + days * DAY;
-    }
+    card.due = window.SRS.due(card.m);
+    card.interval = Math.max(0, Math.round((card.due - card.m.t) / DAY));
 }
 
 
-// Подпись для кнопки: «1 мин», «3 дня», «2 мес.»
+function applyRating(card, rating) {
+    rateMemory(card, GRADES[rating]);
+}
+
+
+// Подпись для кнопки: «1 мин», «14 ч», «3 дня», «2 мес.», «1 год»
 function formatInterval(days) {
-    if (days === 0) {
-        return "1 мин";
+    if (days < 1 / 24) {
+        return Math.max(1, Math.round(days * 24 * 60)) + " мин";
     }
 
-    if (days < 30) {
-        return days + " " + pluralDays(days);
+    if (days < 0.9) {
+        return Math.round(days * 24) + " ч";
     }
 
-    return Math.round(days / 30) + " мес.";
+    const whole = Math.max(1, Math.round(days));
+
+    if (whole < 30) {
+        return whole + " " + pluralDays(whole);
+    }
+
+    return whole < 350 ? Math.round(whole / 30) + " мес." : "1 год";
 }
 
 
@@ -365,6 +378,7 @@ function renderDecks() {
         const due = countDue(deck);
 
         const card = createElement("div", "deck-card");
+        card.appendChild(deckCover(deck));
         card.appendChild(createElement("h3", "", deck.name));
         card.appendChild(createElement("p", "", countCards(deck.cards.length)));
 
@@ -377,13 +391,19 @@ function renderDecks() {
 
         const buttons = createElement("div", "deck-buttons");
 
-        const studyButton = createElement("button", "primary-button", "Повторять");
+        const playButton = createElement("button", "primary-button", "Играть");
+        playButton.disabled = due === 0;
+        playButton.onclick = function() {
+            playDeck(deck);
+        };
+
+        const studyButton = createElement("button", "secondary-button", "Повторять");
         studyButton.disabled = due === 0;
         studyButton.onclick = function() {
             startStudy(deck);
         };
 
-        const openButton = createElement("button", "secondary-button", "Открыть");
+        const openButton = createElement("button", "", "Открыть");
         openButton.onclick = function() {
             openDeck(deck);
         };
@@ -398,12 +418,37 @@ function renderDecks() {
             deleteDeck(deck);
         };
 
-        buttons.append(studyButton, openButton, moreMenu([exportButton, deleteButton]));
+        buttons.append(playButton, studyButton, moreMenu([openButton, exportButton, deleteButton]));
         card.appendChild(buttons);
         grid.appendChild(card);
     });
 
     container.appendChild(grid);
+}
+
+
+// Обложка колоды: гравюра, которая печатается вместе с выученными словами
+function deckCover(deck) {
+    const button = createElement("button", "deck-cover");
+    button.type = "button";
+    button.setAttribute("aria-label", "Открыть колоду «" + deck.name + "»");
+    const canvas = createElement("canvas");
+    canvas.width = 560;
+    canvas.height = 240;
+    button.appendChild(canvas);
+    button.onclick = function() {
+        openDeck(deck);
+    };
+    const look = window.deckInks(deck);
+    window.Prints.paint(canvas, look.print, look.inks);
+    return button;
+}
+
+
+// Игра этой колодой (game.js)
+function playDeck(deck) {
+    window.cardsPart("game");
+    window.roadGame.play(deck.id);
 }
 
 
@@ -466,9 +511,9 @@ function renderReadyDecks() {
         card.appendChild(createElement("p", "", countCards(ready.cards.length)));
         const buttons = createElement("div", "deck-buttons");
         if (mine) {
-            const studyButton = createElement("button", "primary-button", "Повторять");
+            const studyButton = createElement("button", "primary-button", "Играть");
             studyButton.disabled = countDue(mine) === 0;
-            studyButton.onclick = function() { startStudy(mine); };
+            studyButton.onclick = function() { playDeck(mine); };
             const openButton = createElement("button", "secondary-button", "Открыть");
             openButton.onclick = function() { openDeck(mine); };
             buttons.append(studyButton, openButton);
@@ -602,7 +647,8 @@ function exportDeck(deck) {
                 backImage: card.backImage || undefined,
                 interval: card.interval,
                 due: card.due,
-                reviews: card.reviews || 0
+                reviews: card.reviews || 0,
+                m: card.m || undefined
             };
         })
     };
@@ -637,8 +683,13 @@ function importDeck(file) {
         try {
             data = JSON.parse(reader.result);
         } catch (error) {
-            alert("Не получилось прочитать файл. Нужен файл, сохранённый на этой странице.");
-            return;
+            // Не наша колода: может быть, это список слов из Anki
+            const words = parseWords(reader.result);
+            if (!words.length) {
+                alert("В файле не нашлось карточек. Нужна колода с этого сайта или список, где в каждой строке «слово;перевод».");
+                return;
+            }
+            data = { name: file.name.replace(/\.[^.]+$/, ""), cards: words };
         }
 
         if (!data || !Array.isArray(data.cards)) {
@@ -661,7 +712,8 @@ function importDeck(file) {
                     backImage: cleanImage(card.backImage),
                     interval: Number(card.interval) >= 0 ? Number(card.interval) : 0,
                     due: Number(card.due) > 0 ? Number(card.due) : Date.now(),
-                    reviews: Number(card.reviews) >= 0 ? Number(card.reviews) : 0
+                    reviews: Number(card.reviews) >= 0 ? Number(card.reviews) : 0,
+                    m: cleanMemory(card.m)
                 };
             });
 
@@ -679,6 +731,54 @@ function importDeck(file) {
     };
 
     reader.readAsText(file);
+}
+
+
+// Память из файла: только если там правда числа
+function cleanMemory(m) {
+    return m && ["s", "f", "d", "t"].every(function(k) { return Number(m[k]) > 0; })
+        ? { s: Number(m.s), f: Number(m.f), d: Number(m.d), t: Number(m.t) }
+        : undefined;
+}
+
+
+// Слова списком, каждое с новой строки: «слово;перевод».
+// Так сохраняет Anki. Годятся ещё табуляция и длинное тире
+function parseWords(text) {
+    return String(text || "").split(/\r?\n/).map(function(line) {
+        const row = line.replace(/^\uFEFF/, "").trim();
+        // Слово в кавычках может само содержать точку с запятой
+        const parts = /^("(?:[^"]|"")*"|.*?)(?:\t|;|\s+[—–]\s+)(.+)$/.exec(row);
+        if (!parts || row.charAt(0) === "#") {
+            return null;
+        }
+        const clean = function(t) { return t.trim().replace(/^"(.*)"$/, "$1").replace(/""/g, '"').trim(); };
+        const front = clean(parts[1]);
+        const back = clean(parts[2]);
+        return front && back ? { front: front.slice(0, 500), back: back.slice(0, 1000) } : null;
+    }).filter(Boolean);
+}
+
+
+// Из списка берём только те слова, которых в колоде ещё нет
+function onlyNew(deck, words) {
+    const have = new Set(deck.cards.map(function(card) { return (card.front || "").trim().toLowerCase(); }));
+    return words.filter(function(w) {
+        const key = w.front.toLowerCase();
+        if (have.has(key)) {
+            return false;
+        }
+        have.add(key);
+        return true;
+    });
+}
+
+
+// Новые карточки из списка
+function addWords(deck, words) {
+    onlyNew(deck, words).forEach(function(w, i) {
+        deck.cards.push({ id: makeId() + i, front: w.front, back: w.back, frontImage: "", backImage: "", interval: 0, due: Date.now(), reviews: 0 });
+    });
 }
 
 
@@ -738,19 +838,58 @@ function resetCardForm() {
 
 // Переключаем форму: слово или картинка
 function setCardKind(kind) {
-    cardKind = kind === "picture" ? "picture" : "word";
+    cardKind = kind === "picture" || kind === "list" ? kind : "word";
     const picture = cardKind === "picture";
-    document.getElementById("kindWordButton").setAttribute("aria-pressed", String(!picture));
+    const list = cardKind === "list";
+    document.getElementById("kindWordButton").setAttribute("aria-pressed", String(cardKind === "word"));
     document.getElementById("kindPictureButton").setAttribute("aria-pressed", String(picture));
-    document.getElementById("wordFields").hidden = picture;
+    document.getElementById("kindListButton").setAttribute("aria-pressed", String(list));
+    document.getElementById("wordFields").hidden = picture || list;
     document.getElementById("pictureFields").hidden = !picture;
+    document.getElementById("listFields").hidden = !list;
+    document.getElementById("backFields").hidden = list;
+    if (editingCardId === null) {
+        document.getElementById("editorTitle").textContent = list ? "Слова списком" : "Новая карточка";
+        showListCount();
+    }
     document.getElementById("backLabel").textContent = picture ? "Слово" : "Перевод или ответ";
     document.getElementById("backInput").placeholder = picture ? "ladder — лестница" : "огнетушитель";
     showLinkHint("");
 }
 
 
+// На кнопке видно, сколько слов нашлось в списке
+function showListCount() {
+    const button = document.getElementById("saveCardButton");
+    if (cardKind !== "list") {
+        button.textContent = "Добавить карточку";
+        return;
+    }
+    const count = onlyNew(currentDeck, parseWords(document.getElementById("listInput").value)).length;
+    button.textContent = count ? "Добавить " + countCards(count).replace("карточка", "карточку") : "Добавить";
+}
+
+
+function saveList() {
+    const input = document.getElementById("listInput");
+    const words = parseWords(input.value);
+    if (!words.length) {
+        alert("Напиши слова, каждое с новой строки: слово;перевод");
+        return;
+    }
+    addWords(currentDeck, words);
+    input.value = "";
+    saveDecks();
+    showListCount();
+    renderCardList();
+}
+
+
 function saveCard() {
+    if (cardKind === "list") {
+        saveList();
+        return;
+    }
     const picture = cardKind === "picture";
     const front = picture ? keptFrontText : document.getElementById("frontInput").value.trim();
     const back = document.getElementById("backInput").value.trim();
@@ -886,6 +1025,7 @@ function renderCardList() {
 
     // Кнопка «Повторять» активна, только если есть что повторять
     document.getElementById("studyFromDeckButton").disabled = countDue(currentDeck) === 0;
+    document.getElementById("playFromDeckButton").disabled = countDue(currentDeck) === 0;
 
     if (cards.length === 0) {
         container.appendChild(createElement(
@@ -1144,6 +1284,10 @@ document.getElementById("studyFromDeckButton").onclick = function() {
     startStudy(currentDeck);
 };
 
+document.getElementById("playFromDeckButton").onclick = function() {
+    playDeck(currentDeck);
+};
+
 document.getElementById("saveCardButton").onclick = saveCard;
 document.getElementById("cancelEditButton").onclick = resetCardForm;
 
@@ -1339,6 +1483,56 @@ document.getElementById("kindPictureButton").onclick = function() {
     setCardKind("picture");
 };
 
+document.getElementById("kindListButton").onclick = function() {
+    if (editingCardId !== null) {
+        resetCardForm();
+    }
+    setCardKind("list");
+    document.getElementById("listInput").focus();
+};
+
+document.getElementById("listInput").addEventListener("input", showListCount);
+
+
+// ---------- Чем пользуется игра (game.js) ----------
+
+window.cardDecks = function() { return decks; };
+window.cardPicture = cleanImage;
+window.cardMemory = memoryOf;
+window.cardRate = function(card, grade) {
+    rateMemory(card, grade);
+    saveDecks();
+};
+
+// Игра что-то поменяла: колоды показывают новое
+window.addEventListener("cardschange", function() {
+    renderReadyDecks();
+    renderDecks();
+});
+
+
+// ---------- Три части раздела: игра, колоды, тесты ----------
+
+window.cardsPart = function(name) {
+    [["game", "gameMain", "modeGame"], ["cards", "cardsMain", "modeCards"], ["tests", "testsMain", "modeTests"]].forEach(function(part) {
+        const on = part[0] === name;
+        document.getElementById(part[1]).hidden = !on;
+        document.getElementById(part[2]).classList.toggle("is-active", on);
+        document.getElementById(part[2]).setAttribute("aria-selected", String(on));
+    });
+    if (name === "tests" && window.showTests) {
+        window.showTests();
+    }
+    return name === "game" ? window.roadGame.show() : undefined;
+};
+
+[["modeGame", "game", ""], ["modeCards", "cards", "#decks"], ["modeTests", "tests", "#tests"]].forEach(function(tab) {
+    document.getElementById(tab[0]).addEventListener("click", function() {
+        history.replaceState(null, "", location.pathname + location.search + tab[2]);
+        window.smoothChange(function() { return window.cardsPart(tab[1]); });
+    });
+});
+
 
 // Первый показ страницы
 renderReadyDecks();
@@ -1346,12 +1540,23 @@ renderDecks();
 
 /*
     С главной можно попасть сразу к делу:
+    cards.html#play         — играть тем, что ждёт больше всего
+    cards.html#play=номер   — играть этой колодой
     cards.html#study        — повторять колоду, где больше всего ждёт карточек
     cards.html#study=номер  — повторять эту колоду
     cards.html#deck=номер   — открыть эту колоду
+    cards.html#decks        — все колоды
+    cards.html#tests        — тесты
 */
 (function openFromAddress() {
+    const play = /^#play(?:=(.+))?$/.exec(location.hash);
     const match = /^#(study|deck)(?:=(.+))?$/.exec(location.hash);
+    window.cardsPart(location.hash === "#tests" ? "tests" : match || location.hash === "#decks" ? "cards" : "game");
+    if (play) {
+        history.replaceState(null, "", location.pathname + location.search);
+        window.roadGame.play(play[1] ? decodeURIComponent(play[1]) : "");
+        return;
+    }
     if (!match) {
         return;
     }

@@ -88,19 +88,20 @@
     Браузер сам дорисовывает переход: картина вырастает на весь экран,
     лист с карточкой прилетает и улетает (раздел 14 в dashboard.css).
     Старый браузер или выключенная анимация: экран меняется сразу.
+    Возвращает обещание: выполнится, когда переход закончился.
 */
 window.smoothChange = function (update) {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (calm || document.hidden || !document.startViewTransition) {
         update();
-        return;
+        return Promise.resolve();
     }
     // Переход могут прервать, например быстрым вторым нажатием. Это не ошибка
     const move = document.startViewTransition(update);
     // Если ещё расходился круг смены вида, он уступает место этому переходу
     document.documentElement.classList.remove("look-change");
     move.ready.catch(function () {});
-    move.finished.catch(function () {});
+    return move.finished.catch(function () {});
 };
 
 /*
