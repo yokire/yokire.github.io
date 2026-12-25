@@ -2025,7 +2025,8 @@
         const man = walker();
         map.inner.appendChild(man);
         put(man, STATIONS[all ? 0 : from].at);
-        const path = map.line("way-now", all ? WAY.join(" ") : WAY[from]);
+        // Куски дороги склеиваем в одну линию, иначе она рисуется сразу везде
+        const path = map.line("way-now", all ? WAY[0] + WAY.slice(1).map(function (d) { return d.replace(/^M[^A-Z]*/, " "); }).join("") : WAY[from]);
         const top = el("div", "play-top");
         top.append(iconBtn("play-icon", "close", "Закончить", stopPlay), el("span", "play-road is-empty"), soundBtn());
         const view = el("div", "walk-view");

@@ -321,6 +321,14 @@ button.sheet:hover {
     border-radius: 15px;
 }
 
+/* «Всё на сегодня» — не кнопка, а ответ: его должно быть видно */
+.bench .bench-start:disabled {
+    color: var(--ink-text);
+    background: none;
+    border: 1px solid currentColor;
+    opacity: 1;
+}
+
 .bench-count {
     display: grid;
     gap: 2px;
@@ -923,6 +931,7 @@ body.is-playing > :not(.play, .print-view) * {
     --line-strong: rgba(16, 36, 59, 0.36);
     --card-2: #eee3ca;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);      /* иначе длинное слово раздвинет лист */
     align-content: center;
     gap: 20px;
     width: 100%;
@@ -2350,7 +2359,7 @@ body.is-playing > :not(.play, .print-view) * {
     }
 
     :is(.is-words, .is-build, .is-hear) .ask {
-        grid-template-columns: auto auto;
+        grid-template-columns: auto minmax(0, max-content);
         align-items: center;
         justify-content: center;
         gap: 14px;
@@ -2497,7 +2506,7 @@ body.is-playing > :not(.play, .print-view) * {
     }
 
     :is(.is-words, .is-build, .is-hear, .is-see) .ask {
-        grid-template-columns: auto auto;
+        grid-template-columns: auto minmax(0, max-content);
         align-items: center;
         justify-content: center;
         gap: 6px 14px;
